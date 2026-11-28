@@ -2310,7 +2310,8 @@
  },
  "cave_expeditions_enabled": false,
  "island_rules": {
-  "cache_seconds": 4,
+  "cache_credit_chance": 12.5,
+  "cache_seconds": 0.5,
   "cache_min": 1,
   "cache_max": 1,
   "cargo_interval": 300,
@@ -2335,7 +2336,7 @@
    "fiber": 1
   }
  },
- "shore_start_size": 7,
+ "shore_start_size": 9,
  "shore_row_costs": [
   {
    "stone": 50

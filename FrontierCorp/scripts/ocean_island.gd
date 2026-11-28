@@ -14,7 +14,8 @@ const DEFAULT_ROWS := [
 ]
 # Each rule has a display name, default, minimum, maximum and step.
 const SPECS := {
-	"cache_seconds": ["Восстановление месторождения, сек.", 4, 0.2, 600, 0.1],
+	"cache_seconds": ["Восстановление месторождения, сек.", 0.5, 0.2, 600, 0.1],
+	"cache_credit_chance": ["Шанс найти 5 кредитов, %", 12.5, 0, 100, 0.1],
 	"cache_min": ["Добыча за сбор, минимум", 1, 1, 100, 1],
 	"cache_max": ["Добыча за сбор, максимум", 1, 1, 100, 1],
 	"cargo_interval": ["Период доставки грузов, сек.", 300, 1, 7200, 1],
@@ -37,7 +38,7 @@ var cache_site
 var cache_ready_at := 0
 var cache_retry := 0.
 var game
-var start_span := 7
+var start_span := 9
 var prices := {}
 var due := 11
 var request := {}
@@ -75,7 +76,7 @@ func state() -> Dictionary:
 func setup(data: Dictionary) -> void:
 	read_state(data)
 	refresh_coast()
-	cache_ready_at = Time.get_ticks_msec()+int(float(data.get("cache_left",0.))*1000.)
+	cache_ready_at = Time.get_ticks_msec()+int(minf(float(data.get("cache_left",0.)),rule("cache_seconds"))*1000.)
 	for b in game.factory.all:
 		if b.type=="shore_cache": cache_site=b; break
 	if not Net.is_client(): ensure_cache()
@@ -131,10 +132,11 @@ func cost(n: int) -> Dictionary:
 		return prices[str(n)]
 	var rows: Array = DB.setting("shore_row_costs",DEFAULT_ROWS)
 	if rows.is_empty(): rows=DEFAULT_ROWS
-	var index:=clampi(n-1,0,rows.size()-1)
+	var tier := ceili(maxi(n,1) / 3.0)
+	var index:=clampi(tier-1,0,rows.size()-1)
 	var result: Dictionary = rows[index].duplicate()
 	# Later rows keep the industrial mix, with a gradually increasing surcharge.
-	var extra:=maxi(n-rows.size(),0)
+	var extra:=maxi(tier-rows.size(),0)
 	var factor:=1.+.25*log(1.+extra)/log(2.)
 	for id in result: result[id]=ceili(float(result[id])*factor)
 	return result
@@ -518,8 +520,14 @@ func gather_cache(cell: Vector2i) -> bool:
 		return false
 	var left:=cache_left()
 	if left>0.:
-		game.coop.tell("Новая находка через %d с" % ceili(left),UI.ACCENT)
+		game.coop.tell("Новая находка через %.1f с" % left,UI.ACCENT)
 		return false
+	if randf() * 100.0 < rule("cache_credit_chance"):
+		game.add_credits(5,false)
+		game.coop.tell("Месторождение · +5 кредитов",UI.GOOD)
+		cache_ready_at=Time.get_ticks_msec()+int(rule("cache_seconds")*1000.)
+		game.sfx.play_ui("tick")
+		return true
 	var table:=weights()
 	var total:=0
 	for id in CACHE_GOODS: total+=int(table.get(id,0))

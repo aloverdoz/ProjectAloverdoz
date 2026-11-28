@@ -2917,8 +2917,8 @@ func mode_text() -> String:
 		return "%s: ЛКМ — поставить%s · R — повернуть · ПКМ — отмена %s" % [DB.building(build_type).get("name", build_type), drag, ("· " + why) if why != "" else ""]
 	var it := DB.item(player.selected_item())
 	if island != null and factory.grid.has(hover_cell) and factory.grid[hover_cell].type=="shore_cache":
-		var left: int = ceili(island.cache_left())
-		return "Месторождение · новая находка через %d с" % left if left>0 else "ЛКМ — ударить по месторождению · E — собрать"
+		var left: float = island.cache_left()
+		return "Месторождение · новая находка через %.1f с" % left if left>0 else "ЛКМ — ударить по месторождению · E — собрать"
 	var lmb_t := "бить"
 	if it.get("weapon", "") == "gun":
 		lmb_t = "стрелять"
@@ -3130,7 +3130,7 @@ func _strike_shore_cache(cell: Vector2i) -> void:
 		lmb = false
 		notify("Подойдите ближе к месторождению", Color.ORANGE)
 	elif island.cache_left() > 0.0:
-		notify("Новая находка через %d с" % ceili(island.cache_left()), UI.ACCENT)
+		notify("Новая находка через %.1f с" % island.cache_left(), UI.ACCENT)
 	else:
 		player.start_swing(cell)
 
