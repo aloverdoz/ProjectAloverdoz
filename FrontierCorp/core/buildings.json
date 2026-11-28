@@ -4065,5 +4065,19 @@
    "fiber": 2
   },
   "params": {}
+ },
+ "shore_cache": {
+  "name": "Месторождение",
+  "desc": "Прилив приносит сюда камни, руду и древесину. Нажмите E, чтобы собрать находку. Запас возобновляется.",
+  "behavior": "decor",
+  "category": "",
+  "model": "shore_cache",
+  "size": 1,
+  "hp": 4000,
+  "cost": {},
+  "params": {
+   "buildable": false,
+   "landmark": true
+  }
  }
 }

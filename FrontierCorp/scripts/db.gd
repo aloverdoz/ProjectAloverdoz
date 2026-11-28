@@ -26,6 +26,7 @@ var dlcs: Array = []          # дополнения текущей игры
 var errors: Array = []
 var sources := {}             # "тип/id" -> откуда объект (core, project, dlc, mod)
 var revision := 0
+var install_tables := ""
 var use_mods := true          # редактор отключает моды, чтобы не смешивать их с игрой
 var studio := true            # true — редактор, false — собранная игра
 var project_id := "my_game"   # игра, открытая в редакторе
@@ -45,7 +46,9 @@ func _ready() -> void:
 		studio = OS.get_executable_path().get_file().get_basename().to_lower() == "frontiereditor"
 	# для проверок: запустить как собранную игру из папки сборки
 	for a in OS.get_cmdline_user_args():
-		if a == "--as-game":
+		if a == "--balance-editor":
+			studio = true
+		elif a == "--as-game":
 			studio = false
 		elif a.begins_with("--base-dir="):
 			_base_override = a.substr(11)
@@ -158,10 +161,15 @@ func load_all() -> void:
 		var service := preload("res://scripts/balance_preset.gd")
 		var problem := service.issue(balance)
 		if problem == "":
-			for table in service.TABLES:
-				data[table] = balance.tables[table]
+			for table in balance.tables:
+				if balance.tables.size()==service.TABLES.size():
+					# A preset from an older build predates newer buildings and settings.
+					data[table].merge(balance.tables[table],true)
+				else:
+					data[table] = balance.tables[table]
 		else:
 			errors.append("Пресет баланса · " + problem)
+	install_tables = JSON.stringify(data)
 	UI.set_accent(Color.from_string(str(data.get("ui", {}).get("accent", "#ffa040")), UI.ACCENT))
 	UI.set_style(data.get("ui", {}).get("theme", {}))
 	revision += 1
@@ -292,6 +300,10 @@ func find_file(rel: String) -> String:
 
 func get_type(t: String) -> Dictionary:
 	return data.get(t, {})
+
+
+func shore_start_size() -> int:
+	return clampi(int(setting("shore_start_size",7)),5,127)
 
 
 func item(id: String) -> Dictionary:

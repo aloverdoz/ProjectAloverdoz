@@ -21,7 +21,7 @@ const REPLICATED := ["field_remove","shore_move","place", "fuse", "detach", "dem
 ## 1.7: эти рассылаются остальным, только если у хозяина получилось (иначе у всех всплывает «нельзя»).
 const MUST_SUCCEED := ["field_remove","shore_move","place", "fuse", "detach", "junction_at", "repair", "zone_expand", "zone_patch"]   # 1.1.15: зона — тоже
 ## Команды с рюкзаком игрока: хозяин выполняет от его лица и возвращает рюкзак.
-const ACTOR := ["shore_salvage","shore_expand","shore_offer","shore_relight","shore_field","use_item", "take", "take_ready", "put", "put_all", "mv", "xmv", "take_slots", "btrash", "bag_up", "store_hq", "stash", "donate", "c_deliver", "sell", "buy", "pattern", "mbuy", "msell", "pay", "gift", "order_deal", "npc_trade"]
+const ACTOR := ["shore_gather","shore_salvage","shore_expand","shore_offer","shore_relight","shore_field","use_item", "take", "take_ready", "put", "put_all", "mv", "xmv", "take_slots", "btrash", "bag_up", "store_hq", "stash", "donate", "c_deliver", "sell", "buy", "pattern", "mbuy", "msell", "pay", "gift", "order_deal", "npc_trade"]
 ## 16: что нельзя делать с чужим зданием (правило комнаты «Чужие постройки»).
 const OWN_CMDS := ["take", "take_ready", "take_slots", "xmv", "btrash", "drain", "demolish", "rotate", "rotate_to", "junction_at", "bcfg", "bstate", "recipe", "wire", "unwire", "reset_net", "fuse", "detach"]
 const PUT_CMDS := ["put", "put_all"]
@@ -3291,3 +3291,8 @@ func shore_field(cell: Vector2i, idx: int, span: int, quality: String, next_pric
 	w.ordered_fields[cell] = [idx,span,quality]
 	w.order_price = next_price
 	w.orders_placed = count
+
+@rpc("authority","call_remote","reliable")
+func shore_cache_spawn(cell: Vector2i) -> void:
+	if game!=null and game.island!=null and not game.factory.grid.has(cell):
+		game.island.cache_site=game.factory.place("shore_cache",cell,0)

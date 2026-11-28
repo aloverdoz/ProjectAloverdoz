@@ -5,7 +5,8 @@ const TABLES := ["items", "buildings", "recipes", "tech", "contracts", "settings
 
 static func capture(data: Dictionary) -> Dictionary:
 	var tables := {}
-	for table in TABLES:
+	for table in DB.DICT_TYPES+DB.SINGLE_TYPES:
+		if not data.has(table): continue
 		tables[table] = data[table].duplicate(true)
 	return {"schema": 1, "tables": tables}
 
@@ -23,6 +24,9 @@ static func issue(preset) -> String:
 	if not preset is Dictionary or preset.get("schema") != 1 or not preset.get("tables") is Dictionary:
 		return "Неподдерживаемая версия или структура пресета"
 	var tables: Dictionary = preset.tables
+	for table in tables:
+		if table not in DB.DICT_TYPES and table not in DB.SINGLE_TYPES: return "Неизвестный раздел "+str(table)
+		if not tables[table] is Dictionary: return "Раздел должен быть объектом: "+str(table)
 	for table in TABLES:
 		if not tables.get(table) is Dictionary or tables[table].is_empty():
 			return "Отсутствует таблица " + table
@@ -49,6 +53,17 @@ static func issue(preset) -> String:
 			for entry in n.get("unlocks", {}).get(section, []):
 				if not tables[section].has(entry):
 					return "%s ссылается на отсутствующий объект %s" % [id, entry]
+	if tables.settings.has("shore_start_size"):
+		var span=tables.settings.shore_start_size
+		if typeof(span) not in [TYPE_INT,TYPE_FLOAT] or span!=floorf(span) or span<5 or span>127:
+			return "Стартовая сторона острова должна быть целым числом от 5 до 127"
+	if tables.settings.has("shore_row_costs"):
+		var rows=tables.settings.shore_row_costs
+		if not rows is Array or rows.is_empty(): return "Укажите цены рядов острова"
+		for row in rows:
+			if not quantities(row,tables.items): return "Проверьте материалы цены расширения"
+			for id in row:
+				if row[id]<1 or row[id]!=floorf(row[id]): return "Количество материала должно быть целым и положительным"
 	var capacities = tables.settings.get("cargo_capacities")
 	if not capacities is Array or capacities.size() != 5 or capacities.any(func(n): return typeof(n) not in [TYPE_FLOAT, TYPE_INT] or n < 1 or n != floor(n)):
 		return "Укажите пять целых положительных вместимостей грузовых дронов"
@@ -94,6 +109,6 @@ static func deploy(directory: String, preset: Dictionary) -> String:
 
 static func prompt(preset: Dictionary) -> String:
 	var sections := PackedStringArray(["Frontier Corp · настройки баланса", "Версия схемы 1", "Предложи изменения для указанного ниже баланса. Укажи изменённые значения, связанные рецепты и влияние на прогрессию."])
-	for table in TABLES:
+	for table in preset.tables:
 		sections.append("%s\n%s" % [DB.TYPE_NAMES.get(table, table), JSON.stringify(preset.tables[table], "\t")])
 	return "\n\n".join(sections)

@@ -1122,7 +1122,7 @@
   "island_steps": [
    {
     "title": "Первая смена",
-    "text": "На острове два дерева и монумент. Первым делом подойдите к берегу. Вода вокруг безопасна для рыбалки.",
+    "text": "Подойдите к осыпи «Месторождение» рядом с монументом. Наведите на неё указатель и нажмите E. Здесь всегда можно набрать материалы, даже когда корабельного груза ещё нет.",
     "goal": "move",
     "can_skip": true,
     "n": 2
@@ -2308,5 +2308,82 @@
    }
   ]
  },
- "cave_expeditions_enabled": false
+ "cave_expeditions_enabled": false,
+ "island_rules": {
+  "cache_seconds": 4,
+  "cache_min": 1,
+  "cache_max": 1,
+  "cargo_interval": 300,
+  "cargo_min": 2,
+  "cargo_max": 5,
+  "loot_min": 1,
+  "loot_max": 3,
+  "stack_min": 1,
+  "stack_max": 3,
+  "quest_period": 10,
+  "tv_seconds": 30,
+  "cover": 0.57,
+  "apron": 0.65,
+  "texture_scale": 1.0,
+  "cache_weights": {
+   "stone": 1,
+   "branch": 1,
+   "log": 1,
+   "leaves": 1,
+   "iron_ore": 1,
+   "copper_ore": 1,
+   "coal": 1
+  }
+ },
+ "shore_start_size": 7,
+ "shore_row_costs": [
+  {
+   "stone": 50
+  },
+  {
+   "iron_ingot": 50,
+   "stone": 50
+  },
+  {
+   "gear": 50,
+   "iron_plate": 50,
+   "stone": 50,
+   "copper_ingot": 50
+  },
+  {
+   "steel": 50,
+   "wire": 250,
+   "plank": 125,
+   "stone": 50,
+   "iron_rod": 50
+  },
+  {
+   "stone": 75,
+   "steel_beam": 60,
+   "reinforced_plate": 75,
+   "wire": 250,
+   "plank": 100
+  },
+  {
+   "stone": 100,
+   "simple_frame": 75,
+   "steel_beam": 100,
+   "cable": 150,
+   "bearing": 80
+  },
+  {
+   "stone": 125,
+   "rotor": 80,
+   "stator": 80,
+   "reinforced_plate": 150,
+   "cable": 200
+  },
+  {
+   "stone": 150,
+   "motor": 100,
+   "circuit": 125,
+   "heavy_frame": 50,
+   "steel_beam": 200
+  }
+ ]
 }

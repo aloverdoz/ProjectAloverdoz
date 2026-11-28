@@ -38,7 +38,7 @@ func _section(t: String, tip := "") -> VBoxContainer:
 func refresh() -> void:
 	for c in body.get_children():
 		c.queue_free()
-	var balance := _section("Баланс колонии", "Пресет включает здания, рецепты, исследования, ресурсы, дронов и экономику.")
+	var balance := _section("Баланс колонии", "Пресет включает все таблицы игровых данных, в том числе рецепты, модели, музыку, интерфейс и правила острова.")
 	var buttons := HFlowContainer.new()
 	balance.add_child(buttons)
 	for action in ["Сохранить пресет", "Загрузить пресет", "Деплой", "Создать промпт для ИИ"]:
@@ -319,7 +319,7 @@ func _balance_dialog(action: String) -> void:
 				var incoming = JSON.parse_string(FileAccess.get_file_as_string(path))
 				error = service.issue(incoming)
 				if error == "":
-					for table in service.TABLES:
+					for table in incoming.tables:
 						DB.data[table] = incoming.tables[table].duplicate(true)
 					DB.revision += 1
 					ed.refresh_all()

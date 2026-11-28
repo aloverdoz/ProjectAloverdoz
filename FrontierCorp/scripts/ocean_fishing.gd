@@ -4,8 +4,8 @@ const TYPES := ["crate", "barrel"]
 const MODELS := ["floating_crate", "floating_drum"]
 const GOODS := ["log","branch","fiber","leaves","coal","stone","iron_ore","copper_ore","tree_seed"]
 const REACH := 21.
-const LIMIT := 5
-const INTERVAL := 300.0
+
+
 var last_tick := -1
 var game
 var drift: Array = []
@@ -25,10 +25,10 @@ func _init(g) -> void:
 	float_material.emission = Color("#c53a17")
 
 func setup(rows: Array, delay: float) -> void:
-	spawn_timer = clampf(delay, 0., INTERVAL)
+	spawn_timer = clampf(delay, 0., game.island.rule("cargo_interval"))
 	last_tick = Time.get_ticks_msec()
 	for row in rows:
-		if row.size() < 4 or row[0] not in TYPES or drift.size() >= LIMIT: continue
+		if row.size() < 4 or row[0] not in TYPES or drift.size() >= int(game.island.rule("cargo_max")): continue
 		var d := add(str(row[0]),Vector3(float(row[1]),.18,float(row[2])),float(row[3]),int(row[4]) if row.size()>4 else 0)
 		restore_motion(d,row)
 
@@ -93,7 +93,7 @@ func collect(id: int, pl) -> bool:
 	return true
 
 func spawn(kind: String) -> void:
-	if drift.size() >= LIMIT or game.island.shore.is_empty(): return
+	if drift.size() >= int(game.island.rule("cargo_max")) or game.island.shore.is_empty(): return
 	var anchor: Vector3 = game.player.position
 	var closest: Vector2i = World.world_to_cell(anchor)
 	if not game.island.shore_indices.has(closest):
@@ -127,10 +127,10 @@ func arrivals(elapsed: float) -> void:
 	if Net.is_client(): return
 	spawn_timer -= elapsed
 	if spawn_timer > 0.: return
-	spawn_timer = INTERVAL
+	spawn_timer = game.island.rule("cargo_interval")
 	for d in drift.duplicate():
 		if not d.held: discard(d)
-	for i in mini(LIMIT-drift.size(),randi_range(2,LIMIT)):
+	for i in mini(int(game.island.rule("cargo_max"))-drift.size(),randi_range(int(game.island.rule("cargo_min")),int(game.island.rule("cargo_max")))):
 		spawn(TYPES.pick_random())
 
 func _mesh(mesh: Mesh, mat: Material) -> MeshInstance3D:
@@ -191,8 +191,8 @@ func loot(kind: String) -> Dictionary:
 	var result := {}
 	var pool := GOODS.duplicate()
 	pool.shuffle()
-	for i in randi_range(1,3):
-		result[pool[i]] = randi_range(1,3)
+	for i in randi_range(int(game.island.rule("loot_min")),int(game.island.rule("loot_max"))):
+		result[pool[i]] = randi_range(int(game.island.rule("stack_min")),int(game.island.rule("stack_max")))
 	return result
 
 func _land(pl,line: Dictionary) -> void:

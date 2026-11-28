@@ -2909,6 +2909,9 @@ func mode_text() -> String:
 		var drag := " · тяните мышью для линии" if (build_type in ["wall", "wall_wood", "fence", "floor"] or _is_belt(build_type)) else ""
 		return "%s: ЛКМ — поставить%s · R — повернуть · ПКМ — отмена %s" % [DB.building(build_type).get("name", build_type), drag, ("· " + why) if why != "" else ""]
 	var it := DB.item(player.selected_item())
+	if island != null and factory.grid.has(hover_cell) and factory.grid[hover_cell].type=="shore_cache":
+		var left: int = ceili(island.cache_left())
+		return "Месторождение · новая находка через %d с" % left if left>0 else "E · собрать находку из месторождения"
 	var lmb_t := "бить"
 	if it.get("weapon", "") == "gun":
 		lmb_t = "стрелять"
@@ -3281,7 +3284,9 @@ func _interact(from_click := false) -> void:
 			vehicles.enter(b)
 		return
 	if b != null and World.dist(player.position, b.center()) < reach + b.size * C:
-		if b.type == "ruin_arch" and b.bstate.has("cave_type") and DB.setting("cave_expeditions_enabled", false):
+		if island!=null and b.type=="shore_cache":
+			cmd("shore_gather",{"cell":b.cell})
+		elif b.type == "ruin_arch" and b.bstate.has("cave_type") and DB.setting("cave_expeditions_enabled", false):
 			enter_cave(b)
 		elif b.beh == "station":
 			hud.station = b.p("station", "hand")
@@ -3362,6 +3367,8 @@ func _cmd_impl(name: String, a: Dictionary):
 	match name:
 		"field_remove":
 			return a.get("cell") is Vector2i and world.remove_field(a.cell)
+		"shore_gather":
+			return island!=null and a.get("cell") is Vector2i and island.gather_cache(a.cell)
 		"shore_move":
 			return island != null and a.get("cell") is Vector2i and island.relocate(a.cell)
 		"shore_salvage":
@@ -5033,7 +5040,7 @@ func save_dict() -> Dictionary:
 		"nests_dead": world.nests.filter(func(n): return not n.alive).map(func(n): return world.nests.find(n)),
 		"nest_guards": _nest_guards_save()}
 	if island != null:
-		data["ocean_island"] = island.state().merged({"drift":island.fishing.records(),"next_drift":island.fishing.spawn_timer})
+		data["ocean_island"] = island.state().merged({"drift":island.fishing.records(),"next_drift":island.fishing.spawn_timer,"cache_left":island.cache_left()})
 	if Net.is_host():
 		data["net_players"] = Net.players_save()
 	if split != null:

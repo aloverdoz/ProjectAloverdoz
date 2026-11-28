@@ -113,7 +113,7 @@ func _ready() -> void:
 		v.add_child(e)
 	# автотесты и скриншоты сразу запускают игру
 	var args := OS.get_cmdline_user_args()
-	var menu_test: bool = Array(args).any(func(x): return str(x).begins_with("--menu") or str(x) == "--editor" or str(x).begins_with("--net_join") or str(x) == "--net_find" or str(x).begins_with("--server") or str(x).begins_with("--dserver"))
+	var menu_test: bool = Array(args).any(func(x): return str(x).begins_with("--menu") or str(x) in ["--editor","--balance-editor"] or str(x).begins_with("--net_join") or str(x) == "--net_find" or str(x).begins_with("--server") or str(x).begins_with("--dserver"))
 	for a in args:
 		if a.begins_with("--shot="):
 			_shot_path = a.substr(7)
@@ -160,25 +160,10 @@ func _ready() -> void:
 			_page_help.call_deferred()
 		if a == "--menu-loading":
 			LoadingScreen.go.call_deferred(get_tree(), "res://scenes/menu.tscn")
-		if a == "--editor":
+		if a in ["--editor","--balance-editor"]:
 			_editor.call_deferred()
 	var md: Dictionary = DB.data.get("music", {})
-	var mm: Array = md.get("menu", [])
-	if not mm.is_empty():
-		var p := AudioStreamPlayer.new()
-		p.bus = "Music"
-		var queue := mm.duplicate()
-		queue.shuffle()
-		var next_track := func():
-			var path: String = queue.pop_front()
-			queue.push_back(path)
-			if ResourceLoader.exists(path):
-				p.stream = load(path)
-				p.play()
-		p.volume_db = float(md.get("volume", -13))
-		add_child(p)
-		p.finished.connect(next_track)
-		next_track.call()
+	preload("res://scripts/music_deck.gd").shared().configure(md.get("menu",[]),float(md.get("crossfade",4.)),float(md.get("volume",-13.)))
 
 
 ## Фон: картинка из редактора или рисованный «дым» двух цветов.
@@ -619,7 +604,7 @@ func _page_new() -> void:
 	row.add_child(UI.label(DB.tx("map", "Карта") + ":", 15))
 	var ob := OptionButton.new()
 	ob.focus_mode = Control.FOCUS_NONE
-	ob.add_item("Океан · остров 8×8")
+	ob.add_item("Океан · остров %d×%d" % [DB.shore_start_size(),DB.shore_start_size()])
 	ob.add_item(DB.tx("map_fixed", "Готовая карта игры"))
 	ob.add_item("Материк · процедурная карта")
 	ob.set_item_disabled(1, str(wd.get("map_file", "")) == "")

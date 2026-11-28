@@ -112,8 +112,10 @@ func generate_island(seed_value: int, size: int) -> void:
 	water.fill(Color.WHITE)
 	height.fill(Color(.76, 0, 0))
 	deposits = DB.data.world.get("deposits", []).duplicate(true)
-	for x in range(-4, 4):
-		for z in range(-4, 4):
+	var span := DB.shore_start_size()
+	var first := -floori(span * .5)
+	for x in range(first,first+span):
+		for z in range(first,first+span):
 			set_land(center + Vector2i(x, z), true)
 	var oak := center + Vector2i(-2,-1)
 	add_node("tree_oak",oak,Transform3D(Basis(Vector3.UP,.45).scaled(Vector3.ONE*.74),cell_to_world(oak)))
@@ -127,7 +129,7 @@ func set_land(c: Vector2i, on: bool) -> void:
 	var key := island_chunk(c)
 	if on:
 		if not islands_by_chunk.has(key): islands_by_chunk[key] = {}
-		islands_by_chunk[key][c] = true
+		islands_by_chunk[key][c] = -1
 		island_cells[c] = true
 	else:
 		if islands_by_chunk.has(key):
@@ -155,6 +157,7 @@ func rebuild_shore() -> void:
 			node = MultiMeshInstance3D.new()
 			node.multimesh = MultiMesh.new()
 			node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			node.multimesh.use_custom_data = true
 			node.multimesh.mesh = island_mesh
 			node.position = Vector3(origin.x*C,0,origin.y*C)
 			add_child(node)
@@ -165,7 +168,9 @@ func rebuild_shore() -> void:
 		for c in cells:
 			var local: Vector2i = c-origin
 			node.multimesh.set_instance_transform(i,Transform3D(Basis(),cell_to_world(local)+Vector3.UP*.26))
-			stamp.set_pixelv(local,Color("#748b60"))
+			cells[c] = i
+			node.multimesh.set_instance_custom_data(i,paving_bits(c))
+			stamp.set_pixelv(local,Color("#ac805c"))
 			i += 1
 		chart_tiles[key] = ImageTexture.create_from_image(stamp)
 	changed_chunks.clear()
@@ -206,6 +211,34 @@ func ocean_surface(p: Vector3,t: float) -> Vector3:
 		sample += Vector3(sin(phase)*wave.w,gradient*wave.x,gradient*wave.y)
 	return sample
 
+func paving_bits(c: Vector2i) -> Color:
+	var bits := 0
+	if game != null and game.factory != null:
+		var f = game.factory
+		for y in range(-1,2):
+			for x in range(-1,2):
+				var tile := c+Vector2i(x,y)
+				var b = f.grid.get(tile)
+				if f.found.has(tile) or (b != null and b.type != "shore_cache"):
+					bits |= 1 << ((y+1)*3+x+1)
+	return Color(float(bits & 255)/255.,float(bits >> 8),0.,1.)
+
+func refresh_paving(c: Vector2i) -> void:
+	for y in range(-1,2):
+		for x in range(-1,2):
+			var tile := c+Vector2i(x,y)
+			var key := island_chunk(tile)
+			var index: int = islands_by_chunk.get(key,{}).get(tile,-1)
+			if index>=0 and ground_chunks.has(key) and not changed_chunks.has(key):
+				ground_chunks[key].multimesh.set_instance_custom_data(index,paving_bits(tile))
+
+func ground_rules(cover: float, apron: float, scale_factor: float) -> void:
+	if island_mesh == null: return
+	var mat := island_mesh.material as ShaderMaterial
+	mat.set_shader_parameter("cover_amount",cover)
+	mat.set_shader_parameter("apron_width",apron)
+	mat.set_shader_parameter("detail_scale",scale_factor)
+
 func _island_visuals() -> void:
 	splat_tex = ImageTexture.create_from_image(splat)
 	ore_tex = ImageTexture.create_from_image(ore_img)
@@ -227,7 +260,9 @@ func _island_visuals() -> void:
 	var rock := ShaderMaterial.new()
 	rock.shader = preload("res://shaders/island_rock.gdshader")
 	rock.set_shader_parameter("stone", preload("res://textures/frontier/slate.jpg"))
-	rock.set_shader_parameter("soil", preload("res://textures/frontier/moss.jpg"))
+	rock.set_shader_parameter("soil", preload("res://textures/frontier/regolith.jpg"))
+	rock.set_shader_parameter("moss",preload("res://textures/frontier/moss.jpg"))
+	rock.set_shader_parameter("basalt",preload("res://textures/frontier/basalt.jpg"))
 	island_mesh = BoxMesh.new()
 	island_mesh.size = Vector3(C,1.,C)
 	island_mesh.material = rock
@@ -2126,7 +2161,8 @@ func set_occupied(c: Vector2i, on: bool) -> void:
 	if not in_bounds(c):
 		return
 	var built: bool = game.factory.grid.has(c) or game.factory.found.has(c) or c in game.factory.canopy_cells
-	if not ocean: yard_img.set_pixelv(c, Color.WHITE if built else Color.BLACK)
+	if ocean: refresh_paving(c)
+	else: yard_img.set_pixelv(c, Color.WHITE if built else Color.BLACK)
 	dirty["yard"] = true
 	_occ(c)
 	if on:

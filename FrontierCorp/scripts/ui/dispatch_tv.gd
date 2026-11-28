@@ -48,7 +48,7 @@ func transmit() -> void:
 		cursor = randi_range(maxi(0,messages.size()-32),messages.size()-1)
 	line.text = str(messages[cursor])
 	cursor = (cursor+1879)%messages.size()
-	remaining = DURATION
+	remaining = hud.game.island.rule("tv_seconds") if hud and hud.game.island!=null else DURATION
 	visible = true
 
 func _process(delta: float) -> void:

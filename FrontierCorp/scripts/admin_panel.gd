@@ -6,7 +6,7 @@ extends RefCounted
 ## Пароль — пароль администратора выделенного сервера («Управление сервером»). В одиночной игре и у хозяина комнаты пароль не нужен.
 ## Всё выполняет хозяин: гость шлёт req_admin_act, хозяин проверяет права и рассылает изменения.
 
-const TABS := [["players", "Игроки"], ["items", "Ресурсы"], ["builds", "Здания"], ["world", "Мир"]]
+const TABS := [["players", "Игроки"], ["items", "Ресурсы"], ["builds", "Здания"], ["world", "Мир"],["balance","Баланс"]]
 
 var game
 var ok := false              # у этого игрока есть права администратора
@@ -162,6 +162,8 @@ func host_act(name: String, d: Dictionary, sid: int) -> String:
 	if online() and n.server != null:
 		n.server.log_line("Админ %s: %s %s" % [_nick_of(sid), name, d])
 	match name:
+		"shore_rule":
+			return game.island.update_rule(str(d.get("key","")),d.get("value")) if game.island!=null else "Нужен островной мир"
 		"shore_price":
 			return game.island.set_price(int(d.get("ring",0)),d.get("cost")) if game.island != null else "В этом мире нет острова"
 		"players":
@@ -489,6 +491,8 @@ func refresh() -> void:
 			_tab_builds(body)
 		"world":
 			_tab_world(body)
+		"balance":
+			_tab_balance(body)
 
 
 func _target_row(body: Control) -> void:
@@ -732,7 +736,7 @@ func _focus(se: LineEdit) -> void:
 func _tab_world(body: Control) -> void:
 	if game.island != null:
 		body.add_child(UI.section("Остров · стоимость одной клетки"))
-		body.add_child(UI.small("Ряды 1–8 по умолчанию стоят один базовый материал из запасов. Здесь можно задать свой состав цены. Ноль убирает предмет."))
+		body.add_child(UI.small("Первый ряд стоит 50 камня за клетку. Выберите номер ряда, чтобы посмотреть или изменить цену. Ноль убирает материал из цены."))
 		var row := UI.hbox(8)
 		var ring := SpinBox.new()
 		ring.min_value = 1
@@ -796,3 +800,127 @@ func _tab_world(body: Control) -> void:
 	r4.add_child(UI.button("Отправить", func(): act("say", {"text": say_text}); say_text = ""; le.text = ""))
 	body.add_child(r4)
 	body.add_child(UI.small("Всё, что делает администратор, записывается в журнал сервера."))
+
+func _tab_balance(body: Control) -> void:
+	if game.island!=null:
+		var island=game.island
+		body.add_child(UI.section("Правила этого острова"))
+		var row:=HFlowContainer.new()
+		var options:=OptionButton.new()
+		var keys:Array=island.SPECS.keys()
+		for key in keys: options.add_item(island.SPECS[key][0])
+		var value:=SpinBox.new()
+		value.custom_minimum_size.x=115
+		var show_rule:=func():
+			var key=keys[options.selected]
+			var spec:Array=island.SPECS[key]
+			value.min_value=spec[2]; value.max_value=spec[3]; value.step=spec[4]
+			value.value=island.rule(key)
+		options.item_selected.connect(func(_i): show_rule.call())
+		row.add_child(options); row.add_child(value)
+		row.add_child(UI.button("Применить",func(): act("shore_rule",{"key":keys[options.selected],"value":value.value})))
+		body.add_child(row)
+		show_rule.call()
+		body.add_child(UI.section("Месторождение · шанс находки"))
+		body.add_child(UI.small("Вес 0 исключает предмет. При одинаковых весах шансы равны."))
+		var weights:Dictionary=island.weights().duplicate()
+		var picker:=OptionButton.new()
+		for id in island.CACHE_GOODS: picker.add_item(DB.item_name(id))
+		var weight:=SpinBox.new()
+		weight.max_value=1000
+		weight.value=weights.get(island.CACHE_GOODS[0],0)
+		picker.item_selected.connect(func(i): weight.value=weights.get(island.CACHE_GOODS[i],0))
+		var loot_row:=UI.hbox()
+		loot_row.add_child(picker); loot_row.add_child(weight)
+		loot_row.add_child(UI.button("Сохранить вес",func():
+			weights[island.CACHE_GOODS[picker.selected]]=int(weight.value)
+			act("shore_rule",{"key":"cache_weights","value":weights})))
+		body.add_child(loot_row)
+	body.add_child(UI.section("Данные игры"))
+	body.add_child(UI.small("В полном редакторе доступны таблицы предметов, зданий, рецептов, моделей, музыки, интерфейса и правил. Примените пресет в папку игры и перезапустите её. Островные настройки выше сохраняются сразу вместе с миром."))
+	body.add_child(UI.button("Открыть редактор данных",func():
+		var args:=PackedStringArray()
+		if OS.has_feature("editor"): args.append_array(["--path",ProjectSettings.globalize_path("res://")])
+		args.append_array(["--","--balance-editor"])
+		if OS.create_process(OS.get_executable_path(),args)<0: game.notify("Не удалось открыть редактор",UI.BAD)))
+
+	if not Net.is_client():
+		var open_table := UI.button("Изменить запись в этой установке",func(): _open_tables(body))
+		open_table.pressed.connect(open_table.hide)
+		body.add_child(open_table)
+
+
+func _open_tables(body: Control) -> void:
+	var service := preload("res://scripts/balance_preset.gd")
+	var preset := service.capture(JSON.parse_string(DB.install_tables))
+	var directory := DB.base_dir()
+	var path := directory.path_join(service.FILE)
+	if FileAccess.file_exists(path):
+		var installed = JSON.parse_string(FileAccess.get_file_as_string(path))
+		var problem := service.issue(installed)
+		if problem != "":
+			body.add_child(UI.small(problem))
+			return
+		for t in installed.tables:
+			preset.tables[t].merge(installed.tables[t],true)
+	var types := OptionButton.new()
+	var ids := OptionButton.new()
+	var choices := UI.hbox()
+	choices.add_child(types)
+	choices.add_child(ids)
+	body.add_child(choices)
+	var edit := TextEdit.new()
+	edit.custom_minimum_size.y=170
+	edit.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+	body.add_child(edit)
+	var status := UI.small("Выберите раздел и запись. Изменения вступят в силу при следующем запуске игры.")
+	body.add_child(status)
+	for t in preset.tables:
+		types.add_item(DB.TYPE_NAMES.get(t,t))
+		types.set_item_metadata(types.item_count-1,t)
+	var show_record := func():
+		if ids.selected<0:
+			edit.text=""
+			return
+		var table=types.get_item_metadata(types.selected)
+		edit.text=JSON.stringify(preset.tables[table][ids.get_item_text(ids.selected)],"  ")
+	var show_table := func():
+		ids.clear()
+		var table=types.get_item_metadata(types.selected)
+		var keys: Array=preset.tables[table].keys()
+		keys.sort()
+		for key in keys: ids.add_item(key)
+		show_record.call()
+	types.item_selected.connect(func(_i): show_table.call())
+	ids.item_selected.connect(func(_i): show_record.call())
+	show_table.call()
+	body.add_child(UI.button("Сохранить запись",func():
+		if ids.selected<0: return
+		var table=types.get_item_metadata(types.selected)
+		var key=ids.get_item_text(ids.selected)
+		var parser:=JSON.new()
+		if parser.parse(edit.text)!=OK:
+			status.text="Строка %d · %s" % [parser.get_error_line()+1,parser.get_error_message()]
+			return
+		var candidate: Dictionary=preset.duplicate(true)
+		if FileAccess.file_exists(path):
+			var latest=JSON.parse_string(FileAccess.get_file_as_string(path))
+			var issue:=service.issue(latest)
+			if issue!="":
+				status.text=issue
+				return
+			for t in latest.tables:
+				candidate.tables[t].merge(latest.tables[t],true)
+		var last_value=preset.tables[table][key]
+		if JSON.stringify(candidate.tables[table].get(key))!=JSON.stringify(last_value):
+			status.text="Запись уже изменена. Откройте вкладку заново."
+			return
+		if typeof(parser.data)!=typeof(last_value) and not (typeof(parser.data) in [TYPE_FLOAT,TYPE_INT] and typeof(last_value) in [TYPE_FLOAT,TYPE_INT]):
+			status.text="Сохраните исходный тип значения."
+			return
+		candidate.tables[table][key]=parser.data
+		var issue:=service.deploy(directory,candidate)
+		if issue=="":
+			preset.tables=candidate.tables
+			status.text="Запись сохранена. Перезапустите игру, чтобы применить её."
+		else: status.text=issue))

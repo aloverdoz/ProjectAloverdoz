@@ -15,10 +15,7 @@ var pool_i := 0
 var pool2_i := 0
 var last := {}
 var cache := {}
-var music_a: AudioStreamPlayer
-var music_b: AudioStreamPlayer
-var music_state := ""
-var music_track := ""
+var deck
 var ambient: AudioStreamPlayer
 var ambient_id := ""
 var hum: AudioStreamPlayer
@@ -48,12 +45,7 @@ func setup() -> void:
 		p.bus = "UI"
 		add_child(p)
 		pool2d.append(p)
-	music_a = AudioStreamPlayer.new()
-	music_b = AudioStreamPlayer.new()
-	for m in [music_a, music_b]:
-		m.bus = "Music"
-		m.volume_db = -80.0
-		add_child(m)
+	deck = preload("res://scripts/music_deck.gd").shared()
 	ambient = AudioStreamPlayer.new()
 	ambient.bus = "Ambient"
 	add_child(ambient)
@@ -209,46 +201,10 @@ func _looped(s: AudioStream) -> AudioStream:
 
 
 ## Состояние музыки: menu, day, night, wave. Смена — плавная.
-var music_queue := []
-var music_list := []
-
 func set_music(state: String) -> void:
-	if state == music_state and music_a.playing:
-		return
-	music_state = state
-	var md: Dictionary = DB.data.get("music", {})
-	var list: Array = md.get(state, [])
-	if list.is_empty():
-		_crossfade(null)
-		return
-	if list == music_list and music_a.playing: return
-	if music_list != list:
-		music_list = list.duplicate()
-		music_queue.clear()
-	if music_queue.is_empty():
-		music_queue = list.duplicate()
-		music_queue.shuffle()
-		if music_queue.size() > 1 and music_queue.back() == music_track:
-			music_queue.push_front(music_queue.pop_back())
-	music_track = music_queue.pop_back()
-	_crossfade(stream(music_track))
-
-
-func _crossfade(s: AudioStream) -> void:
-	var md: Dictionary = DB.data.get("music", {})
-	var t := float(md.get("crossfade", 3.0))
-	var vol := float(md.get("volume", -6.0))
-	var old := music_a
-	music_a = music_b
-	music_b = old
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(music_b, "volume_db", -80.0, t)
-	if s != null:
-		music_a.stream = s
-		music_a.volume_db = -60.0
-		music_a.play()
-		tw.tween_property(music_a, "volume_db", vol, t)
-
+	var music: Dictionary = DB.data.get("music",{})
+	var fade: float = game.island.rule("music_fade") if game.island != null else float(music.get("crossfade",4.))
+	deck.configure(music.get(state,[]),fade,float(music.get("volume",-13.)))
 
 func set_ambient(id: String) -> void:
 	if id == ambient_id:

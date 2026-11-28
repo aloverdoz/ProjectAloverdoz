@@ -42,7 +42,7 @@ func check() -> void:
 	for folder in DirAccess.get_directories_at(path):
 		DirAccess.remove_absolute(path.path_join(folder))
 	DirAccess.remove_absolute(path)
-	DB.set_meta("new_game", {"seed": 72810, "size": 192, "ov":{"settings/strategy":true}})
+	DB.set_meta("new_game", {"seed": 72810, "size": 192, "map_mode":"procedural", "ov":{"settings/strategy":true}})
 	var game = load("res://scenes/main.tscn").instantiate()
 	add_child(game)
 	await get_tree().process_frame

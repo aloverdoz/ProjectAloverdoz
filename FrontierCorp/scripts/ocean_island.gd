@@ -2,9 +2,42 @@ extends RefCounted
 
 const DRIFT_GOODS = preload("res://scripts/ocean_fishing.gd").GOODS
 const OFFERINGS := ["iron_ingot", "gear", "iron_plate", "copper_ingot", "wire", "concrete", "reinforced_plate", "steel", "steel_beam", "circuit"]
-const PERIOD := 10
+const DEFAULT_ROWS := [
+	{"stone": 50},
+	{"iron_ingot": 50, "stone": 50},
+	{"gear": 50, "iron_plate": 50, "stone": 50, "copper_ingot": 50},
+	{"steel": 50, "wire": 250, "plank": 125, "stone": 50, "iron_rod": 50},
+	{"stone": 75, "steel_beam": 60, "reinforced_plate": 75, "wire": 250, "plank": 100},
+	{"stone": 100, "simple_frame": 75, "steel_beam": 100, "cable": 150, "bearing": 80},
+	{"stone": 125, "rotor": 80, "stator": 80, "reinforced_plate": 150, "cable": 200},
+	{"stone": 150, "motor": 100, "circuit": 125, "heavy_frame": 50, "steel_beam": 200}
+]
+# Each rule has a display name, default, minimum, maximum and step.
+const SPECS := {
+	"cache_seconds": ["Восстановление месторождения, сек.", 4, 0.2, 600, 0.1],
+	"cache_min": ["Добыча за сбор, минимум", 1, 1, 100, 1],
+	"cache_max": ["Добыча за сбор, максимум", 1, 1, 100, 1],
+	"cargo_interval": ["Период доставки грузов, сек.", 300, 1, 7200, 1],
+	"cargo_min": ["Контейнеров в партии, минимум", 2, 1, 40, 1],
+	"cargo_max": ["Контейнеров в партии, максимум", 5, 1, 40, 1],
+	"loot_min": ["Видов в контейнере, минимум", 1, 1, 9, 1],
+	"loot_max": ["Видов в контейнере, максимум", 3, 1, 9, 1],
+	"stack_min": ["Единиц в стопке, минимум", 1, 1, 100, 1],
+	"stack_max": ["Единиц в стопке, максимум", 3, 1, 100, 1],
+	"quest_period": ["Между следующими поставками, дней", 10, 1, 365, 1],
+	"tv_seconds": ["Длительность сообщения ЦУ, сек.", 30, 2, 300, 1],
+	"cover": ["Доля растительного покрова", 0.57, 0, 1, 0.01],
+	"apron": ["Каменная отмостка вокруг зданий, м", 0.65, 0, 1.8, 0.05],
+	"texture_scale": ["Масштаб рисунка грунта", 1.0, 0.25, 4, 0.05],
+	"music_fade": ["Перекрытие композиций, сек.", 5.0, 0.1, 30, 0.1]
+}
+const CACHE_GOODS := ["stone", "branch", "log", "leaves", "iron_ore", "copper_ore", "coal"]
+var rules := {}
+var cache_site
+var cache_ready_at := 0
+var cache_retry := 0.
 var game
-var start_span := 8
+var start_span := 7
 var prices := {}
 var due := 11
 var request := {}
@@ -21,7 +54,12 @@ func _init(g) -> void:
 	fishing = preload("res://scripts/ocean_fishing.gd").new(g)
 
 func read_state(data: Dictionary) -> void:
-	start_span = int(data.get("start_span",8 if data.is_empty() else 5))
+	rules = data.get("rules",{}).duplicate(true)
+	if rules.has("cache_weights"):
+		for id in rules.cache_weights:
+			rules.cache_weights[id] = int(rules.cache_weights[id])
+	if game.world != null: game.world.ground_rules(rule("cover"),rule("apron"),rule("texture_scale"))
+	start_span = int(data.get("start_span",DB.shore_start_size() if data.is_empty() else 5))
 	prices = data.get("prices", {}).duplicate(true)
 	for n in prices:
 		for item in prices[n]:
@@ -31,11 +69,15 @@ func read_state(data: Dictionary) -> void:
 	due = int(data.get("due", 11))
 
 func state() -> Dictionary:
-	return {"start_span":start_span,"prices":prices, "request":request, "paid":paid, "due":due}
+	return {"rules":rules,"start_span":start_span,"prices":prices, "request":request, "paid":paid, "due":due}
 
 func setup(data: Dictionary) -> void:
 	read_state(data)
 	refresh_coast()
+	cache_ready_at = Time.get_ticks_msec()+int(float(data.get("cache_left",0.))*1000.)
+	for b in game.factory.all:
+		if b.type=="shore_cache": cache_site=b; break
+	if not Net.is_client(): ensure_cache()
 	if request.is_empty() and not Net.is_client():
 		new_request()
 	fishing.setup(data.get("drift", []),float(data.get("next_drift",300. if data.has("drift") else 0.)))
@@ -86,16 +128,16 @@ func nearest_edge(p: Vector3) -> Vector2i:
 func cost(n: int) -> Dictionary:
 	if prices.has(str(n)):
 		return prices[str(n)]
-	if n <= 8:
-		var common := ["branch","leaves","fiber","stone","log"]
-		var item: String = common[0]
-		for k in common:
-			if game.factory.available(k)>game.factory.available(item): item=k
-		return {item:1}
-	var tier := floori(log(float(n-7))/log(2.))
-	var price := {"log":1+tier,"stone":1+tier}
-	if n >= 17: price["iron_ingot"] = tier-2
-	return price
+	var rows: Array = DB.setting("shore_row_costs",DEFAULT_ROWS)
+	if rows.is_empty(): rows=DEFAULT_ROWS
+	var index:=clampi(n-1,0,rows.size()-1)
+	var result: Dictionary = rows[index].duplicate()
+	# Later rows keep the industrial mix, with a gradually increasing surcharge.
+	var extra:=maxi(n-rows.size(),0)
+	var factor:=1.+.25*log(1.+extra)/log(2.)
+	for id in result: result[id]=ceili(float(result[id])*factor)
+	return result
+
 
 func set_price(n: int, value) -> String:
 	if not value is Dictionary or n < 1:
@@ -208,7 +250,7 @@ func deadline() -> void:
 			lost = shore.duplicate()
 			change_land([], lost)
 			game.notify("Прилив смыл береговых клеток: %d" % lost.size(), Color.CORAL)
-		due += PERIOD
+		due += int(rule("quest_period"))
 		if not game.game_over:
 			new_request()
 			game.notify("У монумента новый заказ", UI.ACCENT)
@@ -352,6 +394,11 @@ func show_door(c: Vector2i) -> void:
 
 func tick(dt: float) -> void:
 	fishing.tick(dt)
+	if not Net.is_client() and (cache_site==null or cache_site.dead) and not game.game_over:
+		cache_retry -= dt
+		if cache_retry <= 0.:
+			cache_retry = 5.
+			ensure_cache()
 	if door_time > 0.:
 		door_time -= dt
 		if door_time <= 0.: door.hide()
@@ -400,3 +447,83 @@ func relocate(cell: Vector2i) -> bool:
 	f.power_dirty = true
 	f.rev += 1
 	return true
+
+func rule(key: String) -> float:
+	var defaults: Dictionary = DB.setting("island_rules",{})
+	var fallback = DB.data.music.get("crossfade",5.) if key=="music_fade" else SPECS[key][1]
+	return clampf(float(rules.get(key,defaults.get(key,fallback))),float(SPECS[key][2]),float(SPECS[key][3]))
+
+func weights() -> Dictionary:
+	var equal := {}
+	for id in CACHE_GOODS: equal[id]=1
+	var fallback: Dictionary = DB.setting("island_rules",{}).get("cache_weights",equal)
+	return rules.get("cache_weights",fallback)
+
+func update_rule(key: String, value) -> String:
+	if key=="cache_weights":
+		if not value is Dictionary: return "Ожидаются веса ресурсов"
+		var total:=0
+		for id in value:
+			var v=value[id]
+			if id not in CACHE_GOODS or typeof(v) not in [TYPE_INT,TYPE_FLOAT] or v!=floorf(v) or v<0 or v>1000: return "Вес должен быть целым от 0 до 1000"
+			total+=int(v)
+		if total==0: return "Хотя бы один ресурс должен иметь положительный вес"
+		rules[key]=value.duplicate(true)
+	else:
+		if not SPECS.has(key) or typeof(value) not in [TYPE_FLOAT,TYPE_INT]: return "Неизвестный параметр"
+		var spec: Array=SPECS[key]
+		if not is_finite(value) or value<spec[2] or value>spec[3] or (spec[4]==1 and value!=floorf(value)): return "Проверьте допустимый диапазон"
+		if key.ends_with("_min") and value>rule(key.trim_suffix("_min")+"_max"): return "Минимум выше максимума"
+		if key.ends_with("_max") and value<rule(key.trim_suffix("_max")+"_min"): return "Максимум ниже минимума"
+		rules[key]=value
+		if key=="cargo_interval": fishing.spawn_timer=minf(fishing.spawn_timer,value)
+		if key=="cache_seconds": cache_ready_at=mini(cache_ready_at,Time.get_ticks_msec()+int(value*1000.))
+	game.world.ground_rules(rule("cover"),rule("apron"),rule("texture_scale"))
+	sync()
+	return "Настройка сохранена в этом мире"
+
+func ensure_cache() -> void:
+	if game.factory.hq==null or (cache_site!=null and not cache_site.dead): return
+	var center: Vector2i=game.factory.hq.cell
+	var best = null
+	var distance := INF
+	var player_tiles: Array=game.player.occupied_cells() if game.player and not game.strategy else []
+	for c in game.world.island_cells:
+		var d: float=c.distance_squared_to(center)
+		if d>=distance or game.factory.grid.has(c) or game.factory.found.has(c) or game.world.nodes.has(c) or game.world.deposit.has(c) or c in player_tiles: continue
+		best=c
+		distance=d
+		if d==1.: break
+	if best!=null:
+		cache_site=game.factory.place("shore_cache",best,0)
+		if Net.is_host(): Net._self().rpc("shore_cache_spawn",best)
+
+func cache_left() -> float:
+	return maxf(0.,float(cache_ready_at-Time.get_ticks_msec())*.001)
+
+func gather_cache(cell: Vector2i) -> bool:
+	var b=game.factory.grid.get(cell)
+	if b==null or b.type!="shore_cache" or not game.player.alive: return false
+	if not game.strategy and World.dist(game.player.position,b.center())>9.: return false
+	var left:=cache_left()
+	if left>0.:
+		game.notify("Новая находка через %d с" % ceili(left),UI.ACCENT)
+		return false
+	var table:=weights()
+	var total:=0
+	for id in CACHE_GOODS: total+=int(table.get(id,0))
+	if total<=0: return false
+	var roll:=randi_range(1,total)
+	for id in CACHE_GOODS:
+		roll-=int(table.get(id,0))
+		if roll>0: continue
+		var count:=randi_range(int(rule("cache_min")),int(rule("cache_max")))
+		if not game.player.inv.can_add(id,count):
+			game.notify("Освободите место в рюкзаке",Color.ORANGE)
+			return false
+		game.player.inv.add(id,count)
+		cache_ready_at=Time.get_ticks_msec()+int(rule("cache_seconds")*1000.)
+		game.notify("Месторождение · %s ×%d" % [DB.item_name(id),count],UI.GOOD)
+		game.sfx.play_ui("tick")
+		return true
+	return false

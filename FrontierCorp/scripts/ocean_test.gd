@@ -12,6 +12,7 @@ static func run(g) -> void:
 	var c: Vector2i = w.center
 	if DB.has_meta("shore_test_reload"):
 		check("reloaded island, rod, slab and custom price",w.island_cells.size()==25 and g.player.inv.count("salvage_rod")==1 and f.hq.type=="tide_slab" and island.cost(1)=={"log":2})
+		check("saved world rules and one cache persist",is_equal_approx(island.rule("cover"),.72) and island.weights()=={"coal":1} and f.all.filter(func(b): return b.type=="shore_cache").size()==1)
 		check("deadline and partial offering persisted",island.due==21 and island.paid.get("branch")==1)
 		check("extinguished fire persists",f.grid[c+Vector2i(0,2)].bstate.get("extinguished",false))
 		g.day_n = 21
@@ -55,6 +56,7 @@ static func run(g) -> void:
 				if not w.island_cells.has(c+Vector2i(xx,yy)): home.append(c+Vector2i(xx,yy))
 		island.change_land(home,[])
 		island.prices.clear()
+		for ring in range(1,9): island.set_price(ring,{"leaves":1})
 		f.hq.inv.add("leaves",375)
 		var total := 0
 		for radius in range(3,11):
@@ -64,11 +66,11 @@ static func run(g) -> void:
 						if maxi(absi(x),absi(y))!=radius or (absi(x)==radius and absi(y)==radius)!=corners: continue
 						if g.cmd("shore_expand",{"cell":c+Vector2i(x,y)})==true: total+=1
 		check("5x5 to 20x20: 375 purchases at one common material each",total==375 and w.island_cells.size()==400)
-		check("default costs increase after the early rows",island.cost(9).size()==2 and int(island.cost(20).log)>int(island.cost(9).log))
+		check("default costs increase after the early rows",int(island.cost(20).motor)>int(island.cost(9).motor))
 		print("OCEAN RESULT failures=",failures)
 		g.get_tree().quit(0 if failures.is_empty() else 1)
 		return
-	check("new 8x8 island",w.island_cells.size()==64 and island.start_span==8 and island.ring(c+Vector2i(-5,0))==1 and island.ring(c+Vector2i(4,0))==1)
+	check("new 7x7 island",w.island_cells.size()==49 and island.start_span==7 and island.ring(c+Vector2i(-4,0))==1 and island.ring(c+Vector2i(4,0))==1)
 	check("three initial furnace processes",DB.recipes_for("furnace").size()==3 and DB.recipes_for("furnace").has("charcoal"))
 	check("island tutorial launches with shore-specific steps",g.tutorial.active and g.tutorial.cur().title=="Первая смена")
 	var paths: Array = DB.data.music.day
@@ -105,17 +107,81 @@ static func run(g) -> void:
 	check("no cargo before five minutes",drift.drift.is_empty())
 	drift.arrivals(1.)
 	check("next cargo batch at five minutes",drift.drift.size()>=2 and drift.drift.size()<=5)
-	f.hq.inv.add("leaves",336)
-	var bought:=0
-	for radius in range(1,7):
-		for corners in [false,true]:
-			for x in range(-4-radius,4+radius):
-				for y in range(-4-radius,4+radius):
-					var at:=c+Vector2i(x,y)
-					var xedge:=x==-4-radius or x==3+radius
-					var yedge:=y==-4-radius or y==3+radius
-					if (xedge or yedge) and (xedge and yedge)==corners and g.cmd("shore_expand",{"cell":at})==true: bought+=1
-	check("8x8 to 20x20 costs 336 basic materials",bought==336 and w.island_cells.size()==400)
+	var expected := [{"stone":50},{"iron_ingot":50,"stone":50},{"gear":50,"iron_plate":50,"stone":50,"copper_ingot":50},{"steel":50,"wire":250,"plank":125,"stone":50,"iron_rod":50}]
+	for idx in expected.size():
+		var dest:=c+Vector2i(idx+4,0)
+		var price:Dictionary=island.cost(idx+1)
+		check("requested per-cell price, ring %d" % (idx+1),price==expected[idx] and island.ring(dest)==idx+1)
+		for id in price: g.player.inv.add(id,price[id])
+		var before: Dictionary=g.player.inv.totals()
+		var ok:bool=g.cmd("shore_expand",{"cell":dest})==true
+		for id in price: ok=ok and g.player.inv.count(id)==int(before[id])-int(price[id])
+		check("full price charged on purchase, ring %d" % (idx+1),ok and w.island_cells.has(dest))
+	var cache=island.cache_site
+	check("renewable 1x1 deposit next to monument",cache!=null and cache.size==1 and cache.cell.distance_squared_to(c)==1)
+	var got := {}
+	for id in island.CACHE_GOODS:
+		g.admin.host_act("shore_rule",{"key":"cache_weights","value":{id:1}},1)
+		island.cache_ready_at=0
+		var before:int=g.player.inv.count(id)
+		g.hover_cell=cache.cell
+		g._interact()
+		if g.player.inv.count(id)==before+1: got[id]=true
+		check("deposit rejects immediate second collection "+id,not g.cmd("shore_gather",{"cell":cache.cell}))
+		g.player.inv.remove(id,1)
+	check("all seven weighted resources collected",got.size()==7)
+	g.admin.host_act("shore_rule",{"key":"cover","value":.72},1)
+	check("ground change applied by admin",is_equal_approx(w.island_mesh.material.get_shader_parameter("cover_amount"),.72))
+	var tile:=c+Vector2i(3,-2)
+	var machine=f.place("chest",tile,0)
+	check("building and adjacent cells show stone",int(round(w.paving_bits(tile).r*255.)) & 16 and w.paving_bits(tile+Vector2i.RIGHT).r>0.)
+	f.remove(machine)
+	check("removal restores earth",w.paving_bits(tile).r==0.)
+	var deck=g.sfx.deck
+	deck.configure(paths,5.,-13.)
+	var old=deck.voices[deck.current]
+	deck.changing=false
+	old.volume_linear=.2
+	old.seek(old.stream.get_length()-3.)
+	await g.get_tree().create_timer(.16).timeout
+	deck._process(.016)
+	check("next song starts while previous still plays",deck.changing and deck.voices[deck.current]!=old and old.playing and deck.voices[deck.current].playing)
+	deck.fade_start-=int(deck.fade_length*500000)
+	deck._process(.016)
+	check("both music voices audible during overlap",old.volume_linear>.01 and deck.voices[deck.current].volume_linear>.01)
+	var preset=preload("res://scripts/balance_preset.gd").capture(DB.data)
+	check("all game data tables present in editor preset",(DB.DICT_TYPES+DB.SINGLE_TYPES).all(func(t): return preset.tables.has(t)) and preload("res://scripts/balance_preset.gd").issue(preset)=="")
+	# Exercise the same widgets and file operation available to a local admin.
+	var directory:=OS.get_temp_dir().path_join("frontier-shore-edit-"+str(OS.get_process_id()))
+	DirAccess.make_dir_recursive_absolute(directory)
+	var service:=preload("res://scripts/balance_preset.gd")
+	service.write_text(directory.path_join("project.godot"),"")
+	var previous:String=DB._base_override
+	DB._base_override=directory
+	var panel:=VBoxContainer.new()
+	g.admin._open_tables(panel)
+	var types:OptionButton=panel.get_child(0).get_child(0)
+	var ids:OptionButton=panel.get_child(0).get_child(1)
+	for i in types.item_count:
+		if types.get_item_metadata(i)=="settings":
+			types.select(i)
+			types.item_selected.emit(i)
+			break
+	for i in ids.item_count:
+		if ids.get_item_text(i)=="shore_start_size":
+			ids.select(i)
+			ids.item_selected.emit(i)
+			break
+	panel.get_child(1).text="9"
+	panel.get_child(3).pressed.emit()
+	var filename:=directory.path_join(service.FILE)
+	var edited=JSON.parse_string(FileAccess.get_file_as_string(filename))
+	check("in-game admin can select and persist data across all tables",types.item_count==27 and edited!=null and edited.tables.settings.shore_start_size==9 and service.issue(edited)=="")
+	DB._base_override=previous
+	panel.free()
+	for filename_in_dir in DirAccess.get_files_at(directory):
+		DirAccess.remove_absolute(directory.path_join(filename_in_dir))
+	DirAccess.remove_absolute(directory)
 	# Continue from the land mask and price convention of the previous release.
 	island.change_land([],w.island_cells.keys().filter(func(at): return abs(at.x-c.x)>2 or abs(at.y-c.y)>2))
 	island.start_span=5
@@ -271,6 +337,7 @@ static func run(g) -> void:
 	g.cmd("shore_offer",{})
 	var serialized = JSON.parse_string(JSON.stringify(g.save_dict()))
 	serialized.ocean_island.erase("start_span")
+	serialized.buildings = serialized.buildings.filter(func(b): return b.t!="shore_cache")
 	DB.set_meta("new_game",{"save":serialized})
 	DB.set_meta("shore_test_reload",true)
 	g.get_tree().reload_current_scene.call_deferred()
