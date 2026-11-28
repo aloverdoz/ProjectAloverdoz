@@ -1529,7 +1529,10 @@ func _update_swing(delta: float) -> void:
 	if not swing_hit and swing_t > 0.24:
 		swing_hit = true
 		var n = game.world.nodes.get(swing_cell)
-		if n != null:
+		if game.island != null and game.island.cache_site != null and not game.island.cache_site.dead and game.island.cache_site.cell == swing_cell:
+			game.cmd("shore_gather", {"cell":swing_cell})
+			game.sfx.play("hit", position)
+		elif n != null:
 			var rd: Dictionary = DB.data.resources.get(n.res, {})
 			var kind: String = rd.get("tool", "")
 			var ts := best_tool(kind) if game.strategy else hot_slot(selected)

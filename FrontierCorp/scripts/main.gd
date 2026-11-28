@@ -2446,6 +2446,13 @@ func _update_hover() -> void:
 				hp = o + n * t
 			hover_point = hp
 	hover_cell = World.world_to_cell(hover_point)
+	# The cursor can hit the top of the pile while the ground ray lands behind it.
+	if island != null and island.cache_site != null and not island.cache_site.dead and build_type == "" and not (demolish or zone_pick or wiring) and field_selection < 0 and not blueprints.active():
+		var site = island.cache_site
+		var bounds := AABB(site.center() - Vector3(.88, 0, .88), Vector3(1.76, .82, 1.76))
+		var hit = bounds.intersects_ray(o, n)
+		if hit != null and (n.y >= -.0001 or o.distance_to(hit) <= o.distance_to(hover_point) + .05 or first_person and hover_cell == site.cell):
+			hover_cell = site.cell
 	var snap = _miner_snap()
 	if snap != null:
 		hover_cell = snap
@@ -2911,7 +2918,7 @@ func mode_text() -> String:
 	var it := DB.item(player.selected_item())
 	if island != null and factory.grid.has(hover_cell) and factory.grid[hover_cell].type=="shore_cache":
 		var left: int = ceili(island.cache_left())
-		return "Месторождение · новая находка через %d с" % left if left>0 else "E · собрать находку из месторождения"
+		return "Месторождение · новая находка через %d с" % left if left>0 else "ЛКМ — ударить по месторождению · E — собрать"
 	var lmb_t := "бить"
 	if it.get("weapon", "") == "gun":
 		lmb_t = "стрелять"
@@ -2928,6 +2935,8 @@ func mode_text() -> String:
 func find_target() -> Dictionary:
 	if not player.alive:
 		return {}
+	if island != null and island.cache_site != null and not island.cache_site.dead and hover_cell == island.cache_site.cell:
+		return {"kind":"shore_cache","cell":hover_cell,"pos":island.cache_site.center(),"r":.9}
 	if strategy:
 		return _strategy_target()
 	var it := DB.item(player.selected_item())
@@ -3059,7 +3068,7 @@ func _update_target(delta: float) -> void:
 		gy = maxf(gy, factory.support_at(target.pos + Vector3(cos(a), 0, sin(a)) * r))
 	target_ring.global_position = Vector3(target.pos.x, gy + 0.1, target.pos.z)
 	target_ring.scale = Vector3(r, 1.0, r)
-	var col := DB.color(DB.setting("aim_color_enemy", "#ff5a46")) if not target.kind in ["node", "deposit"] else DB.color(DB.setting("aim_color_res", "#ffe08a"))
+	var col := DB.color(DB.setting("aim_color_enemy", "#ff5a46")) if not target.kind in ["node", "deposit", "shore_cache"] else DB.color(DB.setting("aim_color_res", "#ffe08a"))
 	col.a = 0.85
 	(target_ring.material_override as StandardMaterial3D).albedo_color = col
 
@@ -3091,6 +3100,10 @@ func is_stump(res: String) -> bool:
 func _primary_action() -> void:
 	if not player.alive:
 		return
+	if target.get("kind") == "shore_cache":
+		if island.cache_left() <= 0.0:
+			_strike_shore_cache(target.cell)
+		return
 	if strategy:
 		if not target.is_empty():
 			cmd("hit", {"cell": target.cell})
@@ -3107,6 +3120,19 @@ func _primary_action() -> void:
 		player.start_attack(tg.pos, tg.get("e"))
 	else:
 		player.start_attack()
+
+
+func _strike_shore_cache(cell: Vector2i) -> void:
+	if not player.alive: return
+	if strategy:
+		cmd("shore_gather", {"cell":cell})
+	elif World.dist(player.position, World.cell_to_world(cell)) > 9.0:
+		lmb = false
+		notify("Подойдите ближе к месторождению", Color.ORANGE)
+	elif island.cache_left() > 0.0:
+		notify("Новая находка через %d с" % ceili(island.cache_left()), UI.ACCENT)
+	else:
+		player.start_swing(cell)
 
 
 func _click_world() -> void:
@@ -3147,6 +3173,11 @@ func _click_world() -> void:
 				notify(DB.tx("w_miss", "Щёлкните по зданию, которому нужна энергия (оно подсветится)"), Color(1, 0.85, 0.5))
 		else:
 			_wire_release()
+		return
+	if island != null and island.cache_site != null and not island.cache_site.dead and hover_cell == island.cache_site.cell and not demolish and build_type == "":
+		# A short click starts the swing immediately, even if released before the next frame.
+		if strategy: lmb = false
+		_strike_shore_cache(hover_cell)
 		return
 	if island != null and not strategy and player.selected_item() == "salvage_rod" and not demolish and build_type == "":
 		lmb = false

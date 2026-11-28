@@ -12,7 +12,7 @@ static func run(g) -> void:
 	var c: Vector2i = w.center
 	if DB.has_meta("shore_test_reload"):
 		check("reloaded island, rod, slab and custom price",w.island_cells.size()==25 and g.player.inv.count("salvage_rod")==1 and f.hq.type=="tide_slab" and island.cost(1)=={"log":2})
-		check("saved world rules and one cache persist",is_equal_approx(island.rule("cover"),.72) and island.weights()=={"coal":1} and f.all.filter(func(b): return b.type=="shore_cache").size()==1)
+		check("saved world rules and one cache persist",is_equal_approx(island.rule("cover"),.72) and island.weights()=={"fiber":1} and f.all.filter(func(b): return b.type=="shore_cache").size()==1)
 		check("deadline and partial offering persisted",island.due==21 and island.paid.get("branch")==1)
 		check("extinguished fire persists",f.grid[c+Vector2i(0,2)].bstate.get("extinguished",false))
 		g.day_n = 21
@@ -125,11 +125,28 @@ static func run(g) -> void:
 		island.cache_ready_at=0
 		var before:int=g.player.inv.count(id)
 		g.hover_cell=cache.cell
-		g._interact()
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		g._unhandled_impl(click)
+		click.pressed = false
+		g._unhandled_impl(click)
+		g.player._update_swing(.26)
+		g.player._update_swing(.24)
 		if g.player.inv.count(id)==before+1: got[id]=true
 		check("deposit rejects immediate second collection "+id,not g.cmd("shore_gather",{"cell":cache.cell}))
 		g.player.inv.remove(id,1)
-	check("all seven weighted resources collected",got.size()==7)
+	check("left click with starter rod grants each requested resource",got.size()==7 and ["leaves","branch","log","stone","iron_ore","copper_ore","fiber"].all(func(id): return got.has(id)))
+	island.cache_ready_at=0
+	g._interact()
+	check("E still collects from the same cache",g.player.inv.count("fiber")==1)
+	g.player.inv.remove("fiber",1)
+	island.cache_ready_at=0
+	g.strategy=true
+	g._click_world()
+	g.strategy=false
+	check("strategy click collects immediately",g.player.inv.count("fiber")==1)
+	g.player.inv.remove("fiber",1)
 	g.admin.host_act("shore_rule",{"key":"cover","value":.72},1)
 	check("ground change applied by admin",is_equal_approx(w.island_mesh.material.get_shader_parameter("cover_amount"),.72))
 	var tile:=c+Vector2i(3,-2)
@@ -336,6 +353,7 @@ static func run(g) -> void:
 	g.player.inv.add("branch",1)
 	g.cmd("shore_offer",{})
 	var serialized = JSON.parse_string(JSON.stringify(g.save_dict()))
+	serialized.ocean_island.rules.cache_weights={"coal":1}
 	serialized.ocean_island.erase("start_span")
 	serialized.buildings = serialized.buildings.filter(func(b): return b.t!="shore_cache")
 	DB.set_meta("new_game",{"save":serialized})

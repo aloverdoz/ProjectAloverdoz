@@ -31,7 +31,7 @@ const SPECS := {
 	"texture_scale": ["Масштаб рисунка грунта", 1.0, 0.25, 4, 0.05],
 	"music_fade": ["Перекрытие композиций, сек.", 5.0, 0.1, 30, 0.1]
 }
-const CACHE_GOODS := ["stone", "branch", "log", "leaves", "iron_ore", "copper_ore", "coal"]
+const CACHE_GOODS := ["stone", "branch", "log", "leaves", "iron_ore", "copper_ore", "fiber"]
 var rules := {}
 var cache_site
 var cache_ready_at := 0
@@ -56,6 +56,7 @@ func _init(g) -> void:
 func read_state(data: Dictionary) -> void:
 	rules = data.get("rules",{}).duplicate(true)
 	if rules.has("cache_weights"):
+		rules.cache_weights = migrate_cache_weights(rules.cache_weights)
 		for id in rules.cache_weights:
 			rules.cache_weights[id] = int(rules.cache_weights[id])
 	if game.world != null: game.world.ground_rules(rule("cover"),rule("apron"),rule("texture_scale"))
@@ -453,11 +454,19 @@ func rule(key: String) -> float:
 	var fallback = DB.data.music.get("crossfade",5.) if key=="music_fade" else SPECS[key][1]
 	return clampf(float(rules.get(key,defaults.get(key,fallback))),float(SPECS[key][2]),float(SPECS[key][3]))
 
+func migrate_cache_weights(table: Dictionary) -> Dictionary:
+	if not table.has("coal"): return table
+	var migrated := table.duplicate()
+	migrated["fiber"] = migrated.get("fiber",migrated.coal)
+	migrated.erase("coal")
+	return migrated
+
+
 func weights() -> Dictionary:
 	var equal := {}
 	for id in CACHE_GOODS: equal[id]=1
 	var fallback: Dictionary = DB.setting("island_rules",{}).get("cache_weights",equal)
-	return rules.get("cache_weights",fallback)
+	return rules.get("cache_weights",migrate_cache_weights(fallback))
 
 func update_rule(key: String, value) -> String:
 	if key=="cache_weights":
@@ -504,10 +513,12 @@ func cache_left() -> float:
 func gather_cache(cell: Vector2i) -> bool:
 	var b=game.factory.grid.get(cell)
 	if b==null or b.type!="shore_cache" or not game.player.alive: return false
-	if not game.strategy and World.dist(game.player.position,b.center())>9.: return false
+	if not game.strategy and World.dist(game.player.position,b.center())>9.:
+		game.coop.tell("Подойдите ближе к месторождению",Color.ORANGE)
+		return false
 	var left:=cache_left()
 	if left>0.:
-		game.notify("Новая находка через %d с" % ceili(left),UI.ACCENT)
+		game.coop.tell("Новая находка через %d с" % ceili(left),UI.ACCENT)
 		return false
 	var table:=weights()
 	var total:=0
@@ -519,11 +530,11 @@ func gather_cache(cell: Vector2i) -> bool:
 		if roll>0: continue
 		var count:=randi_range(int(rule("cache_min")),int(rule("cache_max")))
 		if not game.player.inv.can_add(id,count):
-			game.notify("Освободите место в рюкзаке",Color.ORANGE)
+			game.coop.tell("Освободите место в рюкзаке",Color.ORANGE)
 			return false
 		game.player.inv.add(id,count)
 		cache_ready_at=Time.get_ticks_msec()+int(rule("cache_seconds")*1000.)
-		game.notify("Месторождение · %s ×%d" % [DB.item_name(id),count],UI.GOOD)
+		game.coop.tell("Месторождение · %s ×%d" % [DB.item_name(id),count],UI.GOOD)
 		game.sfx.play_ui("tick")
 		return true
 	return false
