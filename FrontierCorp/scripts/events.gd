@@ -95,19 +95,18 @@ func update(delta: float) -> void:
 func climate_grace() -> bool:
 	return game.day_n <= int(DB.setting("climate_grace_days",10))
 
-func climate_blocked(event: Dictionary) -> bool:
+func event_blocked(event: Dictionary) -> bool:
+	if event.get("kind") == "visit" and not game.module("npcs"): return true
 	return climate_grace() and event.get("kind","") in ["weather","flare","quake","meteor","storm"]
 
 func _roll_day() -> void:
 	for id in list():
 		var e: Dictionary = list()[id]
-		if climate_blocked(e) or active.has(id) or pending.has(id) or game.day_n < int(e.get("min_day", 1)):
+		if event_blocked(e) or active.has(id) or pending.has(id) or game.day_n < int(e.get("min_day", 1)):
 			continue
 		var ch := float(e.get("chance", 0.0))
 		# отношение группы: друзья заходят чаще, враги чаще нападают
 		if str(e.get("kind", "")) == "visit" and game.npcs:
-			if not game.module("npcs"):
-				continue
 			var nd: Dictionary = DB.data.enemies.get(str(e.get("npc", "")), {})
 			var r: int = game.npcs.rep_of(str(nd.get("faction", "")))
 			ch *= (1.0 + maxf(0.0, -r) / 50.0) if str(nd.get("behavior", "")) == "bandit" else (1.0 + maxf(0.0, r) / 100.0)
@@ -134,7 +133,7 @@ func show_omen(id: String) -> void:
 ## Запустить событие (кубик, консоль «event id», действие «event»). omened — надпись уже показана заранее.
 func start(id: String, omened := false) -> bool:
 	var e: Dictionary = list().get(id, {})
-	if e.is_empty() or climate_blocked(e):
+	if e.is_empty() or event_blocked(e):
 		return false
 	if not omened:
 		show_omen(id)
@@ -184,7 +183,7 @@ func start(id: String, omened := false) -> bool:
 ## У подключившегося: событие идёт у хозяина — показать сообщение и бурю, без метеоритов и нашествий.
 func start_visual(id: String) -> void:
 	var e: Dictionary = list().get(id, {})
-	if e.is_empty() or climate_blocked(e):
+	if e.is_empty() or event_blocked(e):
 		return
 	active[id] = maxf(1.0, float(e.get("duration", 60)))
 	show_omen(id)
@@ -914,11 +913,14 @@ func load_dict(d: Dictionary) -> void:
 	storm = float(d.get("storm", 0.0))
 	storm_target = float(d.get("storm_target", 0.0))
 	pollution = float(d.get("pollution", 0.0))
+	for id in active.keys():
+		var event: Dictionary = list().get(id,{})
+		if event_blocked(event):
+			if event.get("kind") == "visit": active.erase(id)
+			else: finish(id)
+	for id in pending.keys():
+		if event_blocked(list().get(id,{})): pending.erase(id)
 	if climate_grace():
-		for id in active.keys():
-			if climate_blocked(list().get(id,{})): finish(id)
-		for id in pending.keys():
-			if climate_blocked(list().get(id,{})): pending.erase(id)
 		storm = 0.0
 		storm_target = 0.0
 		_meteor_left = 0

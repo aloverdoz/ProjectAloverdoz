@@ -333,6 +333,8 @@ func spawn(type: String, pos: Vector3, guard := false, from_net := false) -> E:
 	# 16: «Монстры на карте» выключены — враждебные роботы не появляются (торговцы и путники остаются)
 	if not from_net and game and not game.module("monsters") and not str(d.get("behavior", "")) in ["trader", "traveler"]:
 		return null
+	if game.island != null and d.get("behavior", "") in preload("res://scripts/npcs.gd").KINDS:
+		return null
 	if game.island != null and not from_net and game.world.water_at(World.world_to_cell(pos)):
 		if guard: return null
 		pos = game.island.shore_spawn(pos)

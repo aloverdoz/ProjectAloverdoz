@@ -38,7 +38,7 @@ var cache_site
 var cache_ready_at := 0
 var cache_retry := 0.
 var game
-var start_span := 9
+var start_span := 11
 var prices := {}
 var due := 11
 var request := {}

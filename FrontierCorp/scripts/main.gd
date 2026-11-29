@@ -519,6 +519,8 @@ func _warmup() -> void:
 # ---------------------------------------------------------------- модули и бонусы
 
 func module(id: String) -> bool:
+	if id == "npcs" and island != null:
+		return false
 	# 16: правила сетевой комнаты (волны, монстры) важнее настроек мира — одинаковые у всех игроков
 	if Net.active() and (Net._self().room.get("modules", {}) as Dictionary).has(id):
 		return bool(Net._self().room.modules[id])

@@ -2337,7 +2337,7 @@
   }
  },
  "climate_grace_days": 10,
- "shore_start_size": 9,
+ "shore_start_size": 11,
  "shore_row_costs": [
   {
    "stone": 50

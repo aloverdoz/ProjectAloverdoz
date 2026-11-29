@@ -303,7 +303,7 @@ func get_type(t: String) -> Dictionary:
 
 
 func shore_start_size() -> int:
-	return clampi(int(setting("shore_start_size",9)),5,127)
+	return clampi(int(setting("shore_start_size",11)),5,127)
 
 
 func item(id: String) -> Dictionary:
