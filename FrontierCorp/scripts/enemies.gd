@@ -333,6 +333,9 @@ func spawn(type: String, pos: Vector3, guard := false, from_net := false) -> E:
 	# 16: «Монстры на карте» выключены — враждебные роботы не появляются (торговцы и путники остаются)
 	if not from_net and game and not game.module("monsters") and not str(d.get("behavior", "")) in ["trader", "traveler"]:
 		return null
+	if game.island != null and not from_net and game.world.water_at(World.world_to_cell(pos)):
+		if guard: return null
+		pos = game.island.shore_spawn(pos)
 	var e := E.new()
 	e.type = type
 	e.pos = World.wrap_pos(pos)
@@ -900,6 +903,7 @@ func _roam_spot(cfg: Dictionary, from: Vector3) -> Vector3:
 
 
 func spawn_pack(at := Vector3.INF) -> Pack:
+	if game.island != null: return null
 	var cfg := _roam_cfg()
 	if at == Vector3.INF:
 		at = _roam_spot(cfg, game.player.position)
@@ -1089,6 +1093,12 @@ func update(delta: float) -> void:
 	var fno := Engine.get_process_frames()
 	for e in list.duplicate():
 		delta = dt0
+		if game.island != null and not e.fly and _wet(World.world_to_cell(e.pos)):
+			if e.guard or e.roam:
+				vanish(e)
+				continue
+			e.pos = game.island.shore_spawn(e.pos)
+			e.home = e.pos
 		if not e.alive:
 			continue
 		# дальние монстры (не у героя) думают через кадр — с накопленным временем; вблизи — каждый кадр

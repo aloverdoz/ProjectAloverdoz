@@ -148,6 +148,8 @@ class Win extends PanelContainer:
 		if room < 180.0:
 			room = maxf(180.0, bottom - 16.0 - chrome)   # совсем мало места — тогда окно поднимается
 		var want := minf(body.get_combined_minimum_size().y, room)
+		if id == "inventory" and user_size.x <= 0.0:
+			custom_minimum_size.x = minf(vs.x-12.0, maxf(480.0,vs.x*.56))
 		if user_size.y > 0.0:
 			want = clampf(user_size.y - chrome, 60.0, maxf(60.0, room))
 		if absf(scroll.custom_minimum_size.y - want) > 1.0:
@@ -768,7 +770,7 @@ func _build_windows() -> void:
 	tip.tooltip_text = "Управление рюкзаком\nПеретащить: переложить предмет мышью\nCtrl: перетащить половину стопки (разделить на любое число — в карточке предмета)\nДвойной клик: переложить стопку в открытое здание и обратно\nShift+клик: переложить весь такой предмет (все стопки)\nAlt+клик: стопку в мусорку · Shift+Alt+клик: все такие предметы в мусорку (кнопка «Вернуть» отменяет)\nКлик: карточка предмета\nПКМ: съесть или использовать\nЯчейки с цифрами: панель быстрого доступа, в неё можно перетащить здание из меню стройки"
 	tip.mouse_filter = Control.MOUSE_FILTER_PASS
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tip.custom_minimum_size = Vector2(520, 0)
+	tip.custom_minimum_size = Vector2(260, 0)
 	var cargo := UI.hbox(16)
 	var readout := UI.vbox(6)
 	readout.add_child(UI.section("Занято ячеек"))
@@ -1698,7 +1700,7 @@ func _refresh_inventory() -> void:
 	var iw: Win = windows.get("inventory")
 	if iw != null and iw.scroll != null:
 		var sep := float(inv_grid.get_theme_constant("h_separation"))
-		var cols := clampi(int((iw.scroll.size.x - 156.0 + sep) / (54.0 + sep)), 5, 24) if iw.user_size.x > 0.0 else 8
+		var cols := clampi(int((iw.scroll.size.x - 156.0 + sep) / (54.0 + sep)), 3, 24)
 		if cols != inv_grid.columns:
 			inv_grid.columns = cols
 	var occupied: int = game.player.inv.slots.filter(func(slot): return slot != null).size()
@@ -2291,12 +2293,14 @@ func _build_building_body(w: Win) -> void:
 	w.set_meta("status", st)
 	top.add_child(tv)
 	w.body.add_child(top)
+	if bld.beh == "hq":
+		w.body.add_child(UI.button("Сортировать склад", func(): game.cmd("sort_hq", {"b":bld}), "Собрать стопки и разложить запасы по категориям"))
 	if game.island != null and bld.type == "tide_slab":
 		var actions := HFlowContainer.new()
 		actions.add_child(UI.button("Передать припасы",func(): game.cmd("shore_offer",{})))
 		actions.add_child(UI.button("Расширить остров",func(): close_all(); game.ui_action("zone_pick")))
 		actions.add_child(UI.button("Перенести монумент",func(): close_all(); game.ui_action("move_monument"),"Выберите свободную клетку острова. Запасы и текущая доставка переедут вместе с монументом."))
-		var quote := UI.small("Цена клетки у ближайшего берега · "+game.island.price_text(game.island.nearest_edge(game.player.position)))
+		var quote := UI.small("Цена участка 2×2 у ближайшего берега · "+game.island.price_text(game.island.nearest_edge(game.player.position)))
 		w.body.add_child(quote)
 		w.body.add_child(actions)
 	elif game.island != null and bld.type == "campfire":
@@ -3216,7 +3220,6 @@ func _tech_tree_ui(body: VBoxContainer) -> void:
 		grid.add_child(UI.small("Выберите этап слева, чтобы увидеть чертежи и условия исследования." if tech_tier == -1 else "На этом этапе узлов нет."))
 	for id in ids:
 		var card := _tech_card(id)
-		card.custom_minimum_size = Vector2(300, 0)
 		grid.add_child(card)
 
 
@@ -3244,83 +3247,34 @@ func _tech_card(id: String) -> Control:
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(nm)
 	v.add_child(head)
-	if str(n.get("desc", "")) != "":
-		var d := UI.small(str(n.desc))
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		d.custom_minimum_size = Vector2(270, 0)
-		v.add_child(d)
-	if st != "done" and bool(DB.setting("tech_ui", {}).get("free", true)):
-		var rec := []
-		for r in n.get("requires", []):
-			if not T.done.has(r) and not bool(T.nodes().get(r, {}).get("start", false)):
-				rec.append(str(T.nodes().get(r, {}).get("name", r)))
-		if not rec.is_empty():
-			var rl := UI.small("Обычно открывают после: " + ", ".join(rec))
-			rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			rl.custom_minimum_size = Vector2(270, 0)
-			v.add_child(rl)
-	# что откроет
-	var u: Dictionary = n.get("unlocks", {})
-	var opens := HFlowContainer.new()
-	opens.add_theme_constant_override("h_separation", 4)
-	for b in u.get("buildings", []):
-		if DB.data.buildings.has(b):
-			var bi := UI.building_icon(b, 30)
-			bi.tooltip_text = "Здание: " + str(DB.building(b).get("name", b))
-			opens.add_child(bi)
-	for r in u.get("recipes", []):
-		var out: Dictionary = DB.data.recipes.get(r, {}).get("out", {})
-		for o in out:
-			var ii := UI.item_icon(o, 30)
-			ii.tooltip_text = "Рецепт: " + str(DB.data.recipes[r].get("name", r))
-			opens.add_child(ii)
-	for dp in u.get("deposits", []):
-		var di := UI.item_icon(dp, 30)
-		di.tooltip_text = "Новые залежи на карте: " + DB.item_name(dp)
-		opens.add_child(di)
-	if opens.get_child_count() > 0:
-		v.add_child(UI.small("Откроет:"))
-		v.add_child(opens)
-	# 1.1.18: где делать то, что откроет узел (раньше «сталь открыл, а где варить — непонятно»)
-	var where := []
-	for r in u.get("recipes", []):
-		var rr: Dictionary = DB.data.recipes.get(r, {})
-		if rr.is_empty():
-			continue
-		var sts := []
-		for s0 in rr.get("stations", []):
-			sts.append(Lang.t("руками") if s0 == "hand" else "«%s»" % Lang.t(game.station_name(str(s0))))
-		where.append("%s — %s" % [Lang.t(str(rr.get("name", r))), ", ".join(sts)])
-	if not where.is_empty():
-		var wl := UI.small(Lang.t("Где делать:") + "\n" + "\n".join(where.slice(0, 8)) + ("\n…" if where.size() > 8 else ""))
-		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		wl.custom_minimum_size = Vector2(270, 0)
-		v.add_child(wl)
-	if st == "done":
-		return p
-	var cost: Dictionary = n.get("cost", {})
-	if not cost.is_empty():
-		var pd: Dictionary = T.paid.get(id, {})
-		v.add_child(UI.cost_box(cost, func(k): return int(pd.get(k, 0)), 20, " сдано"))
-	var extra := []
-	if int(n.get("credits", 0)) > 0:
-		extra.append("[color=%s]%d кр[/color]" % ["#7dff8c" if game.credits >= int(n.credits) else "#ff6b5a", int(n.credits)])
-		if game.credits < int(n.credits):
-			# 1.1.8: кредиты зарабатывает Чёрный рынок
-			extra.append("[color=#ffb35a]не хватает %d кр — продавайте на Чёрном рынке[/color]" % (int(n.credits) - game.credits))
-	if int(n.get("research", 0)) > 0:
-		extra.append("[color=%s]%d очков исследований[/color]" % ["#7dff8c" if T.research >= int(n.research) else "#ff6b5a", int(n.research)])
-	if not extra.is_empty():
-		var xr := UI.rich("Ещё: " + " · ".join(extra), 13)
-		xr.custom_minimum_size = Vector2(270, 0)
-		v.add_child(xr)
+	p.custom_minimum_size = Vector2(282,126)
+	nm.max_lines_visible = 2
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var details := PackedStringArray([str(n.get("name",id)),str(n.get("desc",""))])
+	var unlocks: Dictionary = n.get("unlocks",{})
+	for building in unlocks.get("buildings",[]):
+		details.append("Здание · " + str(DB.building(building).get("name",building)))
+	for recipe in unlocks.get("recipes",[]):
+		var rr: Dictionary = DB.data.recipes.get(recipe,{})
+		var stations := PackedStringArray()
+		for site in rr.get("stations",[]): stations.append("руками" if site=="hand" else game.station_name(site))
+		details.append("%s · %s" % [rr.get("name",recipe),", ".join(stations)])
+	for ore in unlocks.get("deposits",[]): details.append("Залежь · " + DB.item_name(ore))
+	for parent in n.get("requires",[]): details.append("После · "+str(T.nodes().get(parent,{}).get("name",parent)))
+	var paid: Dictionary = T.paid.get(id,{})
+	for item in n.get("cost",{}): details.append("%s · %d / %d" % [DB.item_name(item),paid.get(item,0),n.cost[item]])
+	if n.get("credits",0)>0: details.append("Кредиты · %d" % n.credits)
+	if n.get("research",0)>0: details.append("Очки исследований · %d" % n.research)
 	var why := T.why_not(id)
-	if why != "":
-		var wl := UI.label(why, 13, UI.BAD)
-		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		wl.custom_minimum_size = Vector2(270, 0)
-		v.add_child(wl)
-		return p
+	if why!="": details.append(why)
+	p.tooltip_text="\n".join(details)
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	for child in p.find_children("*","Control",true,false):
+		child.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var state_label := UI.small("Изучено" if st=="done" else ("Пока недоступно" if why!="" else "Доступно для изучения"))
+	state_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	v.add_child(state_label)
+	if st == "done" or why != "": return p
 	var row := UI.hbox(6)
 	var left := T.left_of(id)
 	row.add_child(UI.button("Сдать" if not left.is_empty() else "Открыть", func(): game.cmd("donate", {"id": id}),
@@ -4176,7 +4130,7 @@ static func help_text(ocean := true) -> String:
 		t += extra + "\n\n"
 	t += "[b]Цель:[/b] %s\n\n" % _goal_text()
 	if ocean:
-		t += "[b]Остров.[/b] Выберите удочку (1), щёлкните по бочке или ящику и щёлкните ещё раз, чтобы подтянуть его. При забросе в свободную воду дождитесь поклёвки. Рыбу можно съесть из рюкзака. Каждые пять минут течение приносит до пяти контейнеров. E у монумента открывает доставку и расширение. Цену видно до покупки. Для первой печи закажите руду в меню B, а новые рецепты ищите в исследованиях J.\n"
+		t += "[b]Остров.[/b] Выберите удочку (1), щёлкните по бочке или ящику и щёлкните ещё раз, чтобы подтянуть его. При забросе в свободную воду дождитесь поклёвки. Рыбу можно съесть из рюкзака. Каждые пять минут течение приносит до пяти контейнеров. E у монумента открывает доставку и расширение. За одну покупку открывается 2×2. При просрочке доставки исчезает один слой береговых клеток вместе с постройками. Для первой печи закажите руду в меню B, а новые рецепты ищите в исследованиях J.\n"
 	else:
 		t += "[b]Начало.[/b] Рубите деревья и бейте камни (ЛКМ рядом с ними) — выпадут ветки, брёвна, камни. Предметы светятся и сами подбираются, когда проходите рядом.\n"
 	t += "Сделайте каменный топор и кирку ([b]%s[/b] — крафт), затем верстак и печь. Плавьте руду, стройте бур, генератор и ленты.\n\n" % k.call("craft")

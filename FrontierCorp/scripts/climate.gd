@@ -188,6 +188,11 @@ func _step_one(dt: float) -> void:
 	# 1.1.15: под навесом штаба, в бункере или под щитом — ни мороза, ни зноя (как от кислотного дождя)
 	if game.events != null and game.events.protected(pl.position):
 		f = clampf(f, cmin, cmax)
+	if game.events.climate_grace():
+		chill = 0.0
+		heat = 0.0
+		feel = clampf(f,cmin,cmax)
+		return
 	if game.island != null and game.island.sheltered(pl.position):
 		f = minf(f, cmax)
 	feel = f

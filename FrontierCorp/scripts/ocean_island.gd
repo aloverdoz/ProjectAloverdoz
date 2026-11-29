@@ -109,8 +109,37 @@ func ring(c: Vector2i) -> int:
 	var right := start_span-left-1
 	return maxi(1,maxi(maxi(-left-offset.x,offset.x-right),maxi(-left-offset.y,offset.y-right)))
 
+# The cursor can select any corner of the new parcel, even on an irregular old coast.
+func parcel(c: Vector2i) -> Array[Vector2i]:
+	var best: Array[Vector2i] = []
+	if game.world.island_cells.has(c): return best
+	var best_row := 2147483647
+	var best_contacts := 0
+	for offset in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.UP, Vector2i(-1,-1)]:
+		var origin: Vector2i = c + offset
+		var cells: Array[Vector2i] = [origin, origin+Vector2i.RIGHT, origin+Vector2i.DOWN, origin+Vector2i.ONE]
+		var contacts := 0
+		var outer_row := 1
+		for cell in cells:
+			if not game.world.in_bounds(cell) or game.world.island_cells.has(cell):
+				contacts = 0
+				break
+			outer_row = maxi(outer_row,ring(cell))
+			for d in Factory.DIRS:
+				if game.world.island_cells.has(cell+d): contacts += 1
+		if contacts > 0 and (outer_row < best_row or outer_row == best_row and contacts > best_contacts):
+			best = cells
+			best_row = outer_row
+			best_contacts = contacts
+	return best
+
+func parcel_row(c: Vector2i) -> int:
+	var row := ring(c)
+	for cell in parcel(c): row = maxi(row, ring(cell))
+	return row
+
 func price_text(cell: Vector2i) -> String:
-	var price := cost(ring(cell))
+	var price := cost(parcel_row(cell))
 	var parts := PackedStringArray()
 	for k in price: parts.append("%s ×%d" % [DB.item_name(k),price[k]])
 	return "бесплатно" if parts.is_empty() else ", ".join(parts)
@@ -132,7 +161,7 @@ func cost(n: int) -> Dictionary:
 		return prices[str(n)]
 	var rows: Array = DB.setting("shore_row_costs",DEFAULT_ROWS)
 	if rows.is_empty(): rows=DEFAULT_ROWS
-	var tier := ceili(maxi(n,1) / 3.0)
+	var tier := ceili(maxi(n,1) / 6.0)
 	var index:=clampi(tier-1,0,rows.size()-1)
 	var result: Dictionary = rows[index].duplicate()
 	# Later rows keep the industrial mix, with a gradually increasing surcharge.
@@ -156,12 +185,11 @@ func set_price(n: int, value) -> String:
 	return "Цена ряда %d сохранена" % n
 
 func issue(c: Vector2i) -> String:
-	if not game.world.in_bounds(c) or game.world.island_cells.has(c):
-		return "Выберите клетку воды"
-	if not Factory.DIRS.any(func(d): return game.world.island_cells.has(c+d)):
-		return "Нужна общая сторона с островом"
-	for k in cost(ring(c)):
-		if game.factory.available(k) < int(cost(ring(c))[k]):
+	if parcel(c).is_empty():
+		return "Выберите свободный участок воды 2×2 у берега"
+	var price := cost(parcel_row(c))
+	for k in price:
+		if game.factory.available(k) < int(price[k]):
 			return "Не хватает материалов"
 	return ""
 
@@ -170,9 +198,10 @@ func expand(c: Vector2i) -> bool:
 	if why != "":
 		game.notify(why, Color.ORANGE)
 		return false
-	game.factory.pay(cost(ring(c)))
-	change_land([c], [])
-	sync([c], [])
+	var cells := parcel(c)
+	game.factory.pay(cost(parcel_row(c)))
+	change_land(cells, [])
+	sync(cells, [])
 	return true
 
 func sync(added := [], removed := []) -> void:
@@ -244,7 +273,7 @@ func description() -> String:
 	var lines := PackedStringArray()
 	for k in request:
 		lines.append("%s  %d / %d" % [DB.item_name(k), paid.get(k,0),request[k]])
-	return "Доставьте ресурсы до - День %d · осталось %d дн.\n%s\n%s" % [due,maxi(0,due-game.day_n),"  ·  ".join(lines),"Берег защищён." if complete() else "Невыполнение смоет берег вместе с постройками."]
+	return "Доставьте ресурсы до - День %d · осталось %d дн.\n%s\n%s" % [due,maxi(0,due-game.day_n),"  ·  ".join(lines),"Берег защищён." if complete() else "Если пропустить срок, прилив смоет один слой всех клеток, граничащих с водой, и постройки на них. Если суша закончится, игра завершится."]
 
 func deadline() -> void:
 	while game.day_n >= due and not game.game_over:
@@ -375,6 +404,18 @@ func relight(b) -> bool:
 	game.factory.pay({"branch":1})
 	set_fire(b,true)
 	return true
+
+func shore_spawn(near: Vector3) -> Vector3:
+	var best := Vector2i.ZERO
+	var distance := INF
+	for c in shore:
+		if game.factory.grid.has(c) or game.world.blocks(c): continue
+		var d: float = near.distance_squared_to(World.cell_to_world(c))
+		if d < distance:
+			best = c
+			distance = d
+	if distance == INF: return landing()
+	return World.cell_to_world(best) + Vector3.UP * game.world.h_cell(best)
 
 func wave_origin() -> Vector3:
 	if shore.is_empty():

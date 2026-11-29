@@ -9,7 +9,7 @@
   "hp": 4000,
   "size": 4,
   "params": {
-   "slots": 60,
+   "slots": 240,
    "gun_damage": 12,
    "gun_range": 26,
    "gun_rate": 0.45,
@@ -4044,7 +4044,7 @@
   "hp": 4000,
   "cost": {},
   "params": {
-   "slots": 60,
+   "slots": 240,
    "buildable": false,
    "transfer": 40,
    "station_radius": 5,

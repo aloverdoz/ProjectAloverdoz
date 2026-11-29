@@ -135,6 +135,7 @@ var glb_node: Node3D
 var glb_ap: AnimationPlayer
 var glb_names := PackedStringArray()
 var glb_md: Dictionary = {}
+var glb_rest := {}
 var glb_cur := ""
 var glb_state := ""
 var glb_hand: BoneAttachment3D
@@ -516,6 +517,8 @@ func _build_glb(md: Dictionary) -> void:
 		return
 	glb_ap = ModelLib.glb_player(glb_node)
 	glb_md = md
+	for node in glb_node.find_children("*","Node3D",true,false):
+		glb_rest[node] = node.transform
 	for st in ["idle", "walk", "run"]:
 		var nm := ModelLib.glb_anim_for(md, st, glb_names)
 		if nm != "" and glb_ap.has_animation(nm):
@@ -840,13 +843,32 @@ func update(delta: float, aim_point: Vector3, cam_yaw: float) -> void:
 		if respawn <= 0.0:
 			alive = true
 			hp = maxhp
-			torso.rotation.z = 0
+			death_t = 0.0
+			swing_t = -1.0
+			melee = false
+			shoot_t = 0.0
+			hurt_t = 0.0
+			move_dir = Vector3.ZERO
+			rotation = Vector3(0.0,rotation.y,0.0)
+			torso.rotation = Vector3.ZERO
+			hips.rotation = Vector3(0.0,hips.rotation.y,0.0)
 			hips.position.y = hips_y0
 			for bn in [leg_l, leg_r, shin_l, shin_r, arm_l, arm_r, fore_l, fore_r, head, chest, foot_l, foot_r, hand_l, hand_r]:
 				bn.rotation = Vector3.ZERO
 			food = max(food, 60.0)
 			water = max(water, 60.0)
 			position = game.island.landing() if game.island != null else (game.factory.hq.center() + Vector3(5, 0, 5) if game.factory.hq else position)
+			if glb_ap != null:
+				glb_ap.stop()
+				glb_cur = ""
+				for node in glb_rest:
+					node.transform = glb_rest[node]
+					if node is Skeleton3D: node.reset_bone_poses()
+				_glb_update(0.0)
+				if glb_ap.is_playing():
+					glb_ap.seek(0.0,true)
+			_sync_skin()
+			reset_physics_interpolation()
 			game.cam_focus = position
 			game.notify("Герой восстановлен у штаба", Color(0.6, 1, 0.7))
 		return

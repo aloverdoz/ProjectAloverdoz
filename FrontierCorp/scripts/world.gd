@@ -55,7 +55,7 @@ var deposit := {}        # Vector2i -> индекс в deposits
 static var dep_fit := true
 var pending_strikes := {}
 var ordered_fields := {}  # Origin cell -> footprint and quality
-var order_price := 1000
+var order_price := 500
 var orders_placed := 0
 var deposits: Array = [] # [{item, color, resource}]
 var dep_override := {}   # 21: клетка -> что добывается (квантовая жила после наблюдения)
@@ -1083,7 +1083,7 @@ func _pick_purity(c: Vector2i, d: Dictionary, near: bool) -> String:
 
 
 static func next_order_price(current: int) -> int:
-	return mini(500000, 50 * ((current * 3 + 99) / 100))
+	return mini(250000, 25 * ((current * 3 + 49) / 50))
 
 
 func field_cells(origin: Vector2i, span: int) -> Array:
@@ -2218,7 +2218,7 @@ func to_map() -> Dictionary:
 		for c in nodes:
 			var n2: Node_ = nodes[c]
 			objs2.append([n2.res, c.x, c.y, snappedf(n2.xf.basis.get_scale().x, 0.01), snappedf(n2.xf.basis.get_euler().y, 0.01)])
-		return {"order_price": order_price, "orders_placed": orders_placed, "ordered_fields": _field_records(), "size": W, "wrap": wrap, "start": [center.x, center.y], "regen": gen_args, "objects": objs2, "seed": used_seed, "lazy": true,
+		return {"field_price_version": 2, "order_price": order_price, "orders_placed": orders_placed, "ordered_fields": _field_records(), "size": W, "wrap": wrap, "start": [center.x, center.y], "regen": gen_args, "objects": objs2, "seed": used_seed, "lazy": true,
 			"flora_cfg": flora_cfg, "chunks": chunks_done.keys().map(func(k): return [k.x, k.y])}
 	var objs := []
 	for c in nodes:
@@ -2244,8 +2244,8 @@ func to_map() -> Dictionary:
 				var bit := local.y*ISLAND_CHUNK+local.x
 				mask[bit>>3] |= 1<<(bit%8)
 			chunks.append([key.x,key.y,Marshalls.raw_to_base64(mask)])
-		return {"size":W,"wrap":false,"start":[center.x,center.y],"island_chunks":chunks,"seed":used_seed,"deposits":deposits,"deposit_cells":dep,"ordered_fields":_field_records(),"order_price":order_price,"orders_placed":orders_placed,"objects":objs}
-	return {"order_price": order_price, "orders_placed": orders_placed, "ordered_fields": _field_records(), "size": W, "wrap": wrap, "start": [center.x, center.y], "splat": _img64(splat), "water": _img64(water), "height": _img64(height), "deposits": deposits,
+		return {"size":W,"wrap":false,"start":[center.x,center.y],"island_chunks":chunks,"seed":used_seed,"deposits":deposits,"deposit_cells":dep,"ordered_fields":_field_records(),"field_price_version": 2, "order_price":order_price,"orders_placed":orders_placed,"objects":objs}
+	return {"field_price_version": 2, "order_price": order_price, "orders_placed": orders_placed, "ordered_fields": _field_records(), "size": W, "wrap": wrap, "start": [center.x, center.y], "splat": _img64(splat), "water": _img64(water), "height": _img64(height), "deposits": deposits,
 		"deposit_cells": dep, "objects": objs, "nests": ns, "seed": used_seed, "lazy": lazy, "flora_cfg": flora_cfg,
 		"chunks": chunks_done.keys().map(func(k): return [k.x, k.y])}
 
@@ -2304,7 +2304,9 @@ func load_map(m: Dictionary) -> void:
 		set_deposit(Vector2i(int(d[0]), int(d[1])), int(d[2]))
 		if d.size() > 3:
 			set_purity(Vector2i(int(d[0]), int(d[1])), str(d[3]))
-	order_price = int(m.get("order_price", 1000))
+	order_price = int(m.get("order_price", 500))
+	if m.has("order_price") and int(m.get("field_price_version", 1)) < 2:
+		order_price = ceili(order_price * 0.5)
 	orders_placed = int(m.get("orders_placed", 0))
 	ordered_fields.clear()
 	for record in m.get("ordered_fields", []):
