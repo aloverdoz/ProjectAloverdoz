@@ -93,6 +93,7 @@ class Win extends PanelContainer:
 	var id := ""
 	var body: VBoxContainer
 	var scroll: ScrollContainer
+	var actions: HFlowContainer
 	var title_lbl: Label
 	var _drag := false
 	var home_y := -1.0
@@ -724,6 +725,9 @@ func _win(id: String, title: String, w: float, refresher := Callable()) -> Win:
 	win.scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	win.scroll.add_child(win.body)
 	v.add_child(win.scroll)
+	if id == "building":
+		win.actions = HFlowContainer.new()
+		v.add_child(win.actions)
 	var grip := WinGrip.new()
 	grip.win = win
 	v.add_child(grip)
@@ -2343,7 +2347,13 @@ func _build_building_body(w: Win) -> void:
 		row.add_child(ob)
 		w.body.add_child(row)
 		var rb := UI.hbox(8)
-		w.body.add_child(rb)
+		var preview := ScrollContainer.new()
+		preview.custom_minimum_size.y = 90
+		preview.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		preview.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+		rb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		preview.add_child(rb)
+		w.body.add_child(preview)
 		w.set_meta("recipe_box", rb)
 		w.set_meta("recipe_sig", "")
 	if bld.p("smart", false) and bld.beh == "splitter":
@@ -2452,7 +2462,8 @@ func _build_building_body(w: Win) -> void:
 		te.focus_exited.connect(func(): set_tag.call(te.text))
 		tag_row.add_child(te)
 		w.body.add_child(tag_row)
-	var row2 := UI.hbox()
+	var row2 := w.actions
+	UI.clear(row2)
 	if bld.out != null and bool(DB.setting("take_ready_button", true)):
 		row2.add_child(UI.button(DB.tx("take_ready", "Забрать готовое"), func(): game.cmd("take_ready", {"b": bld}), DB.tx("take_ready_tip", "Только готовые предметы — в инвентарь героя. Сырьё и топливо остаются в здании")))
 	if (bld.inv != null or bld.out != null) and (bld.out == null or bool(DB.setting("take_all_button", true))):
@@ -2465,7 +2476,7 @@ func _build_building_body(w: Win) -> void:
 		row2.add_child(UI.button("Открыть крафт", func(): station = bld.p("station", "hand"); open("craft")))
 	if bld.hp < bld.maxhp:
 		row2.add_child(UI.small(tr("ПКМ (держать %d с) по зданию или развалинам — ремонт за полцены") % int(round(float(DB.setting("repair111", {}).get("time", 5.0))))))   # 1.1.20 A14-5
-	w.body.add_child(row2)
+	row2.visible = row2.get_child_count() > 0
 	w.reset_size()
 
 
