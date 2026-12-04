@@ -38,7 +38,7 @@ var cache_site
 var cache_ready_at := 0
 var cache_retry := 0.
 var game
-var start_span := 11
+var start_span := 10
 var prices := {}
 var due := 11
 var request := {}
@@ -109,37 +109,17 @@ func ring(c: Vector2i) -> int:
 	var right := start_span-left-1
 	return maxi(1,maxi(maxi(-left-offset.x,offset.x-right),maxi(-left-offset.y,offset.y-right)))
 
-# The cursor can select any corner of the new parcel, even on an irregular old coast.
 func parcel(c: Vector2i) -> Array[Vector2i]:
-	var best: Array[Vector2i] = []
-	if game.world.island_cells.has(c): return best
-	var best_row := 2147483647
-	var best_contacts := 0
-	for offset in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.UP, Vector2i(-1,-1)]:
-		var origin: Vector2i = c + offset
-		var cells: Array[Vector2i] = [origin, origin+Vector2i.RIGHT, origin+Vector2i.DOWN, origin+Vector2i.ONE]
-		var contacts := 0
-		var outer_row := 1
-		for cell in cells:
-			if not game.world.in_bounds(cell) or game.world.island_cells.has(cell):
-				contacts = 0
+	var cells: Array[Vector2i] = []
+	if game.world.in_bounds(c) and not game.world.island_cells.has(c):
+		for dir in Factory.DIRS:
+			if game.world.island_cells.has(c + dir):
+				cells.append(c)
 				break
-			outer_row = maxi(outer_row,ring(cell))
-			for d in Factory.DIRS:
-				if game.world.island_cells.has(cell+d): contacts += 1
-		if contacts > 0 and (outer_row < best_row or outer_row == best_row and contacts > best_contacts):
-			best = cells
-			best_row = outer_row
-			best_contacts = contacts
-	return best
-
-func parcel_row(c: Vector2i) -> int:
-	var row := ring(c)
-	for cell in parcel(c): row = maxi(row, ring(cell))
-	return row
+	return cells
 
 func price_text(cell: Vector2i) -> String:
-	var price := cost(parcel_row(cell))
+	var price := cost(ring(cell))
 	var parts := PackedStringArray()
 	for k in price: parts.append("%s ×%d" % [DB.item_name(k),price[k]])
 	return "бесплатно" if parts.is_empty() else ", ".join(parts)
@@ -186,8 +166,8 @@ func set_price(n: int, value) -> String:
 
 func issue(c: Vector2i) -> String:
 	if parcel(c).is_empty():
-		return "Выберите свободный участок воды 2×2 у берега"
-	var price := cost(parcel_row(c))
+		return "Выберите свободный участок воды 1×1 у берега"
+	var price := cost(ring(c))
 	for k in price:
 		if game.factory.available(k) < int(price[k]):
 			return "Не хватает материалов"
@@ -199,7 +179,7 @@ func expand(c: Vector2i) -> bool:
 		game.notify(why, Color.ORANGE)
 		return false
 	var cells := parcel(c)
-	game.factory.pay(cost(parcel_row(c)))
+	game.factory.pay(cost(ring(c)))
 	change_land(cells, [])
 	sync(cells, [])
 	return true

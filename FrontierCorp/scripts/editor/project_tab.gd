@@ -79,6 +79,9 @@ func refresh() -> void:
 	var bh := HBoxContainer.new()
 	b.add_child(bh)
 	bh.add_child(UI.button("Собрать игру", ask_build, "Собрать готовую игру текущей версии"))
+	b.add_child(UI.button("Собрать сервер Linux x64", func():
+		ed.flush_all()
+		_log(DB.build_linux_server())))
 	bh.add_child(UI.button("Открыть папку сборок", func(): OS.shell_open(DB.builds_dir())))
 	bh.add_child(UI.button("Открыть старую сборку…", _open_build, "Загрузить уже собранную игру, чтобы делать обновление"))
 	if DB.runtime_exe() == "":

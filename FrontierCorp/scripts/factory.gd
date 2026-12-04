@@ -733,20 +733,27 @@ func _socket_wall(b: B, side: int, lane: Vector3, fallback: Vector3) -> Vector3:
 	var depth := nx if along_x else nz
 	var lane_i := clampi(floori(((v.z - float(shape[1])) if along_x else (v.x - float(shape[0]))) / cell), 0, count-1)
 	var positive := (d.x if along_x else d.z) > 0
-	for offset in count:
-		for sign_i in ([1] if offset == 0 else [1,-1]):
-			var cross_i: int = lane_i + offset * sign_i
-			if cross_i < 0 or cross_i >= count:
-				continue
-			for j in depth:
-				var dep := depth-1-j if positive else j
-				var ix := dep if along_x else cross_i
-				var iz := cross_i if along_x else dep
-				if rows[iz][ix] == "1":
-					var hit := Vector3(float(shape[0])+(ix+.5)*cell,0,float(shape[1])+(iz+.5)*cell)
-					var result := xf * (hit*factor)
-					result.y = b.y
-					return result
+	# A port spans several samples. Seat its frame on a continuous wall
+	# section instead of the tip of a pipe, railing or isolated leg.
+	var half_width := clampi(roundi(.28 / (cell * factor)), 1, maxi(1, (count - 1) / 2))
+	for radius in [half_width, 0]:
+		for offset in count:
+			for sign_i in ([1] if offset == 0 else [1,-1]):
+				var cross_i: int = lane_i + offset * sign_i
+				if cross_i - radius < 0 or cross_i + radius >= count:
+					continue
+				for j in depth:
+					var dep := depth-1-j if positive else j
+					var solid := true
+					for sample in range(cross_i-radius,cross_i+radius+1):
+						if rows[sample if along_x else dep][dep if along_x else sample] != "1":
+							solid = false
+							break
+					if solid:
+						var ix := dep if along_x else cross_i
+						var iz := cross_i if along_x else dep
+						var hit := Vector3(float(shape[0])+(ix+.5)*cell,0,float(shape[1])+(iz+.5)*cell)
+						return xf * (hit * factor)
 	return fallback
 
 

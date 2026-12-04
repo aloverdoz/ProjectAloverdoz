@@ -66,11 +66,12 @@ static func run(g) -> void:
 						if maxi(absi(x),absi(y))!=radius or (absi(x)==radius and absi(y)==radius)!=corners: continue
 						if g.cmd("shore_expand",{"cell":c+Vector2i(x,y)})==true: total+=1
 		check("5x5 to 20x20: 375 purchases at one common material each",total==375 and w.island_cells.size()==400)
-		check("default costs increase after the early rows",int(island.cost(20).motor)>int(island.cost(9).motor))
+		island.prices.clear()
+		check("default costs increase after the early rows",island.cost(7).has("iron_ingot") and island.cost(6)=={"stone":50})
 		print("OCEAN RESULT failures=",failures)
 		g.get_tree().quit(0 if failures.is_empty() else 1)
 		return
-	check("new 7x7 island",w.island_cells.size()==49 and island.start_span==7 and island.ring(c+Vector2i(-4,0))==1 and island.ring(c+Vector2i(4,0))==1)
+	check("new 10x10 island",w.island_cells.size()==100 and island.start_span==10 and island.ring(c+Vector2i(-6,0))==1 and island.ring(c+Vector2i(5,0))==1)
 	check("three initial furnace processes",DB.recipes_for("furnace").size()==3 and DB.recipes_for("furnace").has("charcoal"))
 	check("island tutorial launches with shore-specific steps",g.tutorial.active and g.tutorial.cur().title=="Первая смена")
 	var paths: Array = DB.data.music.day
@@ -108,17 +109,18 @@ static func run(g) -> void:
 	drift.arrivals(1.)
 	check("next cargo batch at five minutes",drift.drift.size()>=2 and drift.drift.size()<=5)
 	var expected := [{"stone":50},{"iron_ingot":50,"stone":50},{"gear":50,"iron_plate":50,"stone":50,"copper_ingot":50},{"steel":50,"wire":250,"plank":125,"stone":50,"iron_rod":50}]
-	for idx in expected.size():
-		var dest:=c+Vector2i(idx+4,0)
+	for idx in 7:
+		var dest:=c+Vector2i(idx+5,0)
 		var price:Dictionary=island.cost(idx+1)
-		check("requested per-cell price, ring %d" % (idx+1),price==expected[idx] and island.ring(dest)==idx+1)
+		check("requested per-cell price, ring %d" % (idx+1),price==expected[floori(idx/6.0)] and island.ring(dest)==idx+1)
 		for id in price: g.player.inv.add(id,price[id])
 		var before: Dictionary=g.player.inv.totals()
 		var ok:bool=g.cmd("shore_expand",{"cell":dest})==true
 		for id in price: ok=ok and g.player.inv.count(id)==int(before[id])-int(price[id])
-		check("full price charged on purchase, ring %d" % (idx+1),ok and w.island_cells.has(dest))
+		check("full price charged on purchase, ring %d" % (idx+1),ok and w.island_cells.has(dest) and w.island_cells.size()==101+idx)
 	var cache=island.cache_site
 	check("renewable 1x1 deposit next to monument",cache!=null and cache.size==1 and cache.cell.distance_squared_to(c)==1)
+	island.rules.cache_credit_chance = 0.
 	var got := {}
 	for id in island.CACHE_GOODS:
 		g.admin.host_act("shore_rule",{"key":"cache_weights","value":{id:1}},1)

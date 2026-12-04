@@ -778,16 +778,21 @@ func _build_windows() -> void:
 	readout.add_child(cargo_count)
 	cargo_meter = UI.bar(null,UI.ACCENT,5)
 	readout.add_child(cargo_meter)
-	cargo.add_child(readout)
-	cargo.add_child(VSeparator.new())
+	inv_w.scroll.get_parent().add_child(readout)
+	inv_w.scroll.get_parent().move_child(readout, inv_w.scroll.get_index())
+
 	inv_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cargo.add_child(inv_grid)
 	cargo.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	inv_w.body.add_child(cargo)
-	inv_w.body.add_child(tip)
+	var footer := UI.vbox(6)
+	var layout := inv_w.scroll.get_parent()
+	layout.add_child(footer)
+	layout.move_child(footer, inv_w.scroll.get_index() + 1)
+	footer.add_child(tip)
 	# 13.10: расширение рюкзака за ресурсы
 	bag_row = UI.hbox(10)
-	inv_w.body.add_child(bag_row)
+	footer.add_child(bag_row)
 	# сведения о предмете, по которому щёлкнули
 	info_box = PanelContainer.new()
 	var ist := StyleBoxFlat.new()
@@ -796,7 +801,7 @@ func _build_windows() -> void:
 	ist.set_content_margin_all(10)
 	info_box.add_theme_stylebox_override("panel", ist)
 	info_box.visible = false
-	inv_w.body.add_child(info_box)
+	footer.add_child(info_box)
 	var row := UI.hbox()
 	row.add_child(UI.button("Сортировать", func(): _sort(game.player.inv)))
 	row.add_child(UI.button("Сложить в штаб", func(): game.cmd("store_hq", {})))
@@ -811,7 +816,7 @@ func _build_windows() -> void:
 		trash_undo = UI.button("Вернуть", func(): untrash())
 		trash_undo.disabled = true
 		row.add_child(trash_undo)
-	inv_w.body.add_child(row)
+	footer.add_child(row)
 	# конец игры (победа или поражение) — содержимое строится в show_result
 	end_win = UI.panel(0.94)
 	end_win.visible = false
@@ -1637,8 +1642,8 @@ func _build_inv_grid() -> void:
 	for i in game.player.inv.size():
 		var s := Slot.new()
 		s.setup(game.player.inv, i, self, 54)
-		s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		s.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		s.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		inv_grid.add_child(s)
 		inv_slots.append(s)
 
@@ -1700,7 +1705,7 @@ func _refresh_inventory() -> void:
 	var iw: Win = windows.get("inventory")
 	if iw != null and iw.scroll != null:
 		var sep := float(inv_grid.get_theme_constant("h_separation"))
-		var cols := clampi(int((iw.scroll.size.x - 156.0 + sep) / (54.0 + sep)), 3, 24)
+		var cols := clampi(int((iw.scroll.size.x - iw.scroll.get_v_scroll_bar().size.x + sep) / (54.0 + sep)), 3, 24)
 		if cols != inv_grid.columns:
 			inv_grid.columns = cols
 	var occupied: int = game.player.inv.slots.filter(func(slot): return slot != null).size()
@@ -2300,7 +2305,7 @@ func _build_building_body(w: Win) -> void:
 		actions.add_child(UI.button("Передать припасы",func(): game.cmd("shore_offer",{})))
 		actions.add_child(UI.button("Расширить остров",func(): close_all(); game.ui_action("zone_pick")))
 		actions.add_child(UI.button("Перенести монумент",func(): close_all(); game.ui_action("move_monument"),"Выберите свободную клетку острова. Запасы и текущая доставка переедут вместе с монументом."))
-		var quote := UI.small("Цена участка 2×2 у ближайшего берега · "+game.island.price_text(game.island.nearest_edge(game.player.position)))
+		var quote := UI.small("Цена участка 1×1 у ближайшего берега · "+game.island.price_text(game.island.nearest_edge(game.player.position)))
 		w.body.add_child(quote)
 		w.body.add_child(actions)
 	elif game.island != null and bld.type == "campfire":
@@ -3262,7 +3267,14 @@ func _tech_card(id: String) -> Control:
 	for ore in unlocks.get("deposits",[]): details.append("Залежь · " + DB.item_name(ore))
 	for parent in n.get("requires",[]): details.append("После · "+str(T.nodes().get(parent,{}).get("name",parent)))
 	var paid: Dictionary = T.paid.get(id,{})
+	for item in n.get("cost", {}):
+		var needed := int(n.cost[item])
+		var delivered := int(paid.get(item, 0))
+		var available: int = game.factory.available(item)
+		v.add_child(UI.small("%s · есть %d · сдано %d/%d" % [DB.item_name(item), available, delivered, needed]))
 	for item in n.get("cost",{}): details.append("%s · %d / %d" % [DB.item_name(item),paid.get(item,0),n.cost[item]])
+	if n.get("credits",0)>0: v.add_child(UI.small("Кредиты · %d/%d" % [game.credits,n.credits]))
+	if n.get("research",0)>0: v.add_child(UI.small("Очки исследований · %d/%d" % [T.research,n.research]))
 	if n.get("credits",0)>0: details.append("Кредиты · %d" % n.credits)
 	if n.get("research",0)>0: details.append("Очки исследований · %d" % n.research)
 	var why := T.why_not(id)
@@ -4130,7 +4142,7 @@ static func help_text(ocean := true) -> String:
 		t += extra + "\n\n"
 	t += "[b]Цель:[/b] %s\n\n" % _goal_text()
 	if ocean:
-		t += "[b]Остров.[/b] Выберите удочку (1), щёлкните по бочке или ящику и щёлкните ещё раз, чтобы подтянуть его. При забросе в свободную воду дождитесь поклёвки. Рыбу можно съесть из рюкзака. Каждые пять минут течение приносит до пяти контейнеров. E у монумента открывает доставку и расширение. За одну покупку открывается 2×2. При просрочке доставки исчезает один слой береговых клеток вместе с постройками. Для первой печи закажите руду в меню B, а новые рецепты ищите в исследованиях J.\n"
+		t += "[b]Остров.[/b] Выберите удочку (1), щёлкните по бочке или ящику и щёлкните ещё раз, чтобы подтянуть его. При забросе в свободную воду дождитесь поклёвки. Рыбу можно съесть из рюкзака. Каждые пять минут течение приносит до пяти контейнеров. E у монумента открывает доставку и расширение. За одну покупку открывается 1×1. При просрочке доставки исчезает один слой береговых клеток вместе с постройками. Для первой печи закажите руду в меню B, а новые рецепты ищите в исследованиях J.\n"
 	else:
 		t += "[b]Начало.[/b] Рубите деревья и бейте камни (ЛКМ рядом с ними) — выпадут ветки, брёвна, камни. Предметы светятся и сами подбираются, когда проходите рядом.\n"
 	t += "Сделайте каменный топор и кирку ([b]%s[/b] — крафт), затем верстак и печь. Плавьте руду, стройте бур, генератор и ленты.\n\n" % k.call("craft")

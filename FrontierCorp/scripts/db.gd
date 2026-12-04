@@ -303,7 +303,7 @@ func get_type(t: String) -> Dictionary:
 
 
 func shore_start_size() -> int:
-	return clampi(int(setting("shore_start_size",11)),5,127)
+	return clampi(int(setting("shore_start_size",10)),5,127)
 
 
 func item(id: String) -> Dictionary:
@@ -1062,3 +1062,24 @@ func _zip_dir(zip: ZIPPacker, path: String, rel: String, skip_dirs := [], skip_e
 		if sub in skip_dirs:
 			continue
 		_zip_dir(zip, path.path_join(sub), rel.path_join(sub), [], [])
+
+func build_linux_server() -> Dictionary:
+	var engine := base_dir().path_join("runtime/linux_release.x86_64")
+	var pack := base_dir().path_join("FrontierCorp.pck")
+	if not FileAccess.file_exists(engine) or not FileAccess.file_exists(pack):
+		return {"ok":false, "msg":"Распакуйте сборку Frontier Corp с папкой runtime и FrontierCorp.pck."}
+	var balance := preload("res://scripts/balance_preset.gd")
+	var preset := balance.capture(data)
+	var problem := balance.issue(preset)
+	if problem != "":
+		return {"ok":false, "msg":problem}
+	var out := builds_dir().path_join("FrontierServer_%d" % Time.get_ticks_usec())
+	if DirAccess.make_dir_recursive_absolute(out) != OK:
+		return {"ok":false,"msg":"Не удалось создать папку сервера"}
+	for pair in [[engine,"FrontierServer.x86_64"],[pack,"FrontierServer.pck"]]:
+		if DirAccess.copy_absolute(pair[0], out.path_join(pair[1])) != OK:
+			return {"ok":false, "msg":"Ошибка копирования " + str(pair[1])}
+	var launch := "#!/bin/sh\ncd \"$(dirname \"$0\")\" || exit 1\nchmod +x FrontierServer.x86_64 || exit 1\nwhile true; do\n ./FrontierServer.x86_64 --headless -- --as-game --server --restart_loop \"$@\"\n rc=$?\n [ $rc -eq 75 ] || exit $rc\ndone\n"
+	if balance.write_text(out.path_join("start_server.sh"),launch) != OK or balance.write_text(out.path_join(balance.FILE),JSON.stringify(preset)) != OK:
+		return {"ok":false,"msg":"Ошибка записи файлов сервера"}
+	return {"ok":true,"path":out,"msg":"Сервер собран в " + out + ". Скопируйте папку на Linux и выполните sh start_server.sh."}

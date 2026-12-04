@@ -2764,7 +2764,7 @@ func ui_action(what: String) -> void:
 			zone_pick = onz and (island != null or zone.on())
 			if zone_pick and island != null:
 				quoted_cell = island.nearest_edge(player.position)
-				notify("Цена участка 2×2 у ближайшего берега · "+island.price_text(quoted_cell),UI.ACCENT)
+				notify("Цена участка 1×1 у ближайшего берега · "+island.price_text(quoted_cell),UI.ACCENT)
 		"move_monument":
 			cancel_build()
 			moving_monument = island != null
@@ -2858,7 +2858,7 @@ func mode_info() -> Dictionary:
 	if zone_pick and island != null:
 		if moving_monument: return mk.call("zone","ПЕРЕНОС МОНУМЕНТА","ЛКМ по свободной суше · ПКМ — отмена","#eab76d",.3)
 		if not island.parcel(hover_cell).is_empty(): quoted_cell=hover_cell
-		return mk.call("zone","УЧАСТОК 2×2 · "+island.price_text(quoted_cell),"ЛКМ по воде у берега · ПКМ — выйти","#edb968",.3)
+		return mk.call("zone","УЧАСТОК 1×1 · "+island.price_text(quoted_cell),"ЛКМ по воде у берега · ПКМ — выйти","#edb968",.3)
 	if zone_pick:
 		return mk.call("zone", "ВЫБОР УЧАСТКА", "Наведите рамку на тучи у края открытой земли · ПКМ — выйти", "#b38cff", 0.45)
 	if pview != null and pview.on:
@@ -2879,7 +2879,7 @@ func mode_text() -> String:
 		return "Месторождение · %d кредитов · %s" % [world.order_price, world.order_issue(field_selection, hover_cell)]
 	if zone_pick and island != null:
 		if moving_monument: return "Перенос · "+island.move_issue(hover_cell)
-		var n: int = island.parcel_row(quoted_cell)
+		var n: int = island.ring(quoted_cell)
 		var parts := PackedStringArray()
 		for k in island.cost(n):
 			parts.append("%s ×%d" % [DB.item_name(k),island.cost(n)[k]])
@@ -4967,7 +4967,7 @@ func quest_text() -> String:
 
 ## Подсказка к текущей задаче (при наведении на список задач).
 func quest_hint() -> String:
-	if island != null: return island.description()+"\nE у монумента — передать материалы или добавить участок 2×2."
+	if island != null: return island.description()+"\nE у монумента — передать материалы или добавить участок 1×1."
 	if quest_i >= quests.size():
 		return ""
 	var q: Dictionary = quests[quest_i]
@@ -5585,9 +5585,8 @@ func _update_wire_hl(delta: float) -> void:
 		mark.show()
 		var cells: Array = [] if moving_monument else island.parcel(hover_cell)
 		var origin: Vector2i = hover_cell if cells.is_empty() else cells[0]
-		mark.scale = Vector3(1.95,.075,1.95) if moving_monument else Vector3(2*C-.05,.075,2*C-.05)
+		mark.scale = Vector3(1.95,.075,1.95) if moving_monument else Vector3(C-.05,.075,C-.05)
 		mark.position = World.cell_to_world(origin)+Vector3.UP*(.82 if world.island_cells.has(origin) else .27)
-		if not moving_monument: mark.position += Vector3(C*.5,0,C*.5)
 		mark.material_override.albedo_color = Color(.2,.85,.65,.62) if (island.move_issue(hover_cell) if moving_monument else island.issue(hover_cell))=="" else Color(.88,.34,.18,.52)
 	elif zone_pick:
 		var zrc: Vector2i = zone.patch_at(hover_point)
