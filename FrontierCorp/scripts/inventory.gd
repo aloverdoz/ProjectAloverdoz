@@ -6,6 +6,7 @@ signal changed
 var ver := 0   # 21: растёт при каждом изменении — машины не перебирают рецепты, пока сырьё не менялось
 
 var slots: Array = []
+var per_item_cap := 0
 var avoid: Dictionary = {}   # ячейки, куда новые предметы не кладутся сами (в них закреплены здания)
 var allow := Callable()      # какие предметы сюда можно положить (например, только топливо); пусто — любые
 var no_fluids := false       # рюкзак героя: жидкости сюда не кладутся (только в канистрах)
@@ -39,6 +40,17 @@ func add(id: String, n: int) -> int:
 		return n
 	if no_personal and DB.personal_item(id):
 		return 0
+	if per_item_cap > 0:
+		var accepted := mini(n,maxi(0,per_item_cap-count(id)))
+		if accepted > 0:
+			for slot in slots:
+				if slot != null and slot.id == id:
+					slot.n += accepted
+					_bump()
+					return n-accepted
+			slots.append({"id":id,"n":accepted})
+			_bump()
+		return n-accepted
 	var st := DB.stack_of(id)
 	for i in slots.size():
 		var s = slots[i]
@@ -70,6 +82,7 @@ func add_slot(s: Dictionary) -> int:
 		return int(s.n)
 	if no_personal and DB.personal_item(str(s.get("id", ""))):
 		return 0
+	if per_item_cap > 0: return add(str(s.id),int(s.n))
 	if not (s.has("dur") or s.has("fresh")):
 		return add(str(s.id), int(s.n))
 	for i in slots.size():
@@ -90,6 +103,7 @@ static func mix_fresh(id: String, b: Dictionary, k: int, a) -> float:
 
 
 func can_add(id: String, n: int) -> bool:
+	if per_item_cap > 0: return count(id)+n <= per_item_cap
 	if no_fluids and DB.is_fluid(id):
 		return false
 	var st := DB.stack_of(id)
@@ -179,6 +193,15 @@ func to_array() -> Array:
 
 
 func from_array(a: Array) -> void:
+	if per_item_cap > 0:
+		var amounts := {}
+		for entry in a:
+			if entry is Dictionary and DB.data.items.has(str(entry.get("id",""))):
+				amounts[entry.id] = int(amounts.get(entry.id,0)) + int(entry.n)
+		slots.clear()
+		for id in amounts: slots.append({"id":id,"n":amounts[id]})
+		_bump()
+		return
 	slots.resize(max(slots.size(), a.size()))
 	for i in a.size():
 		var s = a[i]
@@ -246,6 +269,9 @@ static func move_between(src: Inventory, si: int, dst: Inventory, di: int, half 
 		return "%s сюда не подходит" % DB.item_name(str(a.id))
 	if dst.no_fluids and DB.is_fluid(str(a.id)):
 		return "%s сюда не подходит" % DB.item_name(str(a.id))
+	if dst.per_item_cap > 0:
+		src.move_to(dst,str(a.id),maxi(1,int(a.n)/2) if half else int(a.n))
+		return ""
 	var b = dst.slots[di]
 	var n: int = a.n / 2 if half else a.n
 	if n <= 0:

@@ -21,7 +21,7 @@ const REPLICATED := ["field_remove","shore_move","place", "fuse", "detach", "dem
 ## 1.7: эти рассылаются остальным, только если у хозяина получилось (иначе у всех всплывает «нельзя»).
 const MUST_SUCCEED := ["field_remove","shore_move","place", "fuse", "detach", "junction_at", "repair", "zone_expand", "zone_patch"]   # 1.1.15: зона — тоже
 ## Команды с рюкзаком игрока: хозяин выполняет от его лица и возвращает рюкзак.
-const ACTOR := ["sort_hq","shore_gather","shore_salvage","shore_expand","shore_offer","shore_relight","shore_field","use_item", "take", "take_ready", "put", "put_all", "mv", "xmv", "take_slots", "btrash", "bag_up", "store_hq", "stash", "donate", "c_deliver", "sell", "buy", "pattern", "mbuy", "msell", "pay", "gift", "order_deal", "npc_trade"]
+const ACTOR := ["depot_upgrade","depot_take","sort_hq","shore_gather","shore_salvage","shore_expand","shore_offer","shore_relight","shore_field","use_item", "take", "take_ready", "put", "put_all", "mv", "xmv", "take_slots", "btrash", "bag_up", "store_hq", "stash", "donate", "c_deliver", "sell", "buy", "pattern", "mbuy", "msell", "pay", "gift", "order_deal", "npc_trade"]
 ## 16: что нельзя делать с чужим зданием (правило комнаты «Чужие постройки»).
 const OWN_CMDS := ["sort_hq","take", "take_ready", "take_slots", "xmv", "btrash", "drain", "demolish", "rotate", "rotate_to", "junction_at", "bcfg", "bstate", "recipe", "wire", "unwire", "reset_net", "fuse", "detach"]
 const PUT_CMDS := ["put", "put_all"]
@@ -310,6 +310,7 @@ func leave() -> void:
 
 
 func _reset() -> void:
+	_pend.clear()
 	if multiplayer.multiplayer_peer != null and mode != "":
 		multiplayer.multiplayer_peer = null
 	mode = ""
@@ -1496,7 +1497,7 @@ func shared(hq_inv: Array, credits: int) -> void:
 func _apply_shared(hq_inv: Array, credits: int) -> void:
 	if game == null:
 		return
-	if game.factory.hq and not hq_inv.is_empty():
+	if game.factory.hq and (not hq_inv.is_empty() or game.factory.hq.type == "tide_slab"):
 		game.factory.hq.inv.from_array(hq_inv)
 		game.factory.hq.inv.changed.emit()
 	if credits >= 0:
@@ -3266,7 +3267,10 @@ func _find_test() -> void:
 
 @rpc("authority","call_remote","reliable")
 func shore_event(data: Dictionary, added: Array, removed: Array) -> void:
-	if game == null or game.island == null: return
+	if game == null:
+		_hold("shore_event", [data, added, removed])
+		return
+	if game.island == null: return
 	if not added.is_empty() or not removed.is_empty():
 		game.island.change_land(added,removed)
 	game.island.read_state(data)
@@ -3277,13 +3281,19 @@ func shore_door(cell: Vector2i) -> void:
 
 @rpc("authority","call_remote","reliable")
 func shore_fire(cell: Vector2i, lit: bool) -> void:
-	if game == null or game.island == null: return
+	if game == null:
+		_hold("shore_fire", [cell, lit])
+		return
+	if game.island == null: return
 	var b = game.factory.grid.get(cell)
 	if b != null and b.type == "campfire": game.island.set_fire(b,lit)
 
 @rpc("authority","call_remote","reliable")
 func shore_field(cell: Vector2i, idx: int, span: int, quality: String, next_price: int, count: int) -> void:
-	if game == null or game.island == null: return
+	if game == null:
+		_hold("shore_field", [cell, idx, span, quality, next_price, count])
+		return
+	if game.island == null: return
 	var w = game.world
 	for c in w.field_cells(cell,span):
 		w.set_deposit(c,idx)
@@ -3294,5 +3304,8 @@ func shore_field(cell: Vector2i, idx: int, span: int, quality: String, next_pric
 
 @rpc("authority","call_remote","reliable")
 func shore_cache_spawn(cell: Vector2i) -> void:
-	if game!=null and game.island!=null and not game.factory.grid.has(cell):
+	if game == null:
+		_hold("shore_cache_spawn", [cell])
+		return
+	if game.island!=null and not game.factory.grid.has(cell):
 		game.island.cache_site=game.factory.place("shore_cache",cell,0)

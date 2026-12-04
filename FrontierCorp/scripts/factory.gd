@@ -1054,6 +1054,9 @@ func place(type: String, cell: Vector2i, dir: int) -> B:
 		"hq":
 			b.inv = Inventory.new(int(b.p("slots", 60)))
 			hq = b
+			if b.type == "tide_slab":
+				b.inv.resize(0)
+				b.inv.per_item_cap = 500
 		"generator":
 			if not b.p("solar", false) and not b.p("wind", false):
 				b.fuel = Inventory.new(int(b.p("fuel_slots", 1)))
@@ -1385,6 +1388,8 @@ static func port_layout(type: String, cell: Vector2i, dir: int) -> Dictionary:
 	for i in maxi(left.size(), right.size()):
 		order.append([(dir + 3) % 4, left[i]])
 		order.append([(dir + 1) % 4, right[i]])
+	if type == "tide_slab":
+		for c in side_cells(cell,size,dir): order.append([dir,c])
 	for i in mini(pc[0], order.size()):
 		res["in"].append(order[i][1])
 		res.in_side.append(order[i][0])

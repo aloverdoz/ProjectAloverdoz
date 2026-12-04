@@ -2311,7 +2311,7 @@
  "cave_expeditions_enabled": false,
  "island_rules": {
   "cache_credit_chance": 12.5,
-  "cache_seconds": 0.5,
+  "cache_seconds": 0.3,
   "cache_min": 1,
   "cache_max": 1,
   "cargo_interval": 300,
@@ -2327,6 +2327,7 @@
   "apron": 0.65,
   "texture_scale": 1.0,
   "cache_weights": {
+   "tree_seed": 1,
    "stone": 1,
    "branch": 1,
    "log": 1,

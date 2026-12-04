@@ -4040,10 +4040,12 @@
   "behavior": "hq",
   "category": "",
   "model": "tide_slab",
-  "size": 1,
+  "size": 2,
   "hp": 4000,
   "cost": {},
   "params": {
+   "inputs": 8,
+   "outputs": 0,
    "slots": 240,
    "buildable": false,
    "transfer": 40,

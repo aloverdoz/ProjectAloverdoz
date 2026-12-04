@@ -14,7 +14,7 @@ const DEFAULT_ROWS := [
 ]
 # Each rule has a display name, default, minimum, maximum and step.
 const SPECS := {
-	"cache_seconds": ["Восстановление месторождения, сек.", 0.5, 0.2, 600, 0.1],
+	"cache_seconds": ["Восстановление месторождения, сек.", 0.3, 0.2, 600, 0.1],
 	"cache_credit_chance": ["Шанс найти 5 кредитов, %", 12.5, 0, 100, 0.1],
 	"cache_min": ["Добыча за сбор, минимум", 1, 1, 100, 1],
 	"cache_max": ["Добыча за сбор, максимум", 1, 1, 100, 1],
@@ -32,12 +32,13 @@ const SPECS := {
 	"texture_scale": ["Масштаб рисунка грунта", 1.0, 0.25, 4, 0.05],
 	"music_fade": ["Перекрытие композиций, сек.", 5.0, 0.1, 30, 0.1]
 }
-const CACHE_GOODS := ["stone", "branch", "log", "leaves", "iron_ore", "copper_ore", "fiber"]
+const CACHE_GOODS := ["stone", "branch", "log", "leaves", "iron_ore", "copper_ore", "fiber", "tree_seed"]
 var rules := {}
 var cache_site
 var cache_ready_at := 0
 var cache_retry := 0.
 var game
+var depot_level := 1
 var start_span := 10
 var prices := {}
 var due := 11
@@ -69,9 +70,18 @@ func read_state(data: Dictionary) -> void:
 	request = data.get("request", {}).duplicate(true)
 	paid = data.get("paid", {}).duplicate(true)
 	due = int(data.get("due", 11))
+	if request.has("tree_seed"):
+		request.erase("tree_seed")
+		paid.erase("tree_seed")
+		if request.is_empty():
+			request["stone"] = 1
+			paid["stone"] = 1
+	depot_level = maxi(1,int(data.get("depot_level",1)))
+	if game.factory != null and game.factory.hq != null:
+		game.factory.hq.inv.per_item_cap = depot_level * 500
 
 func state() -> Dictionary:
-	return {"rules":rules,"start_span":start_span,"prices":prices, "request":request, "paid":paid, "due":due}
+	return {"depot_level":depot_level,"rules":rules,"start_span":start_span,"prices":prices, "request":request, "paid":paid, "due":due}
 
 func setup(data: Dictionary) -> void:
 	read_state(data)
@@ -225,7 +235,7 @@ func new_request() -> void:
 	var pool := OFFERINGS.filter(func(k): return known.has(k))
 	var industrial := not pool.is_empty()
 	if pool.is_empty():
-		pool = DRIFT_GOODS.duplicate()
+		pool = DRIFT_GOODS.filter(func(id): return id != "tree_seed")
 	pool.shuffle()
 	var count := mini(pool.size(), 2 if due <= 11 else randi_range(1, 3))
 	for i in count:
@@ -275,7 +285,7 @@ func change_land(added: Array, removed: Array) -> void:
 	for c in removed:
 		cleared[c] = true
 	# Decide the entire lost shoreline before touching any cells or footprints.
-	var slab_lost: bool = f.hq != null and cleared.has(f.hq.cell)
+	var slab_lost: bool = f.hq != null and f.footprint("tide_slab",f.hq.cell).any(func(c): return cleared.has(c))
 	for c in removed:
 		if f.grid.has(c):
 			f.remove(f.grid[c])
@@ -311,7 +321,7 @@ func change_land(added: Array, removed: Array) -> void:
 			return
 		var spots: Array = w.island_cells.keys()
 		spots.sort_custom(func(a,b): return a.distance_squared_to(w.center)<b.distance_squared_to(w.center))
-		var free := spots.filter(func(c): return not f.grid.has(c))
+		var free := spots.filter(func(c): return move_issue(c) == "")
 		if free.is_empty():
 			# Surviving machines keep their tiles. The base has lost its slab.
 			game.on_hq_destroyed()
@@ -435,9 +445,10 @@ func tick(dt: float) -> void:
 
 func move_issue(cell: Vector2i) -> String:
 	var f = game.factory
-	if not game.world.island_cells.has(cell): return "Выберите сушу"
-	if f.grid.has(cell) or game.world.nodes.has(cell) or game.world.deposit.has(cell): return "Нужна свободная клетка без залежи"
-	if game.player and not game.strategy and cell in game.player.occupied_cells(): return "Здесь стоит персонаж"
+	for tile in f.footprint("tide_slab",cell):
+		if not game.world.island_cells.has(tile): return "Монументу нужна площадка 2×2 на суше"
+		if (f.grid.has(tile) and f.grid[tile] != f.hq) or game.world.nodes.has(tile) or game.world.deposit.has(tile): return "Освободите площадку 2×2"
+		if game.player and not game.strategy and tile in game.player.occupied_cells(): return "Здесь стоит персонаж"
 	return ""
 
 func relocate(cell: Vector2i) -> bool:
@@ -450,17 +461,20 @@ func relocate(cell: Vector2i) -> bool:
 			game.notify(why,Color.ORANGE)
 			return false
 	var old: Vector2i = b.cell
-	f.grid.erase(old)
-	game.world.set_occupied(old,false)
-	game.world.dep_cover(old)
+	for tile in f.footprint(b.type,old):
+		f.grid.erase(tile)
+		game.world.set_occupied(tile,false)
+		game.world.dep_cover(tile)
 	f._clear_sockets(b)
-	for dir in Factory.DIRS:
-		var neighbour = f.grid.get(old+dir)
-		if neighbour != null: f._relink_around(neighbour)
 	b.cell = cell
-	f.grid[cell] = b
-	game.world.set_occupied(cell,true)
-	game.world.dep_cover(cell)
+	for tile in f.footprint(b.type,cell):
+		f.grid[tile] = b
+		game.world.set_occupied(tile,true)
+		game.world.dep_cover(tile)
+	for tile in f.footprint(b.type,old):
+		for dir in Factory.DIRS:
+			var neighbour = f.grid.get(tile+dir)
+			if neighbour != null: f._relink_around(neighbour)
 	var base: Array = f.base_for(b.type,cell)
 	b.y = base[0]
 	b.top = base[2]
@@ -567,3 +581,48 @@ func gather_cache(cell: Vector2i) -> bool:
 		game.sfx.play_ui("tick")
 		return true
 	return false
+
+func depot_price() -> Dictionary:
+	var price := cost(6 * depot_level + 1).duplicate()
+	for id in price:
+		price[id] = mini(int(price[id]) * 10, depot_level * 500)
+	return price
+
+func upgrade_depot() -> bool:
+	var price := depot_price()
+	for id in price:
+		if game.factory.available(id) < int(price[id]): return false
+	game.factory.pay(price)
+	depot_level += 1
+	game.factory.hq.inv.per_item_cap = depot_level * 500
+	sync()
+	return true
+
+func legacy_slab_origin(records: Array):
+	var occupied := {}
+	var old = null
+	for record in records:
+		var tile := Vector2i(int(record.c[0]),int(record.c[1]))
+		if record.t == "tide_slab":
+			old = tile
+		else:
+			for c in game.factory.footprint(record.t,tile): occupied[c] = true
+	if old == null: return null
+	var candidates: Array = game.world.island_cells.keys()
+	candidates.sort_custom(func(a,b): return a.distance_squared_to(old)<b.distance_squared_to(old))
+	for require_land in [true,false]:
+		for cell in candidates:
+			var tiles: Array = game.factory.footprint("tide_slab",cell)
+			if tiles.any(func(c): return occupied.has(c) or game.world.nodes.has(c) or game.world.deposit.has(c) or (require_land and not game.world.island_cells.has(c))): continue
+			for c in tiles:
+				if not game.world.island_cells.has(c): game.world.set_land(c,true)
+			game.world.rebuild_shore()
+			return cell
+	# Completely packed legacy base: extend the rightmost shore for the larger slab.
+	var coast: Vector2i = old
+	for c in candidates:
+		if c.x > coast.x: coast = c
+	var origin := coast+Vector2i.RIGHT
+	for c in game.factory.footprint("tide_slab",origin): game.world.set_land(c,true)
+	game.world.rebuild_shore()
+	return origin

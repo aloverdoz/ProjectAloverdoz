@@ -689,12 +689,14 @@ func _write_json(path: String, v) -> void:
 		if fa:
 			fa.store_string(JSON.stringify(v, " ", false))
 		return
-	var txt := JSON.stringify(v, " ", false)
-	fa.store_string(txt)
+	var txt := JSON.stringify(v, "" if path.get_base_dir() == saves_dir() else " ", false)
+	var bytes := txt.to_utf8_buffer()
+	fa.store_buffer(bytes)
+	fa.flush()
 	var bad := fa.get_error() != OK
 	fa.close()
 	# B-1 r7: запись оборвалась (нет места на диске) — прежний файл остаётся целым
-	if bad or FileAccess.get_file_as_bytes(tmp).size() != txt.to_utf8_buffer().size():
+	if bad or FileAccess.get_size(tmp) != bytes.size():
 		DirAccess.remove_absolute(tmp)
 		write_failed = path
 		push_warning("Не удалось записать %s — не хватает места на диске?" % path)

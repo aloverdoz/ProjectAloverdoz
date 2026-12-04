@@ -1544,7 +1544,8 @@ func start_swing(cell: Vector2i) -> void:
 func _update_swing(delta: float) -> void:
 	if swing_t < 0.0:
 		return
-	swing_t += delta * (1.0 + game.bonus("gather") * 0.5)
+	var shore: bool = not melee and game.island != null and game.island.cache_site != null and game.island.cache_site.cell == swing_cell
+	swing_t += delta * (1.6 if shore else 1.0 + game.bonus("gather") * 0.5)
 	if not swing_hit and swing_t > 0.24 and melee:
 		swing_hit = true
 		_melee_hit()

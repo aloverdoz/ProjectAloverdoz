@@ -10,8 +10,6 @@ func go() -> void:
 	await get_tree().process_frame
 	game.tutorial.active=false
 	game.tutorial.card.hide()
-	if game.strategy:
-		game.cycle_camera()
 	for item in ["log","stone","branch","fiber","iron_ore","copper_ore","iron_ingot","plank"]:
 		game.player.inv.add(item,8)
 		DB.known[item]=true

@@ -7,6 +7,7 @@ const Strategy = preload("res://scripts/strategy.gd")
 
 var game
 var seat := 0             # 1.3: сплитскрин — чей это интерфейс (0 — первый игрок, 1 — второй)
+var depot_bar: Label
 var root: Control
 var panels := {}          # id -> Control (панели на экране)
 var windows := {}         # id -> Win (окна)
@@ -118,7 +119,7 @@ class Win extends PanelContainer:
 
 	## Потянули за край на rel пикселей (what: 1 — ширина, 2 — высота, 3 — обе).
 	func resize_by(rel: Vector2, what: int) -> void:
-		var vs := get_viewport_rect().size / get_tree().root.content_scale_factor
+		var vs := hud.root.size as Vector2
 		if vs.x < 400.0:
 			vs = Vector2(4096, 4096)   # окно без экрана (проверки)
 		if what & 1:
@@ -646,7 +647,7 @@ func apply_layout() -> void:
 
 
 func _place_panels() -> void:
-	var vs := root.get_viewport_rect().size / root.get_tree().root.content_scale_factor
+	var vs := root.size
 	for id in panels:
 		var p: Control = panels[id]
 		var a: String = p.get_meta("anchor", "tl")
@@ -951,7 +952,7 @@ func open(id: String) -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		if is_instance_valid(w) and w.visible:
-			var vs := root.get_viewport_rect().size / root.get_tree().root.content_scale_factor
+			var vs := root.size
 			var bottom := _windows_bottom(vs)
 			w.fit(vs, bottom)
 			w.reset_size()
@@ -1109,6 +1110,7 @@ func update(delta: float) -> void:
 	if acc < 0.25:
 		return
 	acc = 0.0
+	_update_depot_bar()
 	_corp_extra = "   ·   Уровень [b]%d[/b]%s" % [game.level, ("   ·   [color=#7fdcff]очков: %d[/color]" % (game.skill_points + game.attr_points)) if game.skill_points + game.attr_points > 0 else ""]
 	_corp_text()
 	if float(game.xp) < _xp_goal:
@@ -1133,13 +1135,13 @@ func update(delta: float) -> void:
 	var it: String = game.info_text()
 	info_lbl.text = it
 	panels.info.visible = it != "" and panels.info.get_meta("on", true)
-	var vs := root.get_viewport_rect().size / root.get_tree().root.content_scale_factor
+	var vs := root.size
 	# панели сжимаются, когда текст в них стал короче (иначе остаётся пустое место)
 	for id in panels:
 		var pn: Control = panels[id]
 		if pn.visible and pn.size.y > pn.get_combined_minimum_size().y + 1.0:
 			pn.reset_size()
-			apply_layout()
+			_place_panels()
 			break
 	var bottom := _windows_bottom(vs)
 	for id in windows:
@@ -1360,7 +1362,7 @@ func _center_end() -> void:
 	await get_tree().process_frame
 	end_win.size = Vector2.ZERO
 	end_win.reset_size()
-	var vs := root.get_viewport_rect().size / root.get_tree().root.content_scale_factor
+	var vs := root.size
 	end_win.position = ((vs - end_win.size) * 0.5).round()
 
 
@@ -2065,20 +2067,8 @@ func _steady(l: Control) -> void:
 		h = (l as RichTextLabel).get_content_height()
 	else:
 		h = l.get_combined_minimum_size().y
-	var now := Time.get_ticks_msec()
 	if h > l.custom_minimum_size.y:
 		l.custom_minimum_size.y = h
-		l.set_meta("small_ms", -1)
-	elif h < l.custom_minimum_size.y - 2.0:
-		# текст стал короче: сжать, но не сразу — только если держится 4 с (иначе окно «дышит» каждую секунду)
-		var since := int(l.get_meta("small_ms", -1))
-		if since < 0:
-			l.set_meta("small_ms", now)
-		elif now - since > 4000:
-			l.custom_minimum_size.y = h
-			l.set_meta("small_ms", -1)
-	else:
-		l.set_meta("small_ms", -1)
 
 
 func _with_inventory() -> void:
@@ -2121,6 +2111,7 @@ func _refresh_building() -> void:
 	if bld.type == "drone_port":
 		st.text += "\nГрузоподъёмность: %d ед. · %s" % [game.carriers.fleet_capacity(bld), "рейс выполняется" if game.carriers.airborne(bld) else "на площадке"]
 	if game.island != null and bld.type == "tide_slab":
+		_refresh_depot(w)
 		st.text = game.island.description()+"\nСдавайте по частям из рюкзака и хранилища монумента."
 	elif bld.type == "campfire" and game.island != null:
 		st.text += "\n" + ("Костёр погас" if bld.bstate.get("extinguished",false) else "Огонь горит") + (" · под крышей" if game.island.sheltered(bld.center()) else " · под открытым небом")
@@ -2298,7 +2289,7 @@ func _build_building_body(w: Win) -> void:
 	w.set_meta("status", st)
 	top.add_child(tv)
 	w.body.add_child(top)
-	if bld.beh == "hq":
+	if bld.beh == "hq" and bld.type != "tide_slab":
 		w.body.add_child(UI.button("Сортировать склад", func(): game.cmd("sort_hq", {"b":bld}), "Собрать стопки и разложить запасы по категориям"))
 	if game.island != null and bld.type == "tide_slab":
 		var actions := HFlowContainer.new()
@@ -2308,6 +2299,7 @@ func _build_building_body(w: Win) -> void:
 		var quote := UI.small("Цена участка 1×1 у ближайшего берега · "+game.island.price_text(game.island.nearest_edge(game.player.position)))
 		w.body.add_child(quote)
 		w.body.add_child(actions)
+		_depot_controls(w)
 	elif game.island != null and bld.type == "campfire":
 		w.body.add_child(UI.button("Разжечь · 1 ветка",func(): game.cmd("shore_relight",{"b":bld})))
 	_cargo_controls(w)
@@ -2369,7 +2361,7 @@ func _build_building_body(w: Win) -> void:
 		w.body.add_child(pb)
 	for pair in [["Вход", bld.inv], ["Топливо", bld.fuel], ["Выход", bld.out]]:
 		var inv: Inventory = pair[1]
-		if inv == null:
+		if inv == null or bld.type == "tide_slab":
 			continue
 		var name: String = pair[0]
 		if bld.beh in ["storage", "hq"]:
@@ -3959,10 +3951,6 @@ func _refresh_pause() -> void:
 		var b := UI.button(txt, cb)
 		b.custom_minimum_size = Vector2(0, 40)
 		w.body.add_child(b)
-	if not Net.active():
-		w.body.add_child(UI.button("Сменить режим камеры · F6", func():
-			close("pause")
-			game.cycle_camera()))
 	# 1.3: сплитскрин — второй игрок на геймпаде (Start на втором геймпаде делает то же самое)
 	if game.split != null:
 		var sb := UI.button("", func(): pass, "Второй игрок с геймпадом на правой половине экрана, в этой же игре: общий мир и база, у каждого свой герой и свои окна")
@@ -5341,3 +5329,73 @@ func confirm_field(cell: Vector2i) -> void:
 	dialog.close_requested.connect(dialog.queue_free)
 	dialog.popup_centered()
 	dialog.get_cancel_button().grab_focus()
+
+func _update_depot_bar() -> void:
+	if game.island == null or game.factory.hq == null: return
+	if depot_bar == null:
+		depot_bar = UI.label("",15)
+		root.add_child(depot_bar)
+		depot_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		depot_bar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		depot_bar.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		depot_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		depot_bar.anchor_left = .20
+		depot_bar.anchor_right = .80
+	var wave: Control = panels.get("wave")
+	depot_bar.position.y = wave.position.y + wave.size.y * wave.scale.y + 4 if wave and wave.visible else 8
+	var amounts := PackedStringArray()
+	for id in Prefs.get_value("depot_pins",["stone","iron_ingot"]):
+		if DB.data.items.has(id):
+			amounts.append("%s: %d" % [DB.item_name(id),game.factory.hq.inv.count(id)])
+	depot_bar.text = "    ·    ".join(amounts)
+
+func _depot_controls(w: Win) -> void:
+	w.body.add_child(UI.section("Запасы монумента"))
+	var picker := OptionButton.new()
+	var ids: Array = DB.data.items.keys()
+	ids.sort_custom(func(a,b): return DB.item_name(a) < DB.item_name(b))
+	for id in ids:
+		picker.add_item(DB.item_name(id))
+		picker.set_item_metadata(picker.item_count-1,id)
+		if id == "stone": picker.select(picker.item_count-1)
+	w.body.add_child(picker)
+	var amount := SpinBox.new()
+	amount.min_value = 1
+	amount.max_value = 100000
+	var row := UI.hbox(6)
+	row.add_child(amount)
+	row.add_child(UI.button("Взять",func(): game.cmd("depot_take",{"id":picker.get_item_metadata(picker.selected),"n":int(amount.value)})))
+	var pin := UI.button("",func():
+		var id = picker.get_item_metadata(picker.selected)
+		var pins: Array = Prefs.get_value("depot_pins",["stone","iron_ingot"]).duplicate()
+		if id in pins: pins.erase(id)
+		else: pins.append(id)
+		Prefs.set_value("depot_pins",pins)
+		_refresh_depot(w)
+		_update_depot_bar())
+	row.add_child(pin)
+	w.body.add_child(row)
+	var status := UI.small("")
+	w.body.add_child(status)
+	var upgrade := UI.button("",func(): game.cmd("depot_upgrade",{}))
+	w.body.add_child(upgrade)
+	w.set_meta("depot_controls",[picker,pin,status,upgrade])
+	picker.item_selected.connect(func(_i): _refresh_depot(w))
+	_refresh_depot(w)
+
+func _refresh_depot(w: Win) -> void:
+	var controls: Array = w.get_meta("depot_controls")
+	var picker: OptionButton = controls[0]
+	var id: String = picker.get_item_metadata(picker.selected)
+	var cap: int = game.island.depot_level*500
+	controls[1].text = "Убрать с экрана" if id in Prefs.get_value("depot_pins",["stone","iron_ingot"]) else "Показать на экране"
+	controls[2].text = "Уровень %d · %s: %d / %d" % [game.island.depot_level,DB.item_name(id),bld.inv.count(id),cap]
+	var price: Dictionary = game.island.depot_price()
+	var parts := PackedStringArray()
+	var ready := true
+	for item in price:
+		parts.append("%s × %d" % [DB.item_name(item),price[item]])
+		if game.factory.available(item)<price[item]: ready=false
+	controls[3].text = "Увеличить до %d · %s" % [cap+500,", ".join(parts)]
+	controls[3].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	controls[3].disabled = not ready

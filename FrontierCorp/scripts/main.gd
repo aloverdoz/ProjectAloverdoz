@@ -111,6 +111,7 @@ var split                      # 1.3: сплитскрин — второй иг
 var quantum                    # 21: квантовое измерение — портал, жилы, запутанные пары, тени (quantum21.gd)
 var moving_monument := false
 var quoted_cell := Vector2i.ZERO
+var next_shore_hit := 0
 var zone_pick := false         # 15.5: выбор участка 5×5 блоков, который откроется из-под бури
 var wire_from = null
 var wire_line: MeshInstance3D
@@ -2217,6 +2218,12 @@ func _process(delta: float) -> void:
 		var _t_73 := Time.get_ticks_usec() if prof_on else 0
 		_primary_action()
 		if prof_on: _prof("_primary_action", _t_73)
+	if zone_pick and island != null and not moving_monument and lmb and not frz and not _ui_hovered() and hover_cell != drag_last:
+		for i in 128:
+			var step: Vector2i = hover_cell-drag_last
+			if step == Vector2i.ZERO: break
+			drag_last += Vector2i(signi(step.x),0) if absi(step.x)>=absi(step.y) else Vector2i(0,signi(step.y))
+			if not world.island_cells.has(drag_last): cmd("shore_expand",{"cell":drag_last})
 	var _t_76 := Time.get_ticks_usec() if prof_on else 0
 	_update_repair(delta)
 	if prof_on: _prof("_update_repair", _t_76)
@@ -2298,48 +2305,6 @@ func _update_fov() -> void:
 	RenderingServer.global_shader_parameter_set("view_range", view_range())
 	RenderingServer.global_shader_parameter_set("view_near", float(DB.data.settings.get("near_radius", 7)))
 	RenderingServer.global_shader_parameter_set("view_on", 1.0 if on and ang < 359.0 else 0.0)
-
-
-func cycle_camera() -> void:
-	if Net.active() or photo_mode or not player.alive:
-		return
-	if strategy:
-		strategy_zoom = cam_dist_target
-		strategy = false
-		first_person = false
-		player.visible = true
-		var anchor = explorer_anchor.get("pos", [])
-		if anchor.size() == 3:
-			player.position = Vector3(anchor[0], anchor[1], anchor[2])
-		else:
-			player.position = factory.hq.center() + Vector3(6, 0, 6)
-			player.position.y = factory.support_at(player.position)
-		for key in ["hp", "food", "water"]:
-			if explorer_anchor.has(key):
-				player.set(key, explorer_anchor[key])
-		cam_focus = player.position
-		cam_dist_target = explorer_zoom
-		cam_dist = explorer_zoom
-		edge_off = Vector3.ZERO
-		_cam_lead = Vector3.ZERO
-	elif not first_person:
-		explorer_zoom = clampf(cam_dist_target, 6.0, 24.0)
-		first_person = true
-		player.visible = false
-		look_pitch = -0.18
-	else:
-		explorer_anchor = {"pos": [player.position.x,player.position.y,player.position.z], "hp": player.hp, "food": player.food, "water": player.water}
-		strategy = true
-		first_person = false
-		if strat.layer == null:
-			strat.make_overlay()
-		player.visible = false
-		cam_dist_target = strategy_zoom
-		cam_dist = strategy_zoom
-	player.move_dir = Vector3.ZERO
-	Inventory.no_personal = strategy
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if first_person else Input.MOUSE_MODE_VISIBLE
-	notify("Стратегия" if strategy else ("От первого лица" if first_person else "От третьего лица"), Color.LIGHT_BLUE)
 
 
 func _update_camera(delta: float) -> void:
@@ -2655,10 +2620,6 @@ func _input_impl(ev: InputEvent) -> void:
 	if ev is InputEventMouseMotion and first_person and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		cam_yaw_target -= ev.relative.x * 0.0028
 		look_pitch = clampf(look_pitch - ev.relative.y * 0.0028, -1.22, 1.22)
-	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F6 and not typing():
-		cycle_camera()
-		get_viewport().set_input_as_handled()
-		return
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F3 and not typing():
 		Prefs.set_value("show_fps", not bool(Prefs.get_value("show_fps", false)))
 	if ev is InputEventMouseButton and not ev.pressed:
@@ -3127,11 +3088,13 @@ func _primary_action() -> void:
 func _strike_shore_cache(cell: Vector2i) -> void:
 	if not player.alive: return
 	if strategy:
+		if Time.get_ticks_msec() < next_shore_hit: return
+		next_shore_hit = Time.get_ticks_msec()+ceili(island.rule("cache_seconds")*1000)
 		cmd("shore_gather", {"cell":cell})
 	elif World.dist(player.position, World.cell_to_world(cell)) > 9.0:
 		lmb = false
 		notify("Подойдите ближе к месторождению", Color.ORANGE)
-	elif island.cache_left() > 0.0:
+	elif island.cache_left() > 0.0 and not lmb:
 		notify("Новая находка через %.1f с" % island.cache_left(), UI.ACCENT)
 	else:
 		player.start_swing(cell)
@@ -3156,8 +3119,10 @@ func _click_world() -> void:
 				cmd("shore_move",{"cell":hover_cell})
 				cancel_build()
 			else: notify(island.move_issue(hover_cell),Color.ORANGE)
-		else: cmd("shore_expand", {"cell":hover_cell})
-		lmb = false
+			lmb = false
+		else:
+			drag_last = hover_cell
+			cmd("shore_expand", {"cell":hover_cell})
 		return
 	if zone_pick:
 		cmd("zone_patch", {"rc": zone.patch_at(hover_point)})
@@ -3178,7 +3143,6 @@ func _click_world() -> void:
 		return
 	if island != null and island.cache_site != null and not island.cache_site.dead and hover_cell == island.cache_site.cell and not demolish and build_type == "":
 		# A short click starts the swing immediately, even if released before the next frame.
-		if strategy: lmb = false
 		_strike_shore_cache(hover_cell)
 		return
 	if island != null and not strategy and player.selected_item() == "salvage_rod" and not demolish and build_type == "":
@@ -3406,6 +3370,10 @@ func _cmd_impl(name: String, a: Dictionary):
 				hud._sort(depot.inv)
 				return true
 			return false
+		"depot_upgrade":
+			return island != null and island.upgrade_depot()
+		"depot_take":
+			return island != null and factory.hq != null and factory.hq.inv.move_to(player.inv,str(a.get("id","")),clampi(int(a.get("n",1)),1,100000)) > 0
 		"shore_gather":
 			return island!=null and a.get("cell") is Vector2i and island.gather_cache(a.cell)
 		"shore_move":
@@ -5092,7 +5060,7 @@ func save_dict() -> Dictionary:
 func load_game(data: Dictionary) -> void:
 	if data.has("camera_mode"):
 		strategy = data.camera_mode == "strategy"
-		first_person = data.camera_mode == "first"
+		first_person = false
 		Inventory.no_personal = strategy
 		player.visible = not strategy and not first_person
 		if strategy and strat.layer == null and not Net.dedicated:
@@ -5135,7 +5103,11 @@ func load_game(data: Dictionary) -> void:
 		layout_version = int(data.get("layout_version",1))
 		_apply_sizes(bool(data.big), bool(data.get("big13", false)))   # 21: размеры зданий как у того, кто сохранил мир (хозяин сетевой игры)
 	factory.loading = true
-	for b in data.get("buildings", []):
+	var saved_buildings: Array = data.get("buildings", [])
+	var slab_origin = null
+	if island != null and not data.get("ocean_island",{}).has("depot_level"):
+		slab_origin = island.legacy_slab_origin(saved_buildings)
+	for b in saved_buildings:
 		var t: String = b.t
 		if t == "ruin_arch" and b.get("bstate", {}).has("cave_type") and not DB.setting("cave_expeditions_enabled", false):
 			dormant_caves.append(b.duplicate(true))
@@ -5143,6 +5115,7 @@ func load_game(data: Dictionary) -> void:
 		if DB.building(t).is_empty():
 			continue
 		var cell := Vector2i(int(b.c[0]), int(b.c[1]))
+		if t == "tide_slab" and slab_origin != null: cell = slab_origin
 		var nb = factory.building_at(cell) if t == "hq" else null
 		if nb == null or nb.type != t:
 			if factory.can_place(t, cell) != "" and factory.building_at(cell) != null:
@@ -5585,8 +5558,9 @@ func _update_wire_hl(delta: float) -> void:
 		mark.show()
 		var cells: Array = [] if moving_monument else island.parcel(hover_cell)
 		var origin: Vector2i = hover_cell if cells.is_empty() else cells[0]
-		mark.scale = Vector3(1.95,.075,1.95) if moving_monument else Vector3(C-.05,.075,C-.05)
+		mark.scale = Vector3(2*C-.05,.075,2*C-.05) if moving_monument else Vector3(C-.05,.075,C-.05)
 		mark.position = World.cell_to_world(origin)+Vector3.UP*(.82 if world.island_cells.has(origin) else .27)
+		if moving_monument: mark.position += Vector3(C*.5,0,C*.5)
 		mark.material_override.albedo_color = Color(.2,.85,.65,.62) if (island.move_issue(hover_cell) if moving_monument else island.issue(hover_cell))=="" else Color(.88,.34,.18,.52)
 	elif zone_pick:
 		var zrc: Vector2i = zone.patch_at(hover_point)
