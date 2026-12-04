@@ -663,6 +663,10 @@ func _place_panels() -> void:
 			"bottom": pos = Vector2((vs.x - sz.x) * 0.5 + o.x, vs.y - sz.y - o.y)
 			"center": pos = (vs - sz) * 0.5 + o
 		p.position = pos.round()
+	var quests: Control = panels.get("quests")
+	var map_panel: Control = panels.get("minimap")
+	if quests and map_panel and map_panel.visible and quests.get_meta("anchor","") == "tr" and map_panel.get_meta("anchor","") == "tr":
+		quests.position.y = maxf(quests.position.y, ceilf(map_panel.position.y + map_panel.size.y * map_panel.scale.y) + 12)
 	alert_lbl.position = Vector2(vs.x * 0.5 - alert_lbl.size.x * 0.5, vs.y * 0.22)
 	pause_lbl.position = (vs - pause_lbl.size) * 0.5
 
@@ -2525,7 +2529,7 @@ func _power_panel(w: Win) -> void:
 
 ## Что сейчас делает машина: «[руда] 1 → [слиток] 1», или все варианты в режиме «Авто».
 func _recipe_preview(w: Win) -> void:
-	var rid: String = bld.crafting if bld.crafting != "" else bld.recipe
+	var rid: String = bld.recipe
 	var sig := "%s|%s" % [rid, bld.p("station", "")]
 	if w.get_meta("recipe_sig", "") == sig:
 		return
@@ -2822,6 +2826,8 @@ func _building_status(b) -> String:
 		"crafter":
 			if b.crafting != "":
 				t += "\nДелает: [b]%s[/b]" % DB.data.recipes.get(b.crafting, {}).get("name", b.crafting)
+			else:
+				t += "\nДелает: —"
 			if b.fuel != null and Fusion.heats_by_power(b):
 				t += "\nГреется от встроенной энергии — топливо не нужно"
 			elif b.fuel != null:
