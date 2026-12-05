@@ -1072,7 +1072,20 @@ func _zip_dir(zip: ZIPPacker, path: String, rel: String, skip_dirs := [], skip_e
 			continue
 		_zip_dir(zip, path.path_join(sub), rel.path_join(sub), [], [])
 
-func build_linux_server() -> Dictionary:
+func build_linux_server(host := "", update_port := 8095, game_port := 24680, public_url := "") -> Dictionary:
+	host = host.strip_edges()
+	if host != "":
+		var valid_host := RegEx.new()
+		valid_host.compile("^[a-zA-Z0-9][a-zA-Z0-9.-]*$")
+		if valid_host.search(host) == null and not host.is_valid_ip_address():
+			return {"ok":false,"msg":"Введите публичный IP или домен сервера"}
+		if update_port == game_port: return {"ok":false,"msg":"Укажите разные порты для игры и загрузки"}
+		public_url = public_url.strip_edges()
+		if public_url == "":
+			var address := "[" + host + "]" if ":" in host else host
+			public_url = "http://%s:%d/" % [address,update_port]
+		if not (public_url.begins_with("https://") or public_url.begins_with("http://")) or "\n" in public_url or "\r" in public_url:
+			return {"ok":false,"msg":"Проверьте публичный URL обновлений"}
 	var engine := base_dir().path_join("runtime/linux_release.x86_64")
 	var pack := base_dir().path_join("FrontierCorp.pck")
 	if not FileAccess.file_exists(engine) or not FileAccess.file_exists(pack):
@@ -1089,6 +1102,60 @@ func build_linux_server() -> Dictionary:
 		if DirAccess.copy_absolute(pair[0], out.path_join(pair[1])) != OK:
 			return {"ok":false, "msg":"Ошибка копирования " + str(pair[1])}
 	var launch := "#!/bin/sh\ncd \"$(dirname \"$0\")\" || exit 1\nchmod +x FrontierServer.x86_64 || exit 1\nwhile true; do\n ./FrontierServer.x86_64 --headless -- --as-game --server --restart_loop \"$@\"\n rc=$?\n [ $rc -eq 75 ] || exit $rc\ndone\n"
+	if host != "":
+		var issue := _build_server_launcher(out,public_url.trim_suffix("/")+"/",host,game_port,preset)
+		if issue != "": return {"ok":false,"msg":issue}
+		var serve := "test -f server.cfg || cp server.defaults.cfg server.cfg || exit 1\npython3 -m http.server %d --bind 0.0.0.0 --directory updates &\nhttp_pid=$!\ntrap 'kill \"$http_pid\" 2>/dev/null || true' EXIT\nsleep 1\nkill -0 \"$http_pid\" || exit 1\n" % update_port
+		launch = launch.replace("while true; do",serve+"while true; do")
 	if balance.write_text(out.path_join("start_server.sh"),launch) != OK or balance.write_text(out.path_join(balance.FILE),JSON.stringify(preset)) != OK:
 		return {"ok":false,"msg":"Ошибка записи файлов сервера"}
 	return {"ok":true,"path":out,"msg":"Сервер собран в " + out + ". Скопируйте папку на Linux и выполните sh start_server.sh."}
+
+func _build_server_launcher(out: String, url: String, host: String, port: int, preset: Dictionary) -> String:
+	var launcher := base_dir().path_join("runtime/FrontierLauncher.exe")
+	var client := base_dir().path_join("FrontierCorp.exe")
+	if not FileAccess.file_exists(launcher) or not FileAccess.file_exists(client):
+		return "Распакуйте Windows-сборку с runtime/FrontierLauncher.exe рядом с редактором"
+	var stage := out.path_join("client-staging")
+	var updates := out.path_join("updates")
+	for dir in [stage.path_join("sound"),updates]:
+		if DirAccess.make_dir_recursive_absolute(dir) != OK: return "Не удалось создать " + dir
+	var files := {"FrontierCorp.exe":client,"FrontierCorp.pck":base_dir().path_join("FrontierCorp.pck")}
+	var music_dir := base_dir().path_join("sound")
+	if DirAccess.dir_exists_absolute(music_dir):
+		for file in DirAccess.get_files_at(music_dir):
+			if file.get_extension().to_lower() in ["ogg","wav","mp3"]:
+				files["sound/"+file] = music_dir.path_join(file)
+	var balance := preload("res://scripts/balance_preset.gd")
+	if balance.write_text(stage.path_join(balance.FILE),JSON.stringify(preset)) != OK: return "Не записан баланс клиента"
+	for file in files:
+		if DirAccess.copy_absolute(files[file],stage.path_join(file)) != OK: return "Не удалось подготовить " + str(file)
+	var args := PackedStringArray(["--build",stage,updates,game_version()])
+	var tool := launcher
+	if OS.get_name() != "Windows":
+		args.insert(0,launcher)
+		tool = "mono"
+	var log_output := []
+	var rc := OS.execute(tool,args,log_output,true)
+	if rc != 0 or not FileAccess.file_exists(updates.path_join("manifest.txt")):
+		return "Ошибка сборки обновлений (%d): %s" % [rc,str(log_output).right(350)]
+	for file in files: DirAccess.remove_absolute(stage.path_join(file))
+	DirAccess.remove_absolute(stage.path_join(balance.FILE))
+	DirAccess.remove_absolute(stage.path_join("sound"))
+	DirAccess.remove_absolute(stage)
+	var zip := ZIPPacker.new()
+	if zip.open(updates.path_join("FrontierLauncher.zip")) != OK: return "Не удалось создать архив лаунчера"
+	var err := zip.start_file("FrontierLauncher.exe")
+	if err == OK: err = zip.write_file(FileAccess.get_file_as_bytes(launcher))
+	if err == OK: err = zip.close_file()
+	if err == OK: err = zip.start_file("launcher.cfg")
+	if err == OK: err = zip.write_file(("url="+url+"\n").to_utf8_buffer())
+	if err == OK: err = zip.close_file()
+	if zip.close() != OK or err != OK: return "Не удалось записать архив лаунчера"
+	var cfg := ConfigFile.new()
+	cfg.set_value("server","port",port)
+	if host.is_valid_ip_address(): cfg.set_value("server","public_ip",host)
+	if cfg.save(out.path_join("server.defaults.cfg")) != OK: return "Не удалось сохранить настройки сервера"
+	var instructions := "Запуск на Linux: sh start_server.sh (требуется python3).\nСсылка игрокам: %sFrontierLauncher.zip\nРаспакуйте оба файла и запустите FrontierLauncher.exe. Подключение в сетевом меню: %s, игровой порт %d.\nОбновление на том же адресе: загрузите новые chunks, затем замените manifest.txt. Сохраните server.cfg и папку saves.\n" % [url,host,port]
+	if balance.write_text(out.path_join("Launcher-README.txt"),instructions) != OK: return "Не удалось записать инструкцию"
+	return ""

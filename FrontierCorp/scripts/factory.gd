@@ -26,6 +26,7 @@ class B:
 	var supply_cell: Variant = null
 	var t_free := -1.0     # 1.1.15: точное время, когда лента освободилась (предмет из здания въезжает без округления до такта)
 	var next = null
+	var scheduled_tick := -1
 	var waiters: Array = []
 	var kind := 0          # 0 прямая, +1 / -1 поворот
 	var rr := 0            # очередь выходов разделителя / входов соединителя
@@ -1498,6 +1499,8 @@ func _link(b: B) -> void:
 
 
 func _schedule(b: B, k: int) -> void:
+	if b.scheduled_tick >= tick_i and b.scheduled_tick <= k: return
+	b.scheduled_tick = k
 	var l = sched.get(k)
 	if l == null:
 		l = []
@@ -2749,7 +2752,7 @@ func _split(b: B) -> void:
 	if not (b.p("smart", false) and b.cfg.has("outs")):
 		if _try_outs(b, OUT_RELS):
 			return
-		_schedule(b, tick_i + 2)
+		_schedule(b, tick_i + 20)
 		return
 	_seen(b)
 	var spec := []
@@ -2769,11 +2772,11 @@ func _split(b: B) -> void:
 	if not spec.is_empty():
 		if _try_outs(b, spec):
 			return
-		_schedule(b, tick_i + 2)
+		_schedule(b, tick_i + 20)
 		return
 	if _try_outs(b, common) or _try_outs(b, over):
 		return
-	_schedule(b, tick_i + 2)
+	_schedule(b, tick_i + 20)
 
 
 ## 21: на повороте ленты Mk1–Mk2 предмет может слететь и упасть рядом (бортики спасают).
@@ -2859,6 +2862,8 @@ func _try_outs(b: B, rels: Array) -> bool:
 			continue
 		if t.beh == "belt" and not _belt_starts_at(t, b):
 			continue   # 1.1.17: лента просто проходит мимо разделителя — он в неё не сыплет
+		if t.item != "" and t.beh in ["belt","splitter","merger"] and b not in t.waiters:
+			t.waiters.append(b)
 		if accept(t, b.item, b):
 			b.rr = (b.rr + i + 1) % maxi(1, n)
 			clear_item(b)
@@ -4454,6 +4459,8 @@ func _transport_step() -> void:
 	if due != null:
 		sched.erase(tick_i)
 		for b in due:
+			if b.scheduled_tick != tick_i: continue
+			b.scheduled_tick = -1
 			if b.dead or b.item == "":
 				continue
 			if sim_time + 0.000001 < b.t_in + b.period:
@@ -4466,7 +4473,7 @@ func _transport_step() -> void:
 				if b.next != null and accept(b.next, b.item, b):
 					clear_item(b)
 				else:
-					_schedule(b, tick_i + 2)
+					_retry_output(b,b.next)
 				continue
 			if sim_time + 0.001 < b.t_in + b.period:
 				continue
@@ -4482,8 +4489,15 @@ func _transport_step() -> void:
 							set_item(t, b.item, b.t_in + b.period)
 							clear_item(b)
 				else:
-					t.waiters.append(b)
+					if not b in t.waiters: t.waiters.append(b)
 			elif accept(t, b.item, b):
 				clear_item(b)
 			else:
-				_schedule(b, tick_i + 4)
+				_retry_output(b,t)
+
+func _retry_output(b: B, receiver: B) -> void:
+	if receiver != null and receiver.beh in ["belt","splitter","merger"] and receiver.item != "" and b not in receiver.waiters:
+		receiver.waiters.append(b)
+	# Junctions have a short transit cooldown. Full machines only need an occasional retry.
+	var delay := 2 if receiver != null and receiver.beh in ["junction","merger"] and receiver.item == "" else 20
+	_schedule(b,tick_i + delay)

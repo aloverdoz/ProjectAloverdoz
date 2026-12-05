@@ -2866,52 +2866,52 @@
  "shore_start_size": 10,
  "shore_row_costs": [
   {
-   "stone": 50
+   "stone": 25
   },
   {
-   "iron_ingot": 50,
-   "stone": 50
+   "iron_ingot": 25,
+   "stone": 25
   },
   {
-   "gear": 50,
-   "iron_plate": 50,
+   "gear": 25,
+   "iron_plate": 25,
+   "stone": 25,
+   "copper_ingot": 25
+  },
+  {
+   "steel": 25,
+   "wire": 125,
+   "plank": 63,
+   "stone": 25,
+   "iron_rod": 25
+  },
+  {
+   "stone": 38,
+   "steel_beam": 30,
+   "reinforced_plate": 38,
+   "wire": 125,
+   "plank": 50
+  },
+  {
    "stone": 50,
-   "copper_ingot": 50
+   "simple_frame": 38,
+   "steel_beam": 50,
+   "cable": 75,
+   "bearing": 40
   },
   {
-   "steel": 50,
-   "wire": 250,
-   "plank": 125,
-   "stone": 50,
-   "iron_rod": 50
+   "stone": 63,
+   "rotor": 40,
+   "stator": 40,
+   "reinforced_plate": 75,
+   "cable": 100
   },
   {
    "stone": 75,
-   "steel_beam": 60,
-   "reinforced_plate": 75,
-   "wire": 250,
-   "plank": 100
-  },
-  {
-   "stone": 100,
-   "simple_frame": 75,
-   "steel_beam": 100,
-   "cable": 150,
-   "bearing": 80
-  },
-  {
-   "stone": 125,
-   "rotor": 80,
-   "stator": 80,
-   "reinforced_plate": 150,
-   "cable": 200
-  },
-  {
-   "stone": 150,
-   "motor": 100,
-   "circuit": 125,
-   "heavy_frame": 50,
-   "steel_beam": 200
+   "motor": 50,
+   "circuit": 63,
+   "heavy_frame": 25,
+   "steel_beam": 100
   }
  ]
 }

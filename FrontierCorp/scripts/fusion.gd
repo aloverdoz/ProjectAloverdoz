@@ -1126,7 +1126,7 @@ func _deco(b) -> void:
 		badge.position = Vector3(0, 2.6 * scale_of(b) + (0.5 if not b.subs.is_empty() else 0.0), 0)
 		badge.visibility_range_end = float(cfg().get("label_dist", 35.0))
 		badge.name = "FusionBadge"
-		badge.visible = game.hover_cell in f.footprint(b.type,b.cell)
+		badge.visible = game.nearby_badges.has(b) or game.hover_cell in f.footprint(b.type,b.cell)
 		root.add_child(badge)
 
 

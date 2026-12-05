@@ -3,14 +3,14 @@ extends RefCounted
 const DRIFT_GOODS = preload("res://scripts/ocean_fishing.gd").GOODS
 const OFFERINGS := ["iron_ingot", "gear", "iron_plate", "copper_ingot", "wire", "concrete", "reinforced_plate", "steel", "steel_beam", "circuit"]
 const DEFAULT_ROWS := [
-	{"stone": 50},
-	{"iron_ingot": 50, "stone": 50},
-	{"gear": 50, "iron_plate": 50, "stone": 50, "copper_ingot": 50},
-	{"steel": 50, "wire": 250, "plank": 125, "stone": 50, "iron_rod": 50},
-	{"stone": 75, "steel_beam": 60, "reinforced_plate": 75, "wire": 250, "plank": 100},
-	{"stone": 100, "simple_frame": 75, "steel_beam": 100, "cable": 150, "bearing": 80},
-	{"stone": 125, "rotor": 80, "stator": 80, "reinforced_plate": 150, "cable": 200},
-	{"stone": 150, "motor": 100, "circuit": 125, "heavy_frame": 50, "steel_beam": 200}
+	{"stone": 25},
+	{"iron_ingot": 25, "stone": 25},
+	{"gear": 25, "iron_plate": 25, "stone": 25, "copper_ingot": 25},
+	{"steel": 25, "wire": 125, "plank": 63, "stone": 25, "iron_rod": 25},
+	{"stone": 38, "steel_beam": 30, "reinforced_plate": 38, "wire": 125, "plank": 50},
+	{"stone": 50, "simple_frame": 38, "steel_beam": 50, "cable": 75, "bearing": 40},
+	{"stone": 63, "rotor": 40, "stator": 40, "reinforced_plate": 75, "cable": 100},
+	{"stone": 75, "motor": 50, "circuit": 63, "heavy_frame": 25, "steel_beam": 100}
 ]
 # Each rule has a display name, default, minimum, maximum and step.
 const SPECS := {
@@ -119,17 +119,32 @@ func ring(c: Vector2i) -> int:
 	var right := start_span-left-1
 	return maxi(1,maxi(maxi(-left-offset.x,offset.x-right),maxi(-left-offset.y,offset.y-right)))
 
-func parcel(c: Vector2i) -> Array[Vector2i]:
+func parcel(c: Vector2i, span := 1) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
-	if game.world.in_bounds(c) and not game.world.island_cells.has(c):
-		for dir in Factory.DIRS:
-			if game.world.island_cells.has(c + dir):
-				cells.append(c)
-				break
-	return cells
+	if span not in [1,2]: return cells
+	var connected := false
+	for x in span:
+		for y in span:
+			var tile := c + Vector2i(x,y)
+			if not game.world.in_bounds(tile) or game.world.island_cells.has(tile): return []
+			cells.append(tile)
+			if not connected:
+				for dir in Factory.DIRS:
+					if game.world.island_cells.has(tile + dir):
+						connected = true
+						break
+	return cells if connected else []
 
-func price_text(cell: Vector2i) -> String:
-	var price := cost(ring(cell))
+func parcel_price(c: Vector2i, span: int) -> Dictionary:
+	var price := {}
+	for x in span:
+		for y in span:
+			var rate := cost(ring(c + Vector2i(x,y)))
+			for id in rate: price[id] = int(price.get(id,0)) + int(rate[id])
+	return price
+
+func price_text(cell: Vector2i, span := 1) -> String:
+	var price := parcel_price(cell,span)
 	var parts := PackedStringArray()
 	for k in price: parts.append("%s ×%d" % [DB.item_name(k),price[k]])
 	return "бесплатно" if parts.is_empty() else ", ".join(parts)
@@ -179,22 +194,22 @@ func set_price(n: int, value) -> String:
 	sync()
 	return "Цена ряда %d сохранена" % n
 
-func issue(c: Vector2i) -> String:
-	if parcel(c).is_empty():
-		return "Выберите свободный участок воды 1×1 у берега"
-	var price := cost(ring(c))
+func issue(c: Vector2i, span := 1) -> String:
+	if parcel(c,span).is_empty():
+		return "Выберите свободный участок воды %d×%d у берега" % [span,span]
+	var price := parcel_price(c,span)
 	for k in price:
 		if game.factory.available(k) < int(price[k]):
 			return "Не хватает материалов"
 	return ""
 
-func expand(c: Vector2i) -> bool:
-	var why := issue(c)
+func expand(c: Vector2i, span := 1) -> bool:
+	var why := issue(c,span)
 	if why != "":
 		game.notify(why, Color.ORANGE)
 		return false
-	var cells := parcel(c)
-	game.factory.pay(cost(ring(c)))
+	var cells := parcel(c,span)
+	game.factory.pay(parcel_price(c,span))
 	change_land(cells, [])
 	sync(cells, [])
 	return true
@@ -587,20 +602,53 @@ func gather_cache(cell: Vector2i) -> bool:
 		return true
 	return false
 
+const CAP_LIMIT := 2000000000
+# Divisors express how many basic materials a component is worth in the upgrade.
+const DEPOT_RECIPES := [
+	{"stone":1},
+	{"stone":1,"iron_ingot":1},
+	{"stone":1,"iron_ingot":1,"copper_ingot":1},
+	{"stone":1,"iron_ingot":1,"copper_ingot":1,"gear":2,"wire":2},
+	{"concrete":1,"iron_plate":2,"cable":3,"reinforced_plate":5},
+	{"steel":2,"steel_beam":3,"bearing":5,"simple_frame":6},
+	{"copper_ingot":1,"steel_pipe":3,"rotor":6,"stator":6,"circuit":8},
+	{"glass":2,"steel_sheet":3,"motor":10,"modular_frame":8},
+	{"concrete":1,"plastic":3,"rubber":4,"heavy_frame":12,"pump_unit":12},
+	{"iron_plate":2,"silicon":4,"pcb":8,"computer":16},
+	{"copper_ingot":1,"aluminum_sheet":4,"aluminum_casing":5,"cooling_module":16},
+	{"steel":2,"tungsten_carbide":6,"drill_head":12,"heat_exchanger":12},
+	{"glass":2,"titanium_frame":8,"turbine":16,"ai_module":20},
+	{"concrete":1,"stainless_steel":5,"rare_earth_magnet":10,"quantum_processor":24}
+]
+
 static func capacity(level: int) -> int:
 	var levels: Dictionary = DB.setting("monument_levels", {})
-	return maxi(1,int(levels.get(str(level),{}).get("capacity",level * 500)))
+	if levels.has(str(level)):
+		return clampi(int(levels[str(level)].get("capacity",500 * level)),1,CAP_LIMIT)
+	var n := 500
+	if level >= 2: n = 1000
+	for step in range(3,mini(level,60)+1):
+		n = mini(CAP_LIMIT, floori(n * 1.5 / 50) * 50)
+		if n == CAP_LIMIT: break
+	return n
+
+static func upgrade_price(target: int) -> Dictionary:
+	if target <= 1: return {}
+	var cap := capacity(target-1)
+	var levels: Dictionary = DB.setting("monument_levels", {})
+	var idx := target - 2
+	if idx >= DEPOT_RECIPES.size():
+		idx = 7 + (idx-7) % (DEPOT_RECIPES.size()-7)
+	var price := {}
+	for id in DEPOT_RECIPES[idx]:
+		price[id] = maxi(1,floori(float(cap)/DEPOT_RECIPES[idx][id]))
+	return levels.get(str(target),{}).get("cost",price)
 
 func depot_price() -> Dictionary:
-	var levels: Dictionary = DB.setting("monument_levels", {})
-	var entry: Dictionary = levels.get(str(depot_level+1),{})
-	if entry.has("cost"): return entry.cost
-	var price := cost(6 * depot_level + 1).duplicate()
-	for id in price:
-		price[id] = mini(int(price[id]) * 10, capacity(depot_level))
-	return price
+	return upgrade_price(depot_level+1)
 
 func upgrade_depot() -> bool:
+	if capacity(depot_level+1) <= capacity(depot_level): return false
 	var price := depot_price()
 	for id in price:
 		if game.factory.available(id) < int(price[id]): return false

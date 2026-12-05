@@ -531,6 +531,7 @@ func _build_panels() -> void:
 var mode_edge: ColorRect
 var mode_box: PanelContainer
 var mode_title: Label
+var shore_size_button: Button
 var mode_sub: Label
 var _mode_a := 0.0
 var _mode_id := ""
@@ -585,6 +586,10 @@ void fragment() {
 	mode_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mode_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(mode_sub)
+	shore_size_button = UI.button("Размер 1×1 / 2×2 [R]",func(): game.toggle_shore_size())
+	shore_size_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	shore_size_button.hide()
+	v.add_child(shore_size_button)
 	mode_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	mode_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	mode_box.offset_top = float(mode_cfg().get("top", 92))
@@ -598,6 +603,7 @@ func _update_mode_hud(delta: float) -> void:
 		return
 	var mi: Dictionary = game.mode_info() if bool(Prefs.get_value("show_modes", true)) and bool(mode_cfg().get("enabled", true)) and not game.photo_mode else {}
 	var on := not mi.is_empty()
+	shore_size_button.visible = on and game.zone_pick and game.island != null and not game.moving_monument
 	if on:
 		if str(mi.id) != _mode_id:
 			_mode_id = str(mi.id)
@@ -2304,7 +2310,7 @@ func _build_building_body(w: Win) -> void:
 	if game.island != null and bld.type == "tide_slab":
 		var actions := HFlowContainer.new()
 		actions.add_child(UI.button("Передать припасы",func(): game.cmd("shore_offer",{})))
-		actions.add_child(UI.button("Расширить остров",func(): close_all(); game.ui_action("zone_pick")))
+		actions.add_child(UI.button("Расширить остров · 1×1 / 2×2",func(): close_all(); game.ui_action("zone_pick")))
 		actions.add_child(UI.button("Перенести монумент",func(): close_all(); game.ui_action("move_monument"),"Выберите свободную клетку острова. Запасы и текущая доставка переедут вместе с монументом."))
 		var quote := UI.small("Цена участка 1×1 у ближайшего берега · "+game.island.price_text(game.island.nearest_edge(game.player.position)))
 		w.body.add_child(quote)
@@ -4149,7 +4155,7 @@ static func help_text(ocean := true) -> String:
 		t += extra + "\n\n"
 	t += "[b]Цель:[/b] %s\n\n" % _goal_text()
 	if ocean:
-		t += "[b]Остров.[/b] Выберите удочку (1), щёлкните по бочке или ящику и щёлкните ещё раз, чтобы подтянуть его. При забросе в свободную воду дождитесь поклёвки. Рыбу можно съесть из рюкзака. Каждые пять минут течение приносит до пяти контейнеров. E у монумента открывает доставку и расширение. За одну покупку открывается 1×1. При просрочке доставки исчезает один слой береговых клеток вместе с постройками. Для первой печи закажите руду в меню B, а новые рецепты ищите в исследованиях J.\n"
+		t += "[b]Остров.[/b] Выберите удочку (1), щёлкните по бочке или ящику и щёлкните ещё раз, чтобы подтянуть его. При забросе в свободную воду дождитесь поклёвки. Рыбу можно съесть из рюкзака. Каждые пять минут течение приносит до пяти контейнеров. E у монумента открывает доставку и расширение. Кнопкой размера или R переключайте 1×1 и 2×2. Цена складывается по клеткам. При просрочке доставки исчезает один слой береговых клеток вместе с постройками. Для первой печи закажите руду в меню B, а новые рецепты ищите в исследованиях J.\n"
 	else:
 		t += "[b]Начало.[/b] Рубите деревья и бейте камни (ЛКМ рядом с ними) — выпадут ветки, брёвна, камни. Предметы светятся и сами подбираются, когда проходите рядом.\n"
 	t += "Сделайте каменный топор и кирку ([b]%s[/b] — крафт), затем верстак и печь. Плавьте руду, стройте бур, генератор и ленты.\n\n" % k.call("craft")
@@ -5468,4 +5474,4 @@ func _refresh_depot(w: Win) -> void:
 		if game.factory.available(item)<price[item]: ready=false
 	controls[3].text = "Увеличить до %d · %s" % [game.island.capacity(game.island.depot_level+1),", ".join(parts)]
 	controls[3].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	controls[3].disabled = not ready
+	controls[3].disabled = not ready or game.island.capacity(game.island.depot_level+1) <= bld.inv.per_item_cap

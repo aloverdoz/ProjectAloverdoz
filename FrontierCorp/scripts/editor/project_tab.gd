@@ -81,7 +81,47 @@ func refresh() -> void:
 	var bh := HBoxContainer.new()
 	b.add_child(bh)
 	bh.add_child(UI.button("Собрать игру", ask_build, "Собрать готовую игру текущей версии"))
-	b.add_child(UI.button("Собрать сервер Linux x64", func():
+	var host := LineEdit.new()
+	host.placeholder_text = "Публичный IP или домен Linux-сервера"
+	host.text = str(Prefs.get_value("build_server_host",""))
+	b.add_child(host)
+	var ports := UI.hbox(8)
+	b.add_child(ports)
+	ports.add_child(UI.small("Порт игры (UDP/TCP)"))
+	var game_port := SpinBox.new()
+	game_port.min_value = 1
+	game_port.max_value = 65535
+	game_port.value = Prefs.get_value("build_game_port",24680)
+	ports.add_child(game_port)
+	ports.add_child(UI.small("Порт загрузки (TCP)"))
+	var update_port := SpinBox.new()
+	update_port.min_value = 1
+	update_port.max_value = 65535
+	update_port.value = Prefs.get_value("build_update_port",8095)
+	ports.add_child(update_port)
+	var public_url := LineEdit.new()
+	public_url.placeholder_text = "URL обновлений за прокси (необязательно)"
+	public_url.text = str(Prefs.get_value("build_updates_url",""))
+	b.add_child(public_url)
+	var build_server := UI.button("Собрать Linux-сервер и лаунчер для игроков",func(): pass)
+	b.add_child(build_server)
+	build_server.pressed.connect(func():
+		if host.text.strip_edges() == "":
+			ed.set_status("Укажите IP или домен, по которому игроки смогут скачать клиент")
+			host.grab_focus()
+			return
+		ed.flush_all()
+		Prefs.set_value("build_server_host",host.text)
+		Prefs.set_value("build_game_port",int(game_port.value))
+		Prefs.set_value("build_update_port",int(update_port.value))
+		Prefs.set_value("build_updates_url",public_url.text)
+		build_server.disabled = true
+		ed.set_status("Сборка сервера и файлов для обновления клиента…")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_log(DB.build_linux_server(host.text,int(update_port.value),int(game_port.value),public_url.text))
+		build_server.disabled = false)
+	b.add_child(UI.button("Собрать только сервер Linux x64",func():
 		ed.flush_all()
 		_log(DB.build_linux_server())))
 	bh.add_child(UI.button("Открыть папку сборок", func(): OS.shell_open(DB.builds_dir())))
@@ -359,7 +399,7 @@ func _island_prices() -> void:
 	row.add_child(cap_label)
 	var cap := SpinBox.new()
 	cap.min_value = 1
-	cap.max_value = 100000000
+	cap.max_value = Island.CAP_LIMIT
 	row.add_child(cap)
 	var price := LineEdit.new()
 	price.placeholder_text = "Код ресурса и количество, например stone=50, iron_ingot=50"
@@ -372,10 +412,7 @@ func _island_prices() -> void:
 		cap.value = Island.capacity(n)
 		var cost := Island.ring_price(n).duplicate()
 		if is_level:
-			cost = Island.ring_price(6*(n-1)+1).duplicate()
-			for k in cost: cost[k] = mini(int(cost[k])*10,Island.capacity(maxi(1,n-1)))
-			cost = DB.setting("monument_levels",{}).get(str(n),{}).get("cost",cost)
-			if n == 1: cost = {}
+			cost = Island.upgrade_price(n)
 		price.editable = not (is_level and n == 1)
 		var parts := PackedStringArray()
 		for k in cost: parts.append("%s=%d" % [k,cost[k]])
@@ -391,6 +428,15 @@ func _island_prices() -> void:
 				ed.set_status("Проверьте код ресурса и положительное целое количество")
 				return
 			cost[pair[0].strip_edges()] = int(pair[1])
+		if mode.selected == 1 and index.value > 1:
+			var current_cap := Island.capacity(int(index.value)-1)
+			if int(cap.value) <= current_cap:
+				ed.set_status("Вместимость должна быть больше предыдущего уровня")
+				return
+			for item in cost:
+				if cost[item] > current_cap:
+					ed.set_status("Цена одного ресурса превышает вместимость предыдущего уровня")
+					return
 		var settings: Dictionary = DB.data.settings.duplicate(true)
 		var key := "shore_ring_prices" if mode.selected == 0 else "monument_levels"
 		var table: Dictionary = settings.get(key,{})

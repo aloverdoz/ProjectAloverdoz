@@ -109,6 +109,7 @@ var physics                    # 21: обломки, взрывы, отлёт т
 var rules_ov := {}             # 21: правила мира, заданные при создании одиночной игры (хранятся в сохранении)
 var split                      # 1.3: сплитскрин — второй игрок на половине экрана этой же игры (split.gd)
 var quantum                    # 21: квантовое измерение — портал, жилы, запутанные пары, тени (quantum21.gd)
+var shore_span := 1
 var moving_monument := false
 var quoted_cell := Vector2i.ZERO
 var next_shore_hit := 0
@@ -117,6 +118,9 @@ var wire_from = null
 var wire_line: MeshInstance3D
 var ghost: Node3D
 var hovered_factory_building
+var badge_cell := Vector2i(-999,-999)
+var badge_revision := -1
+var nearby_badges := {}
 var hover_cell := Vector2i.ZERO
 var hover_point := Vector3.ZERO
 var lmb := false
@@ -2224,7 +2228,7 @@ func _process(delta: float) -> void:
 			var step: Vector2i = hover_cell-drag_last
 			if step == Vector2i.ZERO: break
 			drag_last += Vector2i(signi(step.x),0) if absi(step.x)>=absi(step.y) else Vector2i(0,signi(step.y))
-			if not world.island_cells.has(drag_last): cmd("shore_expand",{"cell":drag_last})
+			if not island.parcel(drag_last,shore_span).is_empty(): cmd("shore_expand",{"cell":drag_last,"span":shore_span})
 	var _t_76 := Time.get_ticks_usec() if prof_on else 0
 	_update_repair(delta)
 	if prof_on: _prof("_update_repair", _t_76)
@@ -2425,11 +2429,24 @@ func _update_hover() -> void:
 	if snap != null:
 		hover_cell = snap
 	var current = factory.building_at(hover_cell)
-	if current != hovered_factory_building:
-		for candidate in [hovered_factory_building,current]:
-			if candidate != null and is_instance_valid(candidate.deco):
-				var badge = candidate.deco.get_node_or_null("FusionBadge")
-				if badge: badge.visible = candidate == current
+	if current != hovered_factory_building or badge_cell != hover_cell or badge_revision != factory.rev:
+		var visible_now := {}
+		if current != null:
+			for x in range(-2,3):
+				for y in range(-2,3):
+					var neighbor = factory.grid.get(hover_cell + Vector2i(x,y))
+					if neighbor != null and neighbor.lvl > 1: visible_now[neighbor] = true
+		for previous in nearby_badges:
+			if not visible_now.has(previous) and is_instance_valid(previous.deco):
+				var badge = previous.deco.get_node_or_null("FusionBadge")
+				if badge: badge.hide()
+		for neighbor in visible_now:
+			if is_instance_valid(neighbor.deco):
+				var badge = neighbor.deco.get_node_or_null("FusionBadge")
+				if badge: badge.show()
+		nearby_badges = visible_now
+		badge_cell = hover_cell
+		badge_revision = factory.rev
 		hovered_factory_building = current
 	var gmat: ShaderMaterial = world.ground_mat_of(split.cur if split != null and split.active else 0)
 	if gmat != null:
@@ -2599,6 +2616,9 @@ func _action(act: String) -> void:
 		"flow_map":
 			flow_map.toggle()
 		"rotate":
+			if zone_pick and island != null and not moving_monument:
+				toggle_shore_size()
+				return
 			if blueprints.mode == "paste":
 				blueprints.rotate()
 				return
@@ -2721,6 +2741,9 @@ func free_camera() -> void:
 	notify("Свободная камера: WASD — лететь, Пробел/Ctrl — вверх/вниз, ПКМ — повернуть, F12 — снимок, F9 или camera — выйти", Color(0.7, 0.9, 1.0))
 
 
+func toggle_shore_size() -> void:
+	shore_span = 3-shore_span
+
 func ui_action(what: String) -> void:
 	match what:
 		"demolish":
@@ -2733,7 +2756,7 @@ func ui_action(what: String) -> void:
 			zone_pick = onz and (island != null or zone.on())
 			if zone_pick and island != null:
 				quoted_cell = island.nearest_edge(player.position)
-				notify("Цена участка 1×1 у ближайшего берега · "+island.price_text(quoted_cell),UI.ACCENT)
+				notify("Размер %d×%d · R — сменить размер" % [shore_span,shore_span],UI.ACCENT)
 		"move_monument":
 			cancel_build()
 			moving_monument = island != null
@@ -2826,8 +2849,8 @@ func mode_info() -> Dictionary:
 		return mk.call("field", DB.item_name(world.deposits[field_selection].item), "ЛКМ — орбитальный заказ · ПКМ — отмена", "#74dadd", 0.25)
 	if zone_pick and island != null:
 		if moving_monument: return mk.call("zone","ПЕРЕНОС МОНУМЕНТА","ЛКМ по свободной суше · ПКМ — отмена","#eab76d",.3)
-		if not island.parcel(hover_cell).is_empty(): quoted_cell=hover_cell
-		return mk.call("zone","УЧАСТОК 1×1 · "+island.price_text(quoted_cell),"ЛКМ по воде у берега · ПКМ — выйти","#edb968",.3)
+		quoted_cell = hover_cell
+		return mk.call("zone","УЧАСТОК %d×%d · " % [shore_span,shore_span]+island.price_text(quoted_cell,shore_span),"ЛКМ или протянуть · R — сменить размер · ПКМ — выйти","#edb968",.3)
 	if zone_pick:
 		return mk.call("zone", "ВЫБОР УЧАСТКА", "Наведите рамку на тучи у края открытой земли · ПКМ — выйти", "#b38cff", 0.45)
 	if pview != null and pview.on:
@@ -2848,11 +2871,7 @@ func mode_text() -> String:
 		return "Месторождение · %d кредитов · %s" % [world.order_price, world.order_issue(field_selection, hover_cell)]
 	if zone_pick and island != null:
 		if moving_monument: return "Перенос · "+island.move_issue(hover_cell)
-		var n: int = island.ring(quoted_cell)
-		var parts := PackedStringArray()
-		for k in island.cost(n):
-			parts.append("%s ×%d" % [DB.item_name(k),island.cost(n)[k]])
-		return "Ряд %d · %s · %s" % [n,", ".join(parts),island.issue(hover_cell)]
+		return "Берег · "+island.issue(hover_cell,shore_span)
 	if zone_pick:
 		var rc: Vector2i = zone.patch_at(hover_point)
 		var why: String = zone.patch_can(rc)
@@ -2890,6 +2909,12 @@ func mode_text() -> String:
 			why = DB.tx("rails_here", "поставить бортики на ленту")
 		if why == "" and not factory.can_afford(build_type) and not flags.get("free_build", false):
 			why = "Не хватает: " + missing_text(_scaled_cost(build_type), factory.available)
+		if _is_belt(build_type):
+			var placed = factory.building_at(hover_cell)
+			if placed != null and placed.type == build_type and int(placed.bstate.get("belt_level",1)) == 5:
+				why = "Максимальное усиление ×5"
+			elif upb == null and why == "":
+				why = "Та же лента поверх: ×2…×5 · цена шагов 2, 4, 8, 16 базовых стоимостей"
 		var drag := " · тяните мышью для линии" if (build_type in ["wall", "wall_wood", "fence", "floor"] or _is_belt(build_type)) else ""
 		return "%s: ЛКМ — поставить%s · R — повернуть · ПКМ — отмена %s" % [DB.building(build_type).get("name", build_type), drag, ("· " + why) if why != "" else ""]
 	var it := DB.item(player.selected_item())
@@ -3136,7 +3161,7 @@ func _click_world() -> void:
 			lmb = false
 		else:
 			drag_last = hover_cell
-			cmd("shore_expand", {"cell":hover_cell})
+			cmd("shore_expand", {"cell":hover_cell,"span":shore_span})
 		return
 	if zone_pick:
 		cmd("zone_patch", {"rc": zone.patch_at(hover_point)})
@@ -3401,7 +3426,7 @@ func _cmd_impl(name: String, a: Dictionary):
 		"shore_salvage":
 			return island != null and island.fishing.collect(int(a.get("id",0)),player)
 		"shore_expand":
-			return island != null and a.get("cell") is Vector2i and island.expand(a.cell)
+			return island != null and a.get("cell") is Vector2i and island.expand(a.cell,int(a.get("span",1)))
 		"shore_offer":
 			return island != null and island.deliver()
 		"shore_relight":
@@ -5585,12 +5610,12 @@ func _update_wire_hl(delta: float) -> void:
 		var mark := _hl_box(n)
 		n += 1
 		mark.show()
-		var cells: Array = [] if moving_monument else island.parcel(hover_cell)
-		var origin: Vector2i = hover_cell if cells.is_empty() else cells[0]
-		mark.scale = Vector3(2*C-.05,.075,2*C-.05) if moving_monument else Vector3(C-.05,.075,C-.05)
+		var origin := hover_cell
+		var span := 2 if moving_monument else shore_span
+		mark.scale = Vector3(span*C-.05,.075,span*C-.05)
 		mark.position = World.cell_to_world(origin)+Vector3.UP*(.82 if world.island_cells.has(origin) else .27)
-		if moving_monument: mark.position += Vector3(C*.5,0,C*.5)
-		mark.material_override.albedo_color = Color(.2,.85,.65,.62) if (island.move_issue(hover_cell) if moving_monument else island.issue(hover_cell))=="" else Color(.88,.34,.18,.52)
+		if span == 2: mark.position += Vector3(C*.5,0,C*.5)
+		mark.material_override.albedo_color = Color(.2,.85,.65,.62) if (island.move_issue(hover_cell) if moving_monument else island.issue(hover_cell,shore_span))=="" else Color(.88,.34,.18,.52)
 	elif zone_pick:
 		var zrc: Vector2i = zone.patch_at(hover_point)
 		zone.show_pick(zrc, zone.patch_can(zrc) == "")
