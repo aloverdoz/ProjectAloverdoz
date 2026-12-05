@@ -78,7 +78,7 @@ func read_state(data: Dictionary) -> void:
 			paid["stone"] = 1
 	depot_level = maxi(1,int(data.get("depot_level",1)))
 	if game.factory != null and game.factory.hq != null:
-		game.factory.hq.inv.per_item_cap = depot_level * 500
+		game.factory.hq.inv.per_item_cap = capacity(depot_level)
 
 func state() -> Dictionary:
 	return {"depot_level":depot_level,"rules":rules,"start_span":start_span,"prices":prices, "request":request, "paid":paid, "due":due}
@@ -149,6 +149,11 @@ func nearest_edge(p: Vector3) -> Vector2i:
 func cost(n: int) -> Dictionary:
 	if prices.has(str(n)):
 		return prices[str(n)]
+	return ring_price(n)
+
+static func ring_price(n: int) -> Dictionary:
+	var overrides: Dictionary = DB.setting("shore_ring_prices",{})
+	if overrides.has(str(n)): return overrides[str(n)]
 	var rows: Array = DB.setting("shore_row_costs",DEFAULT_ROWS)
 	if rows.is_empty(): rows=DEFAULT_ROWS
 	var tier := ceili(maxi(n,1) / 6.0)
@@ -582,10 +587,17 @@ func gather_cache(cell: Vector2i) -> bool:
 		return true
 	return false
 
+static func capacity(level: int) -> int:
+	var levels: Dictionary = DB.setting("monument_levels", {})
+	return maxi(1,int(levels.get(str(level),{}).get("capacity",level * 500)))
+
 func depot_price() -> Dictionary:
+	var levels: Dictionary = DB.setting("monument_levels", {})
+	var entry: Dictionary = levels.get(str(depot_level+1),{})
+	if entry.has("cost"): return entry.cost
 	var price := cost(6 * depot_level + 1).duplicate()
 	for id in price:
-		price[id] = mini(int(price[id]) * 10, depot_level * 500)
+		price[id] = mini(int(price[id]) * 10, capacity(depot_level))
 	return price
 
 func upgrade_depot() -> bool:
@@ -594,7 +606,7 @@ func upgrade_depot() -> bool:
 		if game.factory.available(id) < int(price[id]): return false
 	game.factory.pay(price)
 	depot_level += 1
-	game.factory.hq.inv.per_item_cap = depot_level * 500
+	game.factory.hq.inv.per_item_cap = capacity(depot_level)
 	sync()
 	return true
 

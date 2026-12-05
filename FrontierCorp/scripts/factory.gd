@@ -23,6 +23,7 @@ class B:
 	# лента / разделитель
 	var item := ""
 	var t_in := 0.0
+	var supply_cell: Variant = null
 	var t_free := -1.0     # 1.1.15: точное время, когда лента освободилась (предмет из здания въезжает без округления до такта)
 	var next = null
 	var waiters: Array = []
@@ -168,6 +169,7 @@ var port_keys := {}            # лента -> [[лента, сторона], ..
 var _face_cache := {}          # тип здания -> AABB нижней части модели
 var acc := 0.0
 var sim_time := 0.0
+const TRANSPORT_STEP := TICK / 10.0
 var tick_i := 0
 var sched := {}
 var hop_ticks := 10
@@ -1030,7 +1032,7 @@ func place(type: String, cell: Vector2i, dir: int) -> B:
 			belts.append(b)
 			b.period = 1.0 / belt_rate(type)
 			b.lift = bool(b.p("lift", false))
-		"splitter", "merger":
+		"splitter", "merger", "junction":
 			# 13.10: свою скорость («Лента: предметов в минуту»), не медленнее лент Mk5 — иначе тормозит всю линию
 			b.period = 1.0 / belt_rate(type)
 		"miner":
@@ -1056,7 +1058,7 @@ func place(type: String, cell: Vector2i, dir: int) -> B:
 			hq = b
 			if b.type == "tide_slab":
 				b.inv.resize(0)
-				b.inv.per_item_cap = 500
+				b.inv.per_item_cap = preload("res://scripts/ocean_island.gd").capacity(1)
 		"generator":
 			if not b.p("solar", false) and not b.p("wind", false):
 				b.fuel = Inventory.new(int(b.p("fuel_slots", 1)))
@@ -1700,10 +1702,7 @@ func set_item(b: B, item: String, t_in := -1.0) -> void:
 	if t_in < 0.0 and b.beh == "belt" and b.t_free >= 0.0:
 		t_in = maxf(b.t_free, sim_time - TICK)   # 1.1.15: из здания — с момента, когда лента освободилась (раньше Mk4 давала 375/мин вместо 480)
 	b.t_in = t_in if t_in >= 0.0 and t_in > sim_time - TICK * 2.0 else sim_time
-	if b.beh == "belt":
-		_schedule(b, tick_i + maxi(1, ceili((b.t_in + b.period - sim_time) / TICK - 0.001)))
-	else:
-		_schedule(b, tick_i + 2)
+	_schedule(b, tick_i + maxi(1, ceili((b.t_in + b.period - sim_time) / TRANSPORT_STEP - 0.001)))
 	if b.beh == "belt":
 		_show_item(b)
 
@@ -1717,6 +1716,11 @@ func clear_item(b: B) -> void:
 	if b.beh == "belt" and belt_item_key.has(b):
 		item_renderers[belt_item_key[b]].set_part_color(b, 0, Color(1, 1, 1, 0))
 	_wake(b)
+	if b.supply_cell != null and b.period < TICK:
+		var supplier = grid.get(b.supply_cell)
+		if supplier != null and not supplier.ev_halt and b in supplier.nexts:
+			_push_out(supplier)
+		else: b.supply_cell = null
 
 
 func _wake(b: B) -> void:
@@ -1813,8 +1817,24 @@ func remove(b: B) -> void:
 
 ## Разобрать здание: стоимость и содержимое возвращаются герою.
 ## Можно ли поставить здание поверх другого как улучшение (лента Mk1 → Mk2, плавильня → плавильня Mk2).
+func reinforce(b: B, level: int) -> void:
+	b.bstate["belt_level"] = level
+	b.period = 1.0 / (belt_rate(b.type) * level)
+	if b.deco == null:
+		var mark := Label3D.new()
+		mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		mark.pixel_size = 0.008
+		mark.font_size = 42
+		mark.modulate = Color("#ffc468")
+		add_child(mark)
+		mark.position = b.center() + Vector3(0,0.65,0)
+		b.deco = mark
+	if b.deco is Label3D: b.deco.text = "×%d" % level
+
 func upgrade_target(t: String, cell: Vector2i):
 	var old = building_at(cell)
+	if old != null and old.type == t and old.beh == "belt" and int(old.bstate.get("belt_level",1)) < 5:
+		return old
 	if old == null or old.beh == "foundation" or old == hq or old.type == t or old.cell != World.wc(cell):
 		return null
 	if Tech.building_locked(t) and not game.flags.get("free_build", false):
@@ -1931,20 +1951,30 @@ func deconstruct(b: B) -> void:
 	if not b.subs.is_empty():
 		fz.refund_subs(b)
 	refund(b.paid if b.paid is Dictionary else game._scaled_cost(b.type))
-	_refund_crafting(b)
-	# A-6 r8: инструменты и еда возвращаются слотами — с износом и свежестью
-	for inv in [b.inv, b.out, b.fuel]:
-		if inv == null:
-			continue
-		for s0 in inv.slots:
-			if s0 != null and (s0.has("dur") or s0.has("fresh")):
-				give_player_slot(s0)
-		for i in inv.slots.size():
-			if inv.slots[i] != null and (inv.slots[i].has("dur") or inv.slots[i].has("fresh")):
-				inv.slots[i] = null
-	for k in contents(b):
-		give_player(k, contents(b)[k])
+	recover_contents(b)
 	remove(b)
+
+func recover_slot(slot: Dictionary) -> void:
+	if Net.is_client() and Net._self().applying: return
+	var left := int(slot.n)
+	if hq != null and not (hq.inv.no_personal and DB.personal_item(slot.id)):
+		left = hq.inv.add_slot(slot)
+	if left > 0:
+		var rest := slot.duplicate()
+		rest.n = left
+		game.player.inv.add_slot(rest)
+
+func recover_contents(b: B) -> void:
+	for inv in [b.inv,b.out,b.fuel]:
+		if inv == null: continue
+		for slot in inv.slots:
+			if slot != null: recover_slot(slot)
+		inv.slots.fill(null)
+	if b.item != "": recover_slot({"id":b.item,"n":1})
+	if b.crafting != "":
+		var ingredients: Dictionary = DB.data.recipes.get(b.crafting,{}).get("in",{})
+		for id in ingredients: recover_slot({"id":id,"n":ingredients[id]})
+		b.crafting = ""
 
 
 func give_player_slot(s0: Dictionary) -> void:
@@ -2199,46 +2229,14 @@ func _process(delta: float) -> void:
 
 
 func _tick(dt: float) -> void:
-	sim_time += dt
-	tick_i += 1
 	var pf: bool = game.prof_on
 	var _q := Time.get_ticks_usec() if pf else 0
 	if power_dirty:
 		_rebuild_power()
-	var due = sched.get(tick_i)
-	if due != null:
-		sched.erase(tick_i)
-		for b in due:
-			if b.dead or b.item == "":
-				continue
-			if b.beh == "splitter":
-				_split(b)
-				continue
-			if b.beh == "merger":
-				if b.next != null and accept(b.next, b.item, b):
-					clear_item(b)
-				else:
-					_schedule(b, tick_i + 2)
-				continue
-			if sim_time + 0.001 < b.t_in + b.period:
-				continue
-			var t = b.next
-			if t == null:
-				continue
-			if t.beh == "belt":
-				if t.item == "":
-					if t.next != b:
-						if t.kind != 0 and _spill(t, b.item):
-							clear_item(b)
-						else:
-							set_item(t, b.item, b.t_in + b.period)
-							clear_item(b)
-				else:
-					t.waiters.append(b)
-			elif accept(t, b.item, b):
-				clear_item(b)
-			else:
-				_schedule(b, tick_i + 4)
+	for substep in 10:
+		sim_time += TRANSPORT_STEP
+		tick_i += 1
+		_transport_step()
 	if pf: game._prof("ft.belts", _q); _q = Time.get_ticks_usec()
 	_power(dt)
 	if pf: game._prof("ft.power", _q); _q = Time.get_ticks_usec()
@@ -2596,7 +2594,7 @@ func _crafter(b: B, dt: float) -> void:
 		var rid := _pick_recipe(b)
 		if rid == "":
 			b.idle_key = key
-			b.idle_until = tick_i + 10
+			b.idle_until = tick_i + 100
 			if b.fuel != null and b.recipe == "" and b.fuel.first_item() == "":
 				# 1.1.11: топливо лежит в сырье, а топка пуста — переложить (старые сохранения)
 				for k in b.inv.totals():
@@ -2938,11 +2936,12 @@ func accept(t: B, item: String, from) -> bool:
 			if t.item == "":
 				if t.beh == "belt" and from != null and _spill(t, item):
 					return true
+				if from is B and (from.out != null or from.beh == "storage"): t.supply_cell = from.cell
 				set_item(t, item, _carry_t(from))
 				return true
 		"junction":
 			# 21: «Кротовина» — предмет проходит под поперечной лентой насквозь, на другую сторону
-			if from == null or not (from is B):
+			if from == null or not (from is B) or sim_time < t.t_free - 0.000001:
 				return false
 			for d in 4:
 				if grid.get(World.wc(t.cell + DIRS[d])) == from:
@@ -2956,11 +2955,16 @@ func accept(t: B, item: String, from) -> bool:
 						_jn_depth += 1
 						var ok: bool = accept(out, item, t)
 						_jn_depth -= 1
+						if ok: t.t_free = sim_time + t.period
 						return ok
-					return accept(out, item, t)
+					if accept(out,item,t):
+						t.t_free = sim_time + t.period
+						return true
+					return false
 			return false
 		"merger":
 			if t.item == "" and _merge_turn(t, from):
+				if from is B and (from.out != null or from.beh == "storage"): t.supply_cell = from.cell
 				set_item(t, item, _carry_t(from))
 				return true
 		"hq":
@@ -4441,3 +4445,42 @@ func having(key: String) -> Array:
 ## 21: размер участка отрисовки завода, м («Настройки → Участок отрисовки»; 0 — весь завод одним куском).
 static func render_chunk() -> float:
 	return float(DB.setting("render_chunk", 64.0))
+
+func _transport_step() -> void:
+	var due = sched.get(tick_i)
+	if due != null:
+		sched.erase(tick_i)
+		for b in due:
+			if b.dead or b.item == "":
+				continue
+			if sim_time + 0.000001 < b.t_in + b.period:
+				_schedule(b,tick_i + maxi(1,ceili((b.t_in+b.period-sim_time)/TRANSPORT_STEP-0.001)))
+				continue
+			if b.beh == "splitter":
+				_split(b)
+				continue
+			if b.beh == "merger":
+				if b.next != null and accept(b.next, b.item, b):
+					clear_item(b)
+				else:
+					_schedule(b, tick_i + 2)
+				continue
+			if sim_time + 0.001 < b.t_in + b.period:
+				continue
+			var t = b.next
+			if t == null:
+				continue
+			if t.beh == "belt":
+				if t.item == "":
+					if t.next != b:
+						if t.kind != 0 and _spill(t, b.item):
+							clear_item(b)
+						else:
+							set_item(t, b.item, b.t_in + b.period)
+							clear_item(b)
+				else:
+					t.waiters.append(b)
+			elif accept(t, b.item, b):
+				clear_item(b)
+			else:
+				_schedule(b, tick_i + 4)

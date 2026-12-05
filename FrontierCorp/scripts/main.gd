@@ -116,6 +116,7 @@ var zone_pick := false         # 15.5: выбор участка 5×5 блоко
 var wire_from = null
 var wire_line: MeshInstance3D
 var ghost: Node3D
+var hovered_factory_building
 var hover_cell := Vector2i.ZERO
 var hover_point := Vector3.ZERO
 var lmb := false
@@ -2423,6 +2424,13 @@ func _update_hover() -> void:
 	var snap = _miner_snap()
 	if snap != null:
 		hover_cell = snap
+	var current = factory.building_at(hover_cell)
+	if current != hovered_factory_building:
+		for candidate in [hovered_factory_building,current]:
+			if candidate != null and is_instance_valid(candidate.deco):
+				var badge = candidate.deco.get_node_or_null("FusionBadge")
+				if badge: badge.visible = candidate == current
+		hovered_factory_building = current
 	var gmat: ShaderMaterial = world.ground_mat_of(split.cur if split != null and split.active else 0)
 	if gmat != null:
 		gmat.set_shader_parameter("cursor", hover_point)
@@ -2870,7 +2878,13 @@ func mode_text() -> String:
 	if build_type != "":
 		var why := factory.can_place(build_type, hover_cell)
 		var upb = factory.upgrade_target(build_type, hover_cell) if why != "" else null
-		if upb != null:
+		if upb != null and upb.type == build_type:
+			var lv := int(upb.bstate.get("belt_level",1))
+			var parts := PackedStringArray()
+			var price := _scaled_cost(build_type)
+			for k in price: parts.append("%s ×%d" % [DB.item_name(k),int(price[k]) * (1 << lv)])
+			why = "Усилить до ×%d · %d ед./мин · %s" % [lv+1,roundi(factory.belt_rate(build_type)*60*(lv+1)),", ".join(parts)]
+		elif upb != null:
 			why = DB.tx("upgrade_here2", "заменить «%s» на «%s» — содержимое и встроенные здания останутся") % [DB.building(upb.type).get("name", upb.type), DB.building(build_type).get("name", build_type)]
 		elif why != "" and factory.rails_ok(build_type, hover_cell):
 			why = DB.tx("rails_here", "поставить бортики на ленту")
@@ -3447,7 +3461,10 @@ func _cmd_impl(name: String, a: Dictionary):
 				return null
 			var free: bool = flags.get("free_build", false)
 			var cost := _scaled_cost(t)
-			if up != null and up.lvl > 1:
+			var reinforcing: bool = up != null and up.type == t and up.beh == "belt"
+			if reinforcing:
+				for k in cost: cost[k] *= 1 << int(up.bstate.get("belt_level",1))
+			elif up != null and up.lvl > 1:
 				# 1.1.15: объединение N улучшается за N новых зданий (раньше — за одно, а вернулись все N старых)
 				for k in cost:
 					cost[k] = int(cost[k]) * up.lvl
@@ -3457,6 +3474,13 @@ func _cmd_impl(name: String, a: Dictionary):
 						notify_once("cost", "%s — не хватает: %s" % [DB.building(t).get("name", t), missing_text(cost, factory.available)], Color(1, 0.6, 0.4))
 						return null
 				factory.pay(cost)
+			if reinforcing:
+				var paid: Dictionary = up.paid.duplicate() if up.paid is Dictionary else _scaled_cost(t).duplicate()
+				if not free:
+					for k in cost: paid[k] = int(paid.get(k,0)) + int(cost[k])
+				up.paid = paid
+				factory.reinforce(up,int(up.bstate.get("belt_level",1))+1)
+				return up
 			var own0 := str(up.bstate.get("owner", "")) if up != null and "bstate" in up else ""
 			var b = factory.upgrade(up, t) if up != null else factory.place(t, cell, int(a.dir))
 			b.paid = {} if free else cost
@@ -5135,6 +5159,7 @@ func load_game(data: Dictionary) -> void:
 		nb.timer = float(b.get("timer", 0.0))
 		if b.has("bstate"):
 			nb.bstate = b.bstate
+			if nb.beh == "belt" and nb.bstate.has("belt_level"): factory.reinforce(nb,clampi(int(nb.bstate.belt_level),2,5))
 			if nb.beh == "belt" and nb.bstate.get("rails", false):
 				factory.set_rails(nb, true)
 		nb.tripped = bool(b.get("tripped", false))

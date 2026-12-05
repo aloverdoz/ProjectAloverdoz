@@ -503,8 +503,7 @@ func drop_subs(h) -> void:
 func refund_subs(h) -> void:
 	for s in h.subs:
 		f.refund(s.paid if s.paid is Dictionary else game._scaled_cost(s.type))
-		f._refund_crafting(s)   # A-6 r9
-		_give_back(s)
+		f.recover_contents(s)
 
 
 ## A-1 r9: содержимое — герою; инструменты и еда — ячейкой целиком (износ и свежесть).
@@ -1126,6 +1125,8 @@ func _deco(b) -> void:
 		badge.no_depth_test = true
 		badge.position = Vector3(0, 2.6 * scale_of(b) + (0.5 if not b.subs.is_empty() else 0.0), 0)
 		badge.visibility_range_end = float(cfg().get("label_dist", 35.0))
+		badge.name = "FusionBadge"
+		badge.visible = game.hover_cell in f.footprint(b.type,b.cell)
 		root.add_child(badge)
 
 

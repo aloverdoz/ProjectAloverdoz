@@ -3,6 +3,7 @@ extends ScrollContainer
 ## Вкладка «Проект и сборка»: название и версия игры, список игр, сборка готовой игры,
 ## открытие старой сборки для обновления, дополнения (DLC) и моды.
 
+const Island = preload("res://scripts/ocean_island.gd")
 var ed
 var body: VBoxContainer
 var log_lbl: RichTextLabel
@@ -43,6 +44,7 @@ func refresh() -> void:
 	balance.add_child(buttons)
 	for action in ["Сохранить пресет", "Загрузить пресет", "Деплой", "Создать промпт для ИИ"]:
 		buttons.add_child(UI.button(action, func(): _balance_dialog(action)))
+	_island_prices()
 	# --- игра
 	var g := _section("Ваша игра", "Название, версия и описание попадут в собранную игру. Версию поднимайте перед каждым обновлением.")
 	var info := {"name": DB.project.get("name", DB.game_name()), "version": DB.project.get("version", "1.0"),
@@ -339,3 +341,60 @@ func _balance_dialog(action: String) -> void:
 	fd.canceled.connect(fd.queue_free)
 	add_child(fd)
 	fd.popup_centered(Vector2i(900, 600))
+
+func _island_prices() -> void:
+	var section := _section("Остров и монумент","Для слоя задаётся цена одной клетки. Для уровня монумента — цена перехода на него и вместимость каждого ресурса.")
+	var mode := OptionButton.new()
+	mode.add_item("Слой острова")
+	mode.add_item("Уровень монумента")
+	section.add_child(mode)
+	var row := UI.hbox(8)
+	section.add_child(row)
+	row.add_child(UI.label("Номер",14))
+	var index := SpinBox.new()
+	index.min_value = 1
+	index.max_value = 100000
+	row.add_child(index)
+	var cap_label := UI.label("Лимит на ресурс",14)
+	row.add_child(cap_label)
+	var cap := SpinBox.new()
+	cap.min_value = 1
+	cap.max_value = 100000000
+	row.add_child(cap)
+	var price := LineEdit.new()
+	price.placeholder_text = "Код ресурса и количество, например stone=50, iron_ingot=50"
+	section.add_child(price)
+	var refresh_price := func():
+		var n := int(index.value)
+		var is_level := mode.selected == 1
+		cap_label.visible = is_level
+		cap.visible = is_level
+		cap.value = Island.capacity(n)
+		var cost := Island.ring_price(n).duplicate()
+		if is_level:
+			cost = Island.ring_price(6*(n-1)+1).duplicate()
+			for k in cost: cost[k] = mini(int(cost[k])*10,Island.capacity(maxi(1,n-1)))
+			cost = DB.setting("monument_levels",{}).get(str(n),{}).get("cost",cost)
+			if n == 1: cost = {}
+		price.editable = not (is_level and n == 1)
+		var parts := PackedStringArray()
+		for k in cost: parts.append("%s=%d" % [k,cost[k]])
+		price.text = ", ".join(parts)
+	mode.item_selected.connect(func(_i): refresh_price.call())
+	index.value_changed.connect(func(_v): refresh_price.call())
+	refresh_price.call()
+	section.add_child(UI.button("Сохранить стоимость",func():
+		var cost := {}
+		for entry in price.text.split(",",false):
+			var pair := entry.split("=")
+			if pair.size()!=2 or not DB.data.items.has(pair[0].strip_edges()) or not pair[1].strip_edges().is_valid_int() or int(pair[1]) < 1:
+				ed.set_status("Проверьте код ресурса и положительное целое количество")
+				return
+			cost[pair[0].strip_edges()] = int(pair[1])
+		var settings: Dictionary = DB.data.settings.duplicate(true)
+		var key := "shore_ring_prices" if mode.selected == 0 else "monument_levels"
+		var table: Dictionary = settings.get(key,{})
+		table[str(int(index.value))] = cost if mode.selected == 0 else {"cost":cost,"capacity":int(cap.value)}
+		settings[key] = table
+		DB.save_object("settings","",settings)
+		ed.set_status("Сохранено")))

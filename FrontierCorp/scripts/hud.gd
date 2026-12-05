@@ -7,7 +7,9 @@ const Strategy = preload("res://scripts/strategy.gd")
 
 var game
 var seat := 0             # 1.3: сплитскрин — чей это интерфейс (0 — первый игрок, 1 — второй)
-var depot_bar: Label
+var depot_bar: VBoxContainer
+var depot_counts: RichTextLabel
+var depot_button: Button
 var root: Control
 var panels := {}          # id -> Control (панели на экране)
 var windows := {}         # id -> Win (окна)
@@ -5350,38 +5352,76 @@ func confirm_field(cell: Vector2i) -> void:
 func _update_depot_bar() -> void:
 	if game.island == null or game.factory.hq == null: return
 	if depot_bar == null:
-		depot_bar = UI.label("",15)
+		depot_bar = VBoxContainer.new()
 		root.add_child(depot_bar)
 		depot_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		depot_bar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		depot_bar.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		depot_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 		depot_bar.anchor_left = .20
 		depot_bar.anchor_right = .80
+		depot_counts = _stock_label()
+		depot_bar.add_child(depot_counts)
+		depot_button = UI.button("Все запасы",_open_stock)
+		depot_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		depot_bar.add_child(depot_button)
 	var wave: Control = panels.get("wave")
 	depot_bar.position.y = wave.position.y + wave.size.y * wave.scale.y + 4 if wave and wave.visible else 8
-	var amounts := PackedStringArray()
-	for id in Prefs.get_value("depot_pins",["stone","iron_ingot"]):
-		if DB.data.items.has(id):
-			amounts.append("%s: %d" % [DB.item_name(id),game.factory.hq.inv.count(id)])
-	depot_bar.text = "    ·    ".join(amounts)
+	var totals: Dictionary = game.factory.hq.inv.totals()
+	var pins: Array = Prefs.get_value("depot_pins",["stone","iron_ingot"])
+	if Prefs.get_value("depot_show_all",false): pins = _stock_ids(totals)
+	depot_counts.text = "[center]" + _stock_text(pins,totals,"    ·    ") + "[/center]"
+	depot_counts.visible = not pins.is_empty()
+	depot_button.visible = Prefs.get_value("depot_shortcut",false)
+	if is_open("stock"):
+		windows.stock.body.get_child(0).text = _stock_text(_stock_ids(totals),totals,"\n") if not totals.is_empty() else "Монумент пуст"
+
+func _stock_label() -> RichTextLabel:
+	var label := RichTextLabel.new()
+	label.bbcode_enabled = true
+	label.fit_content = true
+	label.scroll_active = false
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+func _stock_ids(totals: Dictionary) -> Array:
+	var ids := totals.keys()
+	ids.sort_custom(func(a,b): return DB.item_name(a).naturalnocasecmp_to(DB.item_name(b)) < 0)
+	return ids
+
+func _stock_text(ids: Array, totals: Dictionary, separator: String) -> String:
+	var entries := PackedStringArray()
+	for id in ids:
+		var n := int(totals.get(id,0))
+		var color := "#ff796e" if n >= game.factory.hq.inv.per_item_cap else "#86dd98"
+		entries.append("[color=#ffd38c]%s[/color]  [color=%s]%d[/color]" % [DB.item_name(id),color,n])
+	return separator.join(entries)
+
+func _open_stock() -> void:
+	if not windows.has("stock"):
+		var window := _win("stock","ЗАПАСЫ МОНУМЕНТА",420)
+		window.body.add_child(_stock_label())
+	open("stock")
+	_update_depot_bar()
 
 func _depot_controls(w: Win) -> void:
 	w.body.add_child(UI.section("Запасы монумента"))
+	for option in [["depot_show_all","Отображать все ресурсы сверху"],["depot_shortcut","Кнопка «Все запасы» сверху"]]:
+		var check := CheckBox.new()
+		check.text = option[1]
+		check.button_pressed = Prefs.get_value(option[0],false)
+		check.toggled.connect(func(on): Prefs.set_value(option[0],on); _update_depot_bar())
+		w.body.add_child(check)
+	var search := LineEdit.new()
+	search.placeholder_text = "Поиск по ресурсам"
+	w.body.add_child(search)
 	var picker := OptionButton.new()
-	var ids: Array = DB.data.items.keys()
-	ids.sort_custom(func(a,b): return DB.item_name(a) < DB.item_name(b))
-	for id in ids:
-		picker.add_item(DB.item_name(id))
-		picker.set_item_metadata(picker.item_count-1,id)
-		if id == "stone": picker.select(picker.item_count-1)
 	w.body.add_child(picker)
 	var amount := SpinBox.new()
 	amount.min_value = 1
 	amount.max_value = 100000
 	var row := UI.hbox(6)
 	row.add_child(amount)
-	row.add_child(UI.button("Взять",func(): game.cmd("depot_take",{"id":picker.get_item_metadata(picker.selected),"n":int(amount.value)})))
+	var take := UI.button("Взять",func(): game.cmd("depot_take",{"id":picker.get_item_metadata(picker.selected),"n":int(amount.value)}))
+	row.add_child(take)
 	var pin := UI.button("",func():
 		var id = picker.get_item_metadata(picker.selected)
 		var pins: Array = Prefs.get_value("depot_pins",["stone","iron_ingot"]).duplicate()
@@ -5392,27 +5432,40 @@ func _depot_controls(w: Win) -> void:
 		_update_depot_bar())
 	row.add_child(pin)
 	w.body.add_child(row)
-	var status := UI.small("")
+	var status := _stock_label()
 	w.body.add_child(status)
 	var upgrade := UI.button("",func(): game.cmd("depot_upgrade",{}))
 	w.body.add_child(upgrade)
-	w.set_meta("depot_controls",[picker,pin,status,upgrade])
+	w.set_meta("depot_controls",[picker,pin,status,upgrade,search,take])
+	search.text_changed.connect(func(_s): _refresh_depot(w))
 	picker.item_selected.connect(func(_i): _refresh_depot(w))
 	_refresh_depot(w)
 
 func _refresh_depot(w: Win) -> void:
 	var controls: Array = w.get_meta("depot_controls")
 	var picker: OptionButton = controls[0]
-	var id: String = picker.get_item_metadata(picker.selected)
-	var cap: int = game.island.depot_level*500
+	var totals: Dictionary = bld.inv.totals()
+	var query: String = controls[4].text.strip_edges().to_lower()
+	var ids := _stock_ids(totals).filter(func(k): return query in DB.item_name(k).to_lower() or query in str(k))
+	var id := str(picker.get_item_metadata(picker.selected)) if picker.selected >= 0 else ""
+	if ids != picker.get_meta("ids",[]):
+		picker.clear()
+		for k in ids:
+			picker.add_item(DB.item_name(k))
+			picker.set_item_metadata(picker.item_count-1,k)
+		if ids.has(id): picker.select(ids.find(id))
+		picker.set_meta("ids",ids)
+	id = str(picker.get_item_metadata(picker.selected)) if picker.selected >= 0 else ""
+	controls[1].disabled = id == ""
+	controls[5].disabled = id == ""
 	controls[1].text = "Убрать с экрана" if id in Prefs.get_value("depot_pins",["stone","iron_ingot"]) else "Показать на экране"
-	controls[2].text = "Уровень %d · %s: %d / %d" % [game.island.depot_level,DB.item_name(id),bld.inv.count(id),cap]
+	controls[2].text = "Уровень %d · Лимит %d · " % [game.island.depot_level,bld.inv.per_item_cap] + (_stock_text([id],totals,"") if id != "" else "Нет ресурсов по запросу")
 	var price: Dictionary = game.island.depot_price()
 	var parts := PackedStringArray()
 	var ready := true
 	for item in price:
 		parts.append("%s × %d" % [DB.item_name(item),price[item]])
 		if game.factory.available(item)<price[item]: ready=false
-	controls[3].text = "Увеличить до %d · %s" % [cap+500,", ".join(parts)]
+	controls[3].text = "Увеличить до %d · %s" % [game.island.capacity(game.island.depot_level+1),", ".join(parts)]
 	controls[3].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	controls[3].disabled = not ready
