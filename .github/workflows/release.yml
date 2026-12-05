@@ -1,0 +1,22 @@
+name: Publish Frontier Corp island update
+on: push
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/publish/frontier-ocean-13'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xdelta3
+          gh release download frontier-ocean-12 -p FrontierCorp-Windows-x64.zip -O previous.zip
+          cat update.part* > update.vcdiff
+          xdelta3 -d -s previous.zip update.vcdiff FrontierCorp-Windows-x64.zip
+          sha256sum -c SHA256.txt
+          gh release upload frontier-ocean-13 FrontierCorp-Windows-x64.zip
+          gh release edit frontier-ocean-13 --draft=false --latest
