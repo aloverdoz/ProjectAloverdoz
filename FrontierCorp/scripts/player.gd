@@ -4,7 +4,7 @@ extends Node3D
 ## инвентарь с быстрыми слотами. Модель собрана из деталей и анимируется кодом.
 
 var game
-var inv := Inventory.new(36)
+var inv := Inventory.new(40)
 var selected := 0
 var hot_items := {}
 var hot_builds := {}   # ячейка панели быстрого доступа → здание для быстрой стройки
@@ -20,7 +20,7 @@ static func bag_cfg() -> Dictionary:
 ## Ячеек в рюкзаке после level расширений.
 static func bag_size(level: int) -> int:
 	var c := bag_cfg()
-	var n := int(c.get("start", 36))
+	var n := int(c.get("start", 40))
 	if not bool(c.get("enabled", true)):
 		return maxi(n, 9)
 	var steps: Array = c.get("steps", [])
@@ -41,6 +41,21 @@ static func bag_next(level: int) -> Dictionary:
 
 
 ## Применить размер рюкзака для текущего уровня (лишние предметы при уменьшении не теряются — ячейки остаются).
+func restore_bag(level: int, items: Array) -> void:
+	bag_level = level
+	var steps: Array = bag_cfg().get("steps",[])
+	while bag_level < steps.size() and bag_size(bag_level) < items.size():
+		bag_level += 1
+	inv.from_array(items)
+	var capacity := bag_size(bag_level)
+	var empty := 0
+	for i in range(capacity,inv.size()):
+		if inv.slots[i] == null: continue
+		while empty < capacity and inv.slots[empty] != null: empty += 1
+		if empty == capacity: break
+		inv.swap(empty,i)
+	apply_bag()
+
 func apply_bag() -> void:
 	var n := bag_size(bag_level)
 	if n > inv.size():

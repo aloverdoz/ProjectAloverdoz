@@ -121,7 +121,7 @@
  "hunger_rate": 0.25,
  "thirst_rate": 0.35,
  "starve_damage": 2.0,
- "difficulty": 1.0,
+ "difficulty": 0.4,
  "cheats": true,
  "season_look": "autumn",
  "death": {
@@ -790,42 +790,567 @@
  },
  "bag": {
   "enabled": true,
-  "start": 60,
-  "max": 300,
+  "start": 40,
+  "max": 120,
   "steps": [
    {
-    "add": 48,
+    "add": 1,
     "cost": {
-     "fiber": 20,
-     "log": 10
+     "fiber": 4,
+     "log": 2
     }
    },
    {
-    "add": 48,
+    "add": 1,
+    "cost": {
+     "fiber": 5,
+     "log": 2
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "fiber": 6,
+     "log": 3
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "fiber": 7,
+     "log": 3
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "fiber": 8,
+     "log": 4
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "fiber": 9,
+     "log": 4
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "fiber": 10,
+     "log": 5
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "fiber": 11,
+     "log": 5
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "fiber": 12,
+     "log": 6
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "fiber": 13,
+     "log": 6
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "fiber": 14,
+     "log": 7
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "fiber": 15,
+     "log": 7
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "fiber": 16,
+     "log": 8
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "fiber": 17,
+     "log": 8
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "fiber": 18,
+     "log": 9
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "fiber": 19,
+     "log": 9
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "plank": 8,
+     "fiber": 4
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "plank": 9,
+     "fiber": 4
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "plank": 10,
+     "fiber": 5
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "plank": 11,
+     "fiber": 5
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "plank": 12,
+     "fiber": 6
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "plank": 13,
+     "fiber": 6
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "plank": 14,
+     "fiber": 7
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "plank": 15,
+     "fiber": 7
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "plank": 16,
+     "fiber": 8
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "plank": 17,
+     "fiber": 8
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "plank": 18,
+     "fiber": 9
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "plank": 19,
+     "fiber": 9
+    }
+   },
+   {
+    "add": 1,
     "cost": {
      "plank": 20,
-     "fiber": 30
+     "fiber": 10
     }
    },
    {
-    "add": 48,
+    "add": 1,
+    "cost": {
+     "plank": 21,
+     "fiber": 10
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "plank": 22,
+     "fiber": 11
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "plank": 23,
+     "fiber": 11
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "iron_plate": 12,
+     "plank": 6
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "iron_plate": 13,
+     "plank": 6
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "iron_plate": 14,
+     "plank": 7
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "iron_plate": 15,
+     "plank": 7
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "iron_plate": 16,
+     "plank": 8
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "iron_plate": 17,
+     "plank": 8
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "iron_plate": 18,
+     "plank": 9
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "iron_plate": 19,
+     "plank": 9
+    }
+   },
+   {
+    "add": 1,
     "cost": {
      "iron_plate": 20,
-     "plank": 20
+     "plank": 10
     }
    },
    {
-    "add": 48,
+    "add": 1,
+    "cost": {
+     "iron_plate": 21,
+     "plank": 10
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "iron_plate": 22,
+     "plank": 11
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "iron_plate": 23,
+     "plank": 11
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "iron_plate": 24,
+     "plank": 12
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "iron_plate": 25,
+     "plank": 12
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "iron_plate": 26,
+     "plank": 13
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "iron_plate": 27,
+     "plank": 13
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "gear": 16,
+     "wire": 8
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "gear": 17,
+     "wire": 8
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "gear": 18,
+     "wire": 9
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "gear": 19,
+     "wire": 9
+    }
+   },
+   {
+    "add": 1,
     "cost": {
      "gear": 20,
-     "wire": 30
+     "wire": 10
     }
    },
    {
-    "add": 48,
+    "add": 1,
+    "cost": {
+     "gear": 21,
+     "wire": 10
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "gear": 22,
+     "wire": 11
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "gear": 23,
+     "wire": 11
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "gear": 24,
+     "wire": 12
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "gear": 25,
+     "wire": 12
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "gear": 26,
+     "wire": 13
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "gear": 27,
+     "wire": 13
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "gear": 28,
+     "wire": 14
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "gear": 29,
+     "wire": 14
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "gear": 30,
+     "wire": 15
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "gear": 31,
+     "wire": 15
+    }
+   },
+   {
+    "add": 1,
     "cost": {
      "steel": 20,
-     "iron_plate": 40
+     "iron_plate": 10
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "steel": 21,
+     "iron_plate": 10
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "steel": 22,
+     "iron_plate": 11
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "steel": 23,
+     "iron_plate": 11
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "steel": 24,
+     "iron_plate": 12
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "steel": 25,
+     "iron_plate": 12
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "steel": 26,
+     "iron_plate": 13
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "steel": 27,
+     "iron_plate": 13
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "steel": 28,
+     "iron_plate": 14
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "steel": 29,
+     "iron_plate": 14
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "steel": 30,
+     "iron_plate": 15
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "steel": 31,
+     "iron_plate": 15
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "steel": 32,
+     "iron_plate": 16
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "steel": 33,
+     "iron_plate": 16
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "steel": 34,
+     "iron_plate": 17
+    }
+   },
+   {
+    "add": 1,
+    "cost": {
+     "steel": 35,
+     "iron_plate": 17
     }
    }
   ]

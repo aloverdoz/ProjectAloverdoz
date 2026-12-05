@@ -6,7 +6,7 @@ var box: VBoxContainer
 var page: Control
 var bg_t := 0.0
 var sel_prof := "engineer"
-var difficulty := 1.0
+var difficulty := 0.4
 var seed_edit: LineEdit
 var mode := "ocean"
 var map_size := 0
@@ -463,12 +463,14 @@ func _make_buttons() -> void:
 		var txt := DB.t(e.get("text", "")) if str(e.get("text", "")) != "" else str(names.get(id, id))
 		match id:
 			"continue":
-				if SavesUI.newest() != "":
-					_btn(txt, _continue)
+				var button := _btn(txt, _continue)
+				button.set_meta("needs_save",true)
+				button.visible = SavesUI.newest() != ""
 			"new": _btn(txt, _page_new)
 			"load":
-				if SavesUI.newest() != "":
-					_btn(txt, _page_load)
+				var button := _btn(txt, _page_load)
+				button.set_meta("needs_save",true)
+				button.visible = SavesUI.newest() != ""
 			"editor":
 				if DB.studio:
 					_btn(txt, _editor)
@@ -537,12 +539,13 @@ func _menu_command(cmd: String) -> void:
 	_start({"profession": sel_prof, "command": cmd})
 
 
-func _btn(t: String, cb: Callable) -> void:
+func _btn(t: String, cb: Callable) -> Button:
 	var b := UI.button(t, cb)
 	b.custom_minimum_size = Vector2(270, 40)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.add_theme_font_size_override("font_size", 20)
 	box.add_child(b)
+	return b
 
 
 func _page_new() -> void:
@@ -624,14 +627,18 @@ func _page_new() -> void:
 	dob.focus_mode = Control.FOCUS_NONE
 	# 1.5: больше ступеней — от мирной (волн и боссов нет) до «Ада»
 	var diffs := DIFFS
-	var cur := float(DB.setting("difficulty", 1.0))
+	var previous_rules: Dictionary = Prefs.get_value("sp_rules",{})
+	var cur := float(previous_rules.get("ov",{}).get("settings/difficulty",DB.setting("difficulty",0.4)))
 	for i in diffs.size():
 		dob.add_item("%s — %s" % [diffs[i][0], diffs[i][2]])
 		dob.set_item_tooltip(i, "Сила роботов ×%s. Волны чаще или реже и больше или меньше роботов — по сложности и по тому, как далеко продвинулся завод." % diffs[i][1])
 		if is_equal_approx(float(diffs[i][1]), cur):
 			dob.select(i)
 			difficulty = cur
-	dob.item_selected.connect(func(i): difficulty = float(diffs[i][1]))
+	dob.item_selected.connect(func(i):
+		difficulty = float(diffs[i][1])
+		room_ov["settings/difficulty"] = difficulty
+		if _room_set.has("settings/difficulty"): _room_set["settings/difficulty"].call(difficulty))
 	row2.add_child(dob)
 	v.add_child(row2)
 	row2 = UI.hbox(8)
@@ -669,7 +676,7 @@ func _page_new() -> void:
 	v.add_child(row2)
 	# 21: модули и все правила мира — те же вкладки и заготовки, что у сервера (запоминаются до следующей игры)
 	var SrvSet = preload("res://scripts/server_settings.gd")
-	var last = Prefs.get_value("sp_rules", {})
+	var last = Prefs.get_value("sp_rules", SrvSet.preset("Очень лёгкий"))
 	room_ov = (last.get("ov", {}) as Dictionary).duplicate() if last is Dictionary and last.get("ov") is Dictionary else {}
 	if strat_on:
 		room_ov["settings/strategy"] = true
@@ -683,10 +690,17 @@ func _page_new() -> void:
 	for m in ng_modules:
 		room_mods[m] = ng_modules[m]
 	_room_rules(v, SrvSet, "Правила мира")
+	if _room_set.has("settings/difficulty"):
+		var setter: Callable = _room_set["settings/difficulty"]
+		_room_set["settings/difficulty"] = func(value):
+			setter.call(value)
+			for i in diffs.size():
+				if is_equal_approx(float(diffs[i][1]),float(value)): dob.select(i)
+
 	var go := UI.button(DB.tx("start", "Начать"), func():
 		var ov: Dictionary = SrvSet.changed(room_ov)
 		Prefs.set_value("sp_rules", {"ov": ov, "modules": room_mods.duplicate()})
-		_start({"profession": sel_prof, "map_mode": mode, "difficulty": difficulty, "size": map_size, "res": res_amount, "modules": room_mods.duplicate(), "ov": ov,
+		_start({"profession": sel_prof, "map_mode": mode, "difficulty": float(room_ov.get("settings/difficulty",DB.setting("difficulty",0.4))), "size": map_size, "res": res_amount, "modules": room_mods.duplicate(), "ov": ov,
 			"seed": int(seed_edit.text) if seed_edit.text.is_valid_int() else randi() % 999999 + 1}))
 	go.custom_minimum_size = Vector2(0, 48)
 	outer.add_child(go)
@@ -755,7 +769,12 @@ func _page_load() -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(list)
 	v.add_child(sc)
-	SavesUI.build(list, "load", func(slot): SavesUI.start_from(get_tree(), slot))
+	SavesUI.build(list, "load", func(slot): SavesUI.start_from(get_tree(), slot), _refresh_save_buttons)
+
+func _refresh_save_buttons() -> void:
+	var have := SavesUI.newest() != ""
+	for button in box.get_children():
+		if button.has_meta("needs_save"): button.visible = have
 
 
 ## Сетевая игра: ник и цвет героя, комнаты в вашей сети, вход по коду, создание своей комнаты.
@@ -978,7 +997,7 @@ func _page_room(adm := false) -> void:
 	var outer: VBoxContainer = pv[0]
 	var v: VBoxContainer = pv[1]
 	var rm: Dictionary = Net.room_defaults()
-	var last = Prefs.get_value("net_room", {})
+	var last = Prefs.get_value("net_room", SrvSet.preset("Очень лёгкий"))
 	if last is Dictionary:
 		rm.merge(last, true)
 	room_ov = (rm.get("ov", {}) as Dictionary).duplicate() if rm.get("ov") is Dictionary else {}

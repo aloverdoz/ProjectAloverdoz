@@ -43,7 +43,7 @@ var gen_ms := 0             # сколько строилась карта (дл
 var marks: Array = []    # метки на карте: {x, z, name, color}
 var graves: Array = []   # сундуки с вещами погибшего героя: {pos, inv, node}
 var profession := "engineer"
-var difficulty := 1.0   # множитель силы монстров: 0.6 лёгкая … 2.2 кошмар
+var difficulty := 0.4   # множитель силы монстров: 0.6 лёгкая … 2.2 кошмар
 var delivered := {}
 var effects := {}          # stat -> {value, t, name}
 var flags := {}            # god, free_build, no_waves, show_fps...
@@ -220,7 +220,7 @@ func _ready() -> void:
 		ng_modules = ng.modules.duplicate()
 	if ng.has("save") and ng.save.get("modules") is Dictionary:
 		ng_modules = ng.save.modules.duplicate()
-	difficulty = float(ng.get("difficulty", DB.setting("difficulty", 1.0)))
+	difficulty = float(ng.get("difficulty", DB.setting("difficulty", 0.4)))
 	if not DB.data.professions.has(profession):
 		profession = "engineer"
 	_setup_environment()
@@ -3165,6 +3165,12 @@ func _click_world() -> void:
 		return
 	if strategy and not demolish and build_type == "":
 		# 1.1.15: стратегия — щелчок по зданию открывает его окно (по камню и дереву — добыча, в _primary_action)
+		if island != null:
+			var cargo_id: int = island.fishing.cargo_under_cursor(hover_point)
+			if cargo_id > 0:
+				lmb = false
+				cmd("shore_salvage",{"id":cargo_id})
+				return
 		var sb = factory.building_at(hover_cell)
 		if sb != null:
 			lmb = false
@@ -5209,9 +5215,7 @@ func load_game(data: Dictionary) -> void:
 	player.food = float(p.get("food", 100))
 	player.water = float(p.get("water", 100))
 	player.clothes = str(p.get("clothes", ""))
-	player.bag_level = int(p.get("bag", 0))
-	player.apply_bag()
-	player.inv.from_array(p.get("inv", []))
+	player.restore_bag(int(p.get("bag",0)),p.get("inv",[]))
 	player.hot_builds.clear()
 	for e in p.get("hot_builds", []):
 		if DB.building(str(e[1])).size() > 0:

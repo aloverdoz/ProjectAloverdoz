@@ -175,7 +175,7 @@ func start(dev: int) -> void:
 				p.set(k, float(p2_start_extra[k]))
 		p2_start_extra = {}
 	if not p2_start_inv.is_empty():
-		p.inv.from_array(p2_start_inv)
+		p.restore_bag(p.bag_level,p2_start_inv)
 		p2_start_inv = []
 	pad2 = load("res://scripts/pad.gd").new()
 	pad2.seat = 1

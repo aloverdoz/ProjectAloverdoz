@@ -83,9 +83,22 @@ func discard(d: Dictionary) -> void:
 	drift.erase(d)
 	d.node.queue_free()
 
+func cargo_under_cursor(at: Vector3) -> int:
+	var nearest := 1.7
+	var id := 0
+	for d in drift:
+		var p: Vector3 = d.node.position
+		var distance := Vector2(p.x-at.x,p.z-at.z).length()
+		if not d.held and distance < nearest:
+			nearest = distance
+			id = d.id
+	return id
+
 func collect(id: int, pl) -> bool:
 	var d := by_id(id)
-	if d.is_empty() or pl.inv.count("salvage_rod") == 0 or World.dist(pl.position,d.node.position)>REACH+3.:
+	if d.is_empty() or (game.strategy and d.held):
+		return false
+	if not game.strategy and (pl.inv.count("salvage_rod") == 0 or World.dist(pl.position,d.node.position)>REACH+3.):
 		return false
 	var goods := loot(d.kind)
 	discard(d)

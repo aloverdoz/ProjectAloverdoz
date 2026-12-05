@@ -98,7 +98,7 @@ static func describe(d: Dictionary) -> String:
 ## Построить список. mode = "save" или "load".
 ## on_pick(slot) вызывается после второго подтверждающего нажатия (если ячейка занята)
 ## или сразу (если пустая / загрузка).
-static func build(parent: Control, mode: String, on_pick: Callable) -> void:
+static func build(parent: Control, mode: String, on_pick: Callable, on_delete := Callable()) -> void:
 	UI.clear(parent)
 	var any := false
 	for s in slot_ids(mode == "load"):
@@ -132,7 +132,8 @@ static func build(parent: Control, mode: String, on_pick: Callable) -> void:
 					del.text = DB.tx("delete_q", "Удалить?")
 					return
 				delete(slot)
-				build(parent, mode, on_pick))
+				build(parent, mode, on_pick, on_delete)
+				if on_delete.is_valid(): on_delete.call())
 			row.add_child(del)
 		parent.add_child(row)
 	if not any:

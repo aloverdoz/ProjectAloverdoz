@@ -65,7 +65,7 @@ const PRESETS := {
 		"settings/death/mode": "keep", "settings/death/lose_credits": 0.0, "settings/death/respawn_time": 3.0,
 		"settings/world_bonus/gather": 0.6, "settings/world_bonus/craft_speed": 0.6, "settings/world_bonus/build_cost": -0.3,
 		"world/start_credits": "*3", "settings/coop/start_credits": "*3"}, "modules": {}},
-	"Обычный": {"ov": {}, "modules": {}},
+	"Обычный": {"ov": {"settings/difficulty": 1.0}, "modules": {}},
 	"Лёгкий": {"ov": {"settings/difficulty": 0.6, "waves/first_delay": "*1.5", "waves/interval": "*1.5", "waves/base_count": "*0.6",
 		"waves/growth": "*0.6", "waves/hp_growth": "*0.5", "settings/hunger_rate": "*0.5", "settings/thirst_rate": "*0.5",
 		"settings/death/mode": "keep", "settings/death/lose_credits": 0.0, "settings/death/respawn_time": 3.0,

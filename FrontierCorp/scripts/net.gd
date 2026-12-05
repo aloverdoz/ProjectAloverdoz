@@ -625,7 +625,7 @@ func _player_record(n: String) -> Dictionary:
 			if me.has(k):
 				out[k] = me[k]
 		return out
-	var inv := Inventory.new(36)
+	var inv := Inventory.new(Player.bag_size(0))
 	if game.island != null: inv.add("salvage_rod",1)
 	for k in DB.data.world.get("start_inventory", {}):
 		inv.add(k, int(DB.data.world.start_inventory[k]))
@@ -1203,7 +1203,7 @@ func req_cmd(name: String, pa: Dictionary, inv_arr: Array, pos: Array, seat := 0
 	var pl = game.player
 	var my_inv: Inventory = pl.inv
 	var my_pos: Vector3 = pl.position
-	var tmp := Inventory.new(my_inv.size())
+	var tmp := Inventory.new(inv_arr.size())
 	tmp.from_array(inv_arr)
 	pl.inv = tmp
 	pl.position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))

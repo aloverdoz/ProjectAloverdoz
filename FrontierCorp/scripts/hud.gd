@@ -5367,10 +5367,10 @@ func _update_depot_bar() -> void:
 	depot_bar.position.y = wave.position.y + wave.size.y * wave.scale.y + 4 if wave and wave.visible else 8
 	var totals: Dictionary = game.factory.hq.inv.totals()
 	var pins: Array = Prefs.get_value("depot_pins",["stone","iron_ingot"])
-	if Prefs.get_value("depot_show_all",false): pins = _stock_ids(totals)
+	if Prefs.get_value("depot_show_all",true): pins = _stock_ids(totals)
 	depot_counts.text = "[center]" + _stock_text(pins,totals,"    ·    ") + "[/center]"
 	depot_counts.visible = not pins.is_empty()
-	depot_button.visible = Prefs.get_value("depot_shortcut",false)
+	depot_button.visible = Prefs.get_value("depot_shortcut",true)
 	if is_open("stock"):
 		windows.stock.body.get_child(0).text = _stock_text(_stock_ids(totals),totals,"\n") if not totals.is_empty() else "Монумент пуст"
 
@@ -5407,7 +5407,7 @@ func _depot_controls(w: Win) -> void:
 	for option in [["depot_show_all","Отображать все ресурсы сверху"],["depot_shortcut","Кнопка «Все запасы» сверху"]]:
 		var check := CheckBox.new()
 		check.text = option[1]
-		check.button_pressed = Prefs.get_value(option[0],false)
+		check.button_pressed = Prefs.get_value(option[0],true)
 		check.toggled.connect(func(on): Prefs.set_value(option[0],on); _update_depot_bar())
 		w.body.add_child(check)
 	var search := LineEdit.new()

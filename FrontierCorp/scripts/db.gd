@@ -865,6 +865,13 @@ func build_game(changelog := "") -> Dictionary:
 		return {"ok": false, "msg": "Не удалось скопировать движок в " + dst}
 	if ext == "" or ext == "x86_64":
 		OS.execute("chmod", ["+x", dst])
+	var songs := OS.get_executable_path().get_base_dir().path_join("sound")
+	if DirAccess.dir_exists_absolute(songs):
+		var library := out.path_join("sound")
+		if DirAccess.make_dir_recursive_absolute(library) != OK: return {"ok":false,"msg":"Не удалось создать папку sound"}
+		for file in DirAccess.get_files_at(songs):
+			if file.get_extension().to_lower() in ["mp3","ogg","wav"] and DirAccess.copy_absolute(songs.path_join(file),library.path_join(file)) != OK:
+				return {"ok":false,"msg":"Не удалось скопировать музыку: " + file}
 	var merged := _merged_layers()
 	var zip := ZIPPacker.new()
 	if zip.open(out.path_join("content.zip")) != OK:

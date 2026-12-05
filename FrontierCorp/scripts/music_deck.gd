@@ -12,6 +12,8 @@ var fade_start := 0
 var outgoing_gain := 0.0
 var changing := false
 var disabled_tracks := {}
+var external_tracks: Array = []
+var external_library := false
 
 static func shared():
 	var deck = DB.get_node_or_null("BackgroundMusic")
@@ -23,6 +25,13 @@ static func shared():
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var folder := OS.get_executable_path().get_base_dir().path_join("sound")
+	var dir := DirAccess.open(folder)
+	if dir != null:
+		external_library = true
+		for file in dir.get_files():
+			if file.get_extension().to_lower() in ["mp3","ogg","wav"]:
+				external_tracks.append(folder.path_join(file))
 	for i in 2:
 		var voice := AudioStreamPlayer.new()
 		voice.bus = "Music"
@@ -32,6 +41,7 @@ func _ready() -> void:
 func configure(tracks: Array, seconds: float, db: float) -> void:
 	duration = clampf(seconds,.1,30.)
 	gain = db_to_linear(clampf(db,-80.,6.))
+	if external_library: tracks = external_tracks
 	if tracks == playlist: return
 	playlist = tracks.duplicate()
 	queue.clear()
