@@ -1894,6 +1894,9 @@ func upgrade(old: B, t: String):
 	var keep_subs: Array = old.subs.duplicate()
 	var keep_paid = old.paid
 	var keep_state: Dictionary = old.bstate.duplicate(true)
+	if old.beh == "belt" and old.type != t:
+		keep_state.erase("belt_level")
+		old.supply_cell = null
 	var keep_cfg: Dictionary = old.cfg.duplicate(true)
 	old.subs = []
 	fz.hosts.erase(old)
