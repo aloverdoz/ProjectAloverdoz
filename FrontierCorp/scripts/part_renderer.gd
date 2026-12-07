@@ -54,7 +54,7 @@ func _process(delta: float) -> void:
 		return
 	distance_level = tier
 	for info in detailed:
-		info.mm.mesh = info.original if tier == 0 else preload("res://scripts/distance_mesh.gd").variant(info.original, tier == 2)
+		info.mm.mesh = info.original if tier == 0 else (info.middle if tier == 1 else info.far_mesh)
 
 
 func add_part(mesh: Mesh, mat: Material, local: Transform3D, color: Color, shadows := true, tintable := true, role := "") -> int:
@@ -127,6 +127,10 @@ func add(owner, xf: Transform3D, active := 0.0, phase := -1.0) -> void:
 	var i := owners.size()
 	owners.append(owner)
 	if owners.size() == 1 and not detailed.is_empty():
+		for info in detailed:
+			if not info.has("middle"):
+				info.middle = DistanceMesh.variant(info.original,false)
+				info.far_mesh = DistanceMesh.variant(info.original,true)
 		set_process(true)
 	base_xf.append(xf)
 	tint.append(0.0)

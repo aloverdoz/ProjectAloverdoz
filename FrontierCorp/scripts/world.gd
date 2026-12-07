@@ -19,6 +19,15 @@ var ocean_meshes := {}
 var ground_chunks := {}
 var changed_chunks := {}
 var chart_tiles := {}
+# CPU images use the same chunk coordinates as island land. Camera movement only blits them.
+class ChartPage:
+	var water := Image.create(ISLAND_CHUNK,ISLAND_CHUNK,false,Image.FORMAT_R8)
+	var ore := Image.create(ISLAND_CHUNK,ISLAND_CHUNK,false,Image.FORMAT_RGBA8)
+	var occupied := Image.create(ISLAND_CHUNK,ISLAND_CHUNK,false,Image.FORMAT_R8)
+	func _init() -> void:
+		water.fill(Color.WHITE)
+
+var chart_pages := {}
 var island_mesh: BoxMesh
 var chart_origin := Vector2i.ZERO
 var W := 384
@@ -140,6 +149,17 @@ func set_land(c: Vector2i, on: bool) -> void:
 			islands_by_chunk[key].erase(c)
 			if islands_by_chunk[key].is_empty(): islands_by_chunk.erase(key)
 		island_cells.erase(c)
+	var page: ChartPage = chart_pages.get(key)
+	if on and page == null:
+		page = ChartPage.new()
+		chart_pages[key] = page
+	if page:
+		var local := c-key*ISLAND_CHUNK
+		page.water.set_pixelv(local,Color.BLACK if on else Color.WHITE)
+		if not on:
+			page.ore.set_pixelv(local, Color.TRANSPARENT)
+			page.occupied.set_pixelv(local, Color.BLACK)
+			if not islands_by_chunk.has(key): chart_pages.erase(key)
 	changed_chunks[key] = true
 	var first := island_chunk(c - Vector2i.ONE * WATER_MARGIN)
 	var last := island_chunk(c + Vector2i.ONE * WATER_MARGIN)
@@ -257,19 +277,25 @@ func center_chart(focus: Vector3) -> void:
 	occ_img.fill(Color.BLACK)
 	var area := Rect2i(chart_origin,Vector2i(W,W))
 	var start := island_chunk(area.position)
-	var end := island_chunk(area.end)
+	var end := island_chunk(area.end-Vector2i.ONE)
+	var page_rect := Rect2i(0,0,ISLAND_CHUNK,ISLAND_CHUNK)
 	for x in range(start.x,end.x+1):
 		for z in range(start.y,end.y+1):
-			for land in islands_by_chunk.get(Vector2i(x,z),{}):
-				if area.has_point(land):
-					water.set_pixelv(land-chart_origin,Color.BLACK)
-					_occ(land)
-					if deposit.has(land) and not deposit_hidden(deposit[land]):
-						ore_img.set_pixelv(land-chart_origin,DB.color(deposits[deposit[land]].color))
+			var key := Vector2i(x,z)
+			var page: ChartPage = chart_pages.get(key)
+			if page == null: continue
+			var at := key*ISLAND_CHUNK-chart_origin
+			water.blit_rect(page.water,page_rect,at)
+			ore_img.blit_rect(page.ore,page_rect,at)
+			occ_img.blit_rect(page.occupied,page_rect,at)
 	dirty.merge({"water":true,"ore":true,"occ":true},true)
 	water_mat.set_shader_parameter("chart_origin",Vector2(chart_origin)*C)
 
 func paint_ore_pixel(c: Vector2i, color: Color) -> void:
+	if ocean:
+		var key := island_chunk(c)
+		var page: ChartPage = chart_pages.get(key)
+		if page: page.ore.set_pixelv(c-key*ISLAND_CHUNK,color)
 	var at := c-chart_origin if ocean else wc(c)
 	if not ocean or Rect2i(0,0,W,W).has_point(at): ore_img.set_pixelv(at,color)
 
@@ -2215,6 +2241,10 @@ func _occ(c: Vector2i) -> void:
 	if not in_bounds(c):
 		return
 	var on: bool = blocks(c) or deposit.has(c) or (game != null and game.factory != null and (game.factory.grid.has(c) or c in game.factory.canopy_cells))
+	if ocean:
+		var key := island_chunk(c)
+		var page: ChartPage = chart_pages.get(key)
+		if page: page.occupied.set_pixelv(c-key*ISLAND_CHUNK,Color.WHITE if on else Color.BLACK)
 	var at := c-chart_origin if ocean else wc(c)
 	if not ocean or Rect2i(0,0,W,W).has_point(at):
 		occ_img.set_pixelv(at,Color.WHITE if on else Color.BLACK)
