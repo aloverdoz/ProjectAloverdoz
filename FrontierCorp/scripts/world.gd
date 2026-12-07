@@ -12,7 +12,7 @@ var ocean := false
 var island_cells := {}
 const ISLAND_CHUNK := 32
 var islands_by_chunk := {}
-const WATER_MARGIN := 10
+const WATER_MARGIN := 40
 var ocean_dirty := {}
 var ocean_masks := {}
 var ocean_meshes := {}
@@ -216,7 +216,7 @@ func _rebuild_water_chunk(key: Vector2i) -> void:
 	var pad := origin - Vector2i.ONE * WATER_MARGIN
 	var width := ISLAND_CHUNK + 2 * WATER_MARGIN
 	var stride := width+1
-	# Summed-area table: one lookup per cell to find land in its 21×21 neighbourhood.
+	# Summed-area table: one lookup per cell to find land in its coastal neighbourhood.
 	var sums := PackedInt32Array()
 	sums.resize(stride*stride)
 	for z in width:

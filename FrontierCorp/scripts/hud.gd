@@ -4849,11 +4849,9 @@ func _link_panel(w: Win) -> void:
 	row.add_child(bt)
 	v.add_child(row)
 	var every := int(lc.get("loss_every", 2))
-	if float(lc.get("power_per_cell", 3)) <= 0.0:
-		v.add_child(_wrap(UI.small("Теряется каждый %d-й предмет. Энергия: %d. %s" % [every, int(b.p("power", 0)),
-			"Скорость: до %d в минуту." % int(lc.get("take_per_min", 60)) if take else "Скорость — как у подводящей ленты."])))
-	else: v.add_child(_wrap(UI.small("Теряется каждый %d-й предмет. Энергия: %d (клеток до штаба × %d). %s" % [every, int(b.p("power", 0)), int(lc.get("power_per_cell", 3)),
-		"Скорость: до %d в минуту." % int(lc.get("take_per_min", 60)) if take else "Скорость — как у подводящей ленты."])))
+	var details := "До %d ед./мин при полном питании · Энергия: %d" % [int(lc.get("take_per_min", 5000)), int(b.p("power", 0))]
+	if every > 1: details += " · Теряется каждый %d-й предмет" % every
+	v.add_child(_wrap(UI.small(details)))
 	if take:
 		var items: Array = (b.cfg.get("items", []) as Array).duplicate() if b.cfg.get("items") is Array else []
 		var chips := HFlowContainer.new()

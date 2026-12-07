@@ -9046,9 +9046,10 @@ static func _test(game, name: String, tree: SceneTree) -> void:
 			var used: int = 20 - tu.inv.count(ammo)
 			var s0: int = f.hq.inv.count("stone")
 			var acc := 0
-			for k in 10:
-				if f.accept(ln, "stone", null):
-					acc += 1
+			for frame in 3:
+				f.sim_time += f.TICK
+				for k in 5:
+					if f.accept(ln, "stone", null): acc += 1
 			print("HUNT off: demand_on_net=", dem, " ammo_used=", used, " enemy_hp ", hp0, "->", e.hp, " alive=", game.enemies.is_alive(e), " link_accepted=", acc, " hq_stone+", f.hq.inv.count("stone") - s0)
 			print("TEST duelB_off115 done")
 		"duelB_recipes115":
@@ -10032,24 +10033,26 @@ static func _test(game, name: String, tree: SceneTree) -> void:
 			f._hq_link_take(far, 0.0)
 			var cells: float = World.dist(ln.center(), f.hq.center()) / World.C
 			var pw_ok: bool = ln.pow_ov == 20.0 and far.pow_ov == 20.0 and float(ln.p("power")) == ln.pow_ov   # 1.1.19: всегда 20
-			# «В штаб»: из 10 предметов в штаб доходит 5
+			# «В штаб»: канал принимает десять предметов за три такта.
 			var n0: int = f.hq.inv.count("stone")
 			var acc := 0
-			for k in 10:
-				if f.accept(ln, "stone", null):
-					acc += 1
-			var send_ok: bool = acc == 10 and f.hq.inv.count("stone") - n0 == 5
+			for frame in 3:
+				f.sim_time += f.TICK
+				for k in 5:
+					if f.accept(ln, "stone", null): acc += 1
+			var send_ok: bool = acc == 10 and f.hq.inv.count("stone") - n0 == 10
 			var far_refuse: bool = not f.accept(far, "stone", null)
-			# «Из штаба»: выбранное уходит на выход, каждый второй теряется
+			# «Из штаба»: выбранное уходит на выход без потерь.
 			ln.cfg["mode"] = "take"
 			ln.cfg["items"] = ["iron_plate"]
 			f.hq.inv.add("iron_plate", 20)
 			var p0: int = f.hq.inv.count("iron_plate")
 			ln.out.remove("iron_plate", ln.out.count("iron_plate"))
 			for k in 6:
-				f._hq_link_take(ln, 1.05)
+				f.sim_time += f.TICK
+				f._hq_link_take(ln, f.TICK)
 			var took: int = p0 - f.hq.inv.count("iron_plate")
-			var take_ok: bool = took == 6 and ln.out.count("iron_plate") == 3 and not f.accept(ln, "stone", null)
+			var take_ok: bool = took == 20 and ln.out.count("iron_plate") == 20 and not f.accept(ln, "stone", null)
 			# турель: свои патроны (лентой/руками), без энергии не стреляет
 			var ammo := str(tu.p("ammo", ""))
 			var mag_ok: bool = tu.inv != null and f.accept(tu, ammo, null) and not f.accept(tu, "stone", null) and tu.inv.count(ammo) == 1

@@ -98,6 +98,8 @@ class B:
 	var pout_side: Array = []
 	var pfuel := -1              # 1.1.11: номер входа для топлива (печь, коксовая печь…) или -1
 	var pow_ov := -1.0           # 1.1.15: своя потребляемая мощность (канал штаба: клетки до штаба × 3), -1 — из паспорта
+	var link_credit := 0.0
+	var link_at := -1.0
 	var link_n := 0              # 1.1.15: канал штаба — счётчик предметов (каждый второй теряется)
 
 	func center() -> Vector3:
@@ -2333,12 +2335,23 @@ func blocks_event(name: String) -> void:
 
 ## Отдать готовый предмет вперёд (на ленту или в соседнее здание).
 func _push_out(b: B) -> void:
+	if b.next != null and b.next.beh == "hq_link" and b.nexts.size() <= 1:
+		var channel: B = b.next
+		while _link_budget(channel) >= 1:
+			var before := channel.link_n
+			_push_one_output(b)
+			if before == channel.link_n: break
+	else:
+		_push_one_output(b)
+
+
+func _push_one_output(b: B) -> void:
 	var src: Inventory = b.out if b.out != null else (b.inv if b.beh == "storage" and not b.p("megaproject", false) else null)
 	if src == null or b.next == null:
 		return
 	# A directly connected ordinary chest can accept an entire output stack in one tick.
 	var chest: B = b.next
-	if b.beh == "miner" and chest.beh == "storage" and b.nexts.size() <= 1 and not chest.blk and chest.type != "outpost" and b.subs.is_empty():
+	if (b.beh == "miner" or b.beh == "hq_link") and chest.beh == "storage" and b.nexts.size() <= 1 and not chest.blk and chest.type != "outpost" and b.subs.is_empty():
 		if chest.dead or chest.next == b or (chest.pon and chest.subs.is_empty() and not _at_input(chest, b)):
 			return
 		var moved := false
@@ -2473,11 +2486,25 @@ func link_busy(b: B) -> bool:
 	if link_mode(b) == "send":
 		return b.timer > 0.0
 	var items = b.cfg.get("items", [])
-	return items is Array and not items.is_empty() and link_home(b)[0] != null and b.out.slots.has(null)
+	if items is Array and link_home(b)[0] != null:
+		for id in items:
+			if b.out.can_add(id, 1): return true
+	return false
 
 
 static func link_mode(b) -> String:
 	return "take" if str(b.cfg.get("mode", "send")) == "take" else "send"
+
+
+## Accrue fractional items once per simulation timestamp, without banking idle ticks.
+func _link_budget(b: B) -> int:
+	if b.link_at != sim_time:
+		var elapsed := TICK if b.link_at < 0 else clampf(sim_time - b.link_at, 0.0, TICK)
+		var rate := maxf(0.0, float(link_cfg().get("take_per_min", 5000.0))) / 60.0
+		var carried := b.link_credit if elapsed < TICK - 0.000001 else fmod(b.link_credit, 1.0)
+		b.link_credit = minf(ceilf(TICK * rate) + 1.0, carried + elapsed * rate * sat_c(b))
+		b.link_at = sim_time
+	return floori(b.link_credit + 0.0000001)
 
 
 ## Каждый второй предмет теряется (настройка loss_every).
@@ -2492,16 +2519,18 @@ func _hq_link_in(b: B, item: String) -> bool:
 	var home: Inventory = link_home(b)[0]
 	if link_mode(b) != "send" or home == null or DB.is_fluid(item):
 		return false
-	if sat_c(b) < 0.3:
+	if sat_c(b) < 0.3 or _link_budget(b) < 1:
 		b.active = false
 		return false
 	b.active = true
 	b.timer = 3.0   # занят ещё 3 с — пока занят, ест энергию
 	if not _link_keep(b):
+		b.link_credit = maxf(0.0, b.link_credit - 1.0)
 		return true
 	if home.add(item, 1) != 0:
 		b.link_n -= 1
 		return false
+	b.link_credit = maxf(0.0, b.link_credit - 1.0)
 	stats.delivered += 1   # 1.1.15: доставка через канал засчитывается заданиям и достижениям
 	game.on_delivered(item)
 	return true
@@ -2521,26 +2550,29 @@ func _hq_link_take(b: B, dt: float) -> void:
 		return
 	var items: Array = b.cfg.get("items", []) if b.cfg.get("items") is Array else []
 	var s := sat_c(b)
-	if home == null or items.is_empty() or s < 0.3 or not b.out.slots.has(null):
-		b.active = false
+	b.active = false
+	if home == null or items.is_empty() or s < 0.3:
 		return
-	b.timer += dt * s
-	var period := 60.0 / maxf(1.0, float(link_cfg().get("take_per_min", 60.0)))
-	if b.timer < period:
-		return
-	b.timer = 0.0
-	for k in items.size():
-		var it := str(items[(b.out_rr + k) % items.size()])
-		if home.count(it) > 0:
-			b.out_rr = (b.out_rr + k + 1) % items.size()
-			b.active = true
+	var budget := _link_budget(b)
+	for unit in budget:
+		var transferred := false
+		for k in items.size():
+			var index := (b.out_rr + k) % items.size()
+			var it := str(items[index])
+			if home.count(it) == 0 or not b.out.can_add(it, 1): continue
 			if _link_keep(b):
-				if home.move_to(b.out, it, 1) <= 0:   # A-4 r10: ячейкой — с износом и свежестью
-					return
+				if home.move_to(b.out, it, 1) == 0:
+					b.link_n -= 1
+					continue
 			else:
 				home.remove(it, 1)
-			return
-	b.active = false
+			b.out_rr = (index + 1) % items.size()
+			b.link_credit = maxf(0.0, b.link_credit - 1.0)
+			transferred = true
+			b.active = true
+			break
+		if not transferred: break
+
 
 
 func _sat(b: B) -> float:
