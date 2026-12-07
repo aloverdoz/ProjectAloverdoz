@@ -2160,7 +2160,10 @@ func _process(delta: float) -> void:
 		world.update_split_view(split.p2().position)
 	if prof_on: _prof("world.update_visuals", _t_22)
 	var _t_25 := Time.get_ticks_usec() if prof_on else 0
-	mirror.update(delta, cam_focus, get_world_3d().scenario)
+	if world.wrap:
+		mirror.update(delta, cam_focus, get_world_3d().scenario)
+	elif not mirror.ghosts.is_empty():
+		mirror.clear()
 	if prof_on: _prof("mirror.update", _t_25)
 	var _t_28 := Time.get_ticks_usec() if prof_on else 0
 	sfx.update(delta, camera.global_transform.basis)

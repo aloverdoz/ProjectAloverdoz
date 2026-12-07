@@ -12,7 +12,7 @@ var ocean := false
 var island_cells := {}
 const ISLAND_CHUNK := 32
 var islands_by_chunk := {}
-const WATER_MARGIN := 40
+const WATER_MARGIN := 20
 var ocean_dirty := {}
 var ocean_masks := {}
 var ocean_meshes := {}
@@ -89,7 +89,7 @@ var grass_mat: ShaderMaterial
 
 func setup_size(size: int, wrap_override = null) -> void:
 	W = size
-	wrap = bool(DB.data.world.get("wrap", true)) if wrap_override == null else bool(wrap_override)
+	wrap = not ocean and (bool(DB.data.world.get("wrap", true)) if wrap_override == null else bool(wrap_override))
 	wrap_w = W if wrap else 0
 	center = Vector2i(W / 2, W / 2)
 	splat = Image.create(W, W, false, Image.FORMAT_RGBA8)
