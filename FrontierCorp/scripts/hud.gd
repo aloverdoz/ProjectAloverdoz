@@ -2798,6 +2798,8 @@ func _building_status(b) -> String:
 				t += " · топливо: %d с" % int(b.fuel_t)
 		else:
 			t += "\n%s" % ("[color=#7dff5a]Работает[/color]" if b.active else "Ждёт")
+	if b.beh == "belt":
+		t += "\n" + game.belt_upgrade_hint(b)
 	if b.beh in ["miner", "crafter"]:
 		var mx: float = f.rate_max(b)
 		var tier := int(b.p("tier", 0))
@@ -2835,7 +2837,7 @@ func _building_status(b) -> String:
 			t += "\nДобывает: [b]%s[/b] · %s" % [DB.item_name(b.recipe), "работает" if b.active else "выход заполнен или нет энергии"]
 			var pu: Dictionary = game.world.purity_of(game.factory.miner_cell(b.type, b.cell))
 			if not pu.is_empty() and str(b.p("extracts", "solid")) != "fluid":
-				t += "\nЗалежь: [color=%s][b]%s[/b][/color] (%d в минуту) × бур %s = [b]%d[/b] в минуту" % [str(pu.get("color", "#ffffff")), str(pu.get("name", "")),
+				t += "\nБаза без бонусов: [color=%s][b]%s[/b][/color] (%d в минуту) × бур %s = [b]%d[/b] в минуту" % [str(pu.get("color", "#ffffff")), str(pu.get("name", "")),
 					int(float(pu.get("per_min", 60))), "×%s" % str(snappedf(float(b.p("rate_mult", b.p("tier", 1))), 0.1)), int(round(f.miner_rate(b)))]
 		"crafter":
 			if b.crafting != "":

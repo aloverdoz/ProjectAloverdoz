@@ -170,6 +170,7 @@ var port_keys := {}            # лента -> [[лента, сторона], ..
 var _face_cache := {}          # тип здания -> AABB нижней части модели
 var acc := 0.0
 var sim_time := 0.0
+const AUTO_BUFFER := 50
 const TRANSPORT_STEP := TICK / 10.0
 var tick_i := 0
 var sched := {}
@@ -2335,6 +2336,27 @@ func _push_out(b: B) -> void:
 	var src: Inventory = b.out if b.out != null else (b.inv if b.beh == "storage" and not b.p("megaproject", false) else null)
 	if src == null or b.next == null:
 		return
+	# A directly connected ordinary chest can accept an entire output stack in one tick.
+	var chest: B = b.next
+	if b.beh == "miner" and chest.beh == "storage" and b.nexts.size() <= 1 and not chest.blk and chest.type != "outpost" and b.subs.is_empty():
+		if chest.dead or chest.next == b or (chest.pon and chest.subs.is_empty() and not _at_input(chest, b)):
+			return
+		var moved := false
+		for i in src.slots.size():
+			var slot = src.slots[i]
+			if slot == null or slot.has("dur") or slot.has("fresh") or DB.is_fluid(slot.id):
+				continue
+			var left := chest.inv.add(slot.id, slot.n)
+			if left > 0 and not chest.subs.is_empty():
+				left = Fusion.chest_add(chest, slot.id, left)
+			if left != slot.n:
+				moved = true
+				slot.n = left
+				if left == 0:
+					src.slots[i] = null
+		if moved:
+			src._bump()
+		return
 	var id := _first_solid(src, true)   # A-2 r9: инструменты и подпорченная еда на ленту не уходят (лента не хранит износ)
 	if b.beh == "miner" and src.slots.size() > 1:
 		# A18-4: бур отдаёт по очереди из всех ячеек — богатая руда не застревает за обычной
@@ -2535,8 +2557,8 @@ func _sat(b: B) -> float:
 
 
 func _miner(b: B, dt: float) -> void:
-	var stack := DB.stack_of(b.recipe)
-	b.want = b.out.count(b.recipe) < min(stack, 20)
+	var room := AUTO_BUFFER - b.out.count(b.recipe)
+	b.want = room > 0 and b.out.can_add(b.recipe, 1)
 	var s := _sat(b) * clock(b)
 	b.active = b.want and s > 0.01
 	if not b.active:
@@ -2544,10 +2566,11 @@ func _miner(b: B, dt: float) -> void:
 	b.timer += dt * s * Tuning.k(b, "speed")
 	var per := miner_period(b)
 	var n := 0
-	while b.timer >= per and n < 8 and b.out.count(b.recipe) < min(stack, 20):
+	while b.timer >= per and n < mini(8, room):
+		if b.out.add(b.recipe, 1) != 0:
+			break
 		b.timer -= per
 		n += 1
-		b.out.add(b.recipe, 1)
 		_made(b, 1, b.recipe)
 		# шанс на редкую добычу из таблицы месторождения (world.deposits[].drops)
 		for d in _deposit_drops(b.recipe):
@@ -2731,14 +2754,14 @@ func _any_input(b: B, item: String) -> bool:
 	return true
 
 
-## 18: сколько машина держит про запас этого сырья с ленты: 2 крафта, но не меньше 20.
+## 18: сколько машина держит про запас этого сырья с ленты: 2 крафта, но не меньше 50.
 ## Раньше было ровно 20 — и рецепт на 50 штук (ТВЭЛ) с ленты не запускался никогда.
 func in_cap(b: B, item: String) -> int:
 	var ids: Array = machine_recipes(b)
 	var need := 0
 	for rid in ids:
 		need = maxi(need, int(DB.data.recipes.get(rid, {}).get("in", {}).get(item, 0)))
-	return maxi(20, need * 2)
+	return maxi(AUTO_BUFFER, need * 2)
 
 
 ## Разделитель: по очереди вперёд, влево, вправо.
@@ -2993,7 +3016,7 @@ func accept(t: B, item: String, from) -> bool:
 			if _fuel_first(t, item) and t.fuel.can_add(item, 1):
 				t.fuel.add(item, 1)
 				return true
-			# 18: с ленты — запас на 2 крафта (не меньше 20), руками — сколько влезет (вся стопка)
+			# 18: с ленты — запас на 2 крафта (не меньше 50), руками — сколько влезет (вся стопка)
 			# 1.1.16: руками в «авто» можно класть сырьё разных рецептов (обычную и богатую руду вместе) — машина
 			# сама выберет рецепт, для которого хватает; с ленты по-прежнему не смешивает (чтобы не забивалась)
 			if (_is_input(t, item) or (from == null and _any_input(t, item))) and (from == null or t.inv.count(item) < in_cap(t, item)) and t.inv.can_add(item, 1):
@@ -3958,7 +3981,7 @@ func rate_max(b: B, rid := "") -> float:
 	var mult: float = (1.0 + game.bonus("machine_speed")) * b.mult
 	match b.beh:
 		"miner":
-			return miner_rate(b) * mult
+			return miner_rate(b) * mult * Progress17.k(b) * Tuning.k(b, "speed") * clock(b)
 		"belt":
 			return 60.0 / b.period
 		"crafter":
@@ -4008,7 +4031,7 @@ func bottleneck(b: B) -> String:
 
 func _out_full(b: B) -> bool:
 	if b.beh == "miner":
-		return not b.out.can_add(b.recipe, 1) or b.out.count(b.recipe) >= mini(DB.stack_of(b.recipe), 20)
+		return not b.out.can_add(b.recipe, 1) or b.out.count(b.recipe) >= AUTO_BUFFER
 	for sl in b.out.slots:
 		if sl == null or int(sl.n) < DB.stack_of(sl.id):
 			return false

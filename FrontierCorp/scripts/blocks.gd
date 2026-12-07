@@ -175,7 +175,7 @@ static func accept(b, item: String, f = null) -> bool:
 	for bl in of(b.type):
 		match str(bl.get("type", "")):
 			"convert", "research":
-				if bl.get("in", {}).has(item) and b.inv != null and b.inv.count(item) < 20 and b.inv.can_add(item, 1):
+				if bl.get("in", {}).has(item) and b.inv != null and b.inv.count(item) < Factory.AUTO_BUFFER and b.inv.can_add(item, 1):
 					b.inv.add(item, 1)
 					return true
 			"sell":

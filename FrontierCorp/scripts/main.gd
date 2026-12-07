@@ -2874,6 +2874,10 @@ func mode_info() -> Dictionary:
 	if drones != null and drones.picking():
 		return mk.call("route", "МАРШРУТ ДРОНА", "Щёлкните по зданию для точки маршрута · ПКМ — готово", "#3fe0c8", 0.4)
 	if build_type != "":
+		if _is_belt(build_type):
+			var belt = factory.building_at(hover_cell)
+			if belt != null and belt.beh == "belt" and belt.type == build_type:
+				return mk.call("build", DB.building(build_type).get("name", build_type), belt_upgrade_hint(belt), "#ffc23f", 0.3)
 		return mk.call("build", "СТРОЙКА: " + str(DB.building(build_type).get("name", build_type)).to_upper(), "ЛКМ — поставить · R — повернуть · ПКМ — отмена", "#ffc23f", 0.3)
 	return {}
 
@@ -2913,11 +2917,7 @@ func mode_text() -> String:
 		var why := factory.can_place(build_type, hover_cell)
 		var upb = factory.upgrade_target(build_type, hover_cell) if why != "" else null
 		if upb != null and upb.type == build_type:
-			var lv := int(upb.bstate.get("belt_level",1))
-			var parts := PackedStringArray()
-			var price := _scaled_cost(build_type)
-			for k in price: parts.append("%s ×%d" % [DB.item_name(k),int(price[k]) * (1 << lv)])
-			why = "Усилить до ×%d · %d ед./мин · %s" % [lv+1,roundi(factory.belt_rate(build_type)*60*(lv+1)),", ".join(parts)]
+			why = belt_upgrade_hint(upb)
 		elif upb != null:
 			why = DB.tx("upgrade_here2", "заменить «%s» на «%s» — содержимое и встроенные здания останутся") % [DB.building(upb.type).get("name", upb.type), DB.building(build_type).get("name", build_type)]
 		elif why != "" and factory.rails_ok(build_type, hover_cell):
@@ -2929,7 +2929,7 @@ func mode_text() -> String:
 			if placed != null and placed.type == build_type and int(placed.bstate.get("belt_level",1)) == 5:
 				why = "Максимальное усиление ×5"
 			elif upb == null and why == "":
-				why = "Та же лента поверх: ×2…×5 · цена шагов 2, 4, 8, 16 базовых стоимостей"
+				why = "Та же лента поверх: ×2…×5 · цена шагов 6, 12, 24, 48 базовых стоимостей"
 		var drag := " · тяните мышью для линии" if (build_type in ["wall", "wall_wood", "fence", "floor"] or _is_belt(build_type)) else ""
 		return "%s: ЛКМ — поставить%s · R — повернуть · ПКМ — отмена %s" % [DB.building(build_type).get("name", build_type), drag, ("· " + why) if why != "" else ""]
 	var it := DB.item(player.selected_item())
@@ -3513,11 +3513,9 @@ func _cmd_impl(name: String, a: Dictionary):
 			if up == null and factory.can_place(t, cell) != "":
 				return null
 			var free: bool = flags.get("free_build", false)
-			var cost := _scaled_cost(t)
 			var reinforcing: bool = up != null and up.type == t and up.beh == "belt"
-			if reinforcing:
-				for k in cost: cost[k] *= 1 << int(up.bstate.get("belt_level",1))
-			elif up != null and up.lvl > 1:
+			var cost := belt_upgrade_cost(up) if reinforcing else _scaled_cost(t)
+			if not reinforcing and up != null and up.lvl > 1:
 				# 1.1.15: объединение N улучшается за N новых зданий (раньше — за одно, а вернулись все N старых)
 				for k in cost:
 					cost[k] = int(cost[k]) * up.lvl
@@ -3944,6 +3942,26 @@ func _gnome_check(g) -> void:
 		if Net.active():
 			Net._self().rpc("fun_remote", "gnome", d)
 		coop.on_fun("gnome", d)
+
+
+func belt_upgrade_cost(b) -> Dictionary:
+	var price := _scaled_cost(b.type)
+	var multiplier := 3 * (1 << int(b.bstate.get("belt_level", 1)))
+	for id in price:
+		price[id] *= multiplier
+	return price
+
+
+func belt_upgrade_hint(b) -> String:
+	var level := int(b.bstate.get("belt_level", 1))
+	if level >= 5:
+		return "Максимальное усиление ×5"
+	var parts := PackedStringArray()
+	var price := belt_upgrade_cost(b)
+	for id in price:
+		parts.append("%s ×%d" % [DB.item_name(id), price[id]])
+	var label := "бесплатно" if flags.get("free_build", false) else ", ".join(parts)
+	return "Усиление ×%d → ×%d · %d ед./мин · Цена: %s" % [level, level+1, roundi(factory.belt_rate(b.type)*60*(level+1)), label]
 
 
 func _scaled_cost(t: String) -> Dictionary:
