@@ -127,6 +127,7 @@ var lmb := false
 var rmb := false
 var drag_last := Vector2i(-999, -999)
 var drag_placed = null
+var demolish_land := false
 var demo_layer := "top"    # 1.1.19: протягивание сноса — здания («top») или фундаменты («found»)
 var drag_cross := Vector2i(-999, -999)  # 1.7: линия лент прошла поперёк чужой ленты — здесь встанет кротовина
 var drag_new := Vector2i(-999, -999)   # 1.7: гость — клетка, куда он только что поставил (здание придёт от хозяина позже)
@@ -2616,6 +2617,9 @@ func _action(act: String) -> void:
 		"flow_map":
 			flow_map.toggle()
 		"rotate":
+			if demolish and island != null:
+				toggle_demolition_target()
+				return
 			if zone_pick and island != null and not moving_monument:
 				toggle_shore_size()
 				return
@@ -2741,6 +2745,11 @@ func free_camera() -> void:
 	notify("Свободная камера: WASD — лететь, Пробел/Ctrl — вверх/вниз, ПКМ — повернуть, F12 — снимок, F9 или camera — выйти", Color(0.7, 0.9, 1.0))
 
 
+func toggle_demolition_target() -> void:
+	if demolish and island != null:
+		lmb = false
+		demolish_land = not demolish_land
+
 func toggle_shore_size() -> void:
 	shore_span = 3-shore_span
 
@@ -2813,6 +2822,7 @@ func select_build(t: String) -> void:
 
 
 func cancel_build() -> void:
+	demolish_land = false
 	moving_monument = false
 	field_selection = -1
 	build_type = ""
@@ -2858,6 +2868,8 @@ func mode_info() -> Dictionary:
 	if wiring:
 		return mk.call("wire", "РЕЖИМ ПРОВОДОВ", "ЛКМ по зданию — провод, мимо зданий — удар · %s или ПКМ — выйти" % str(Prefs.get_value("key_wire", "V")), "#3fa4ff", 0.55)
 	if demolish:
+		if island != null:
+			return mk.call("demolish", "РАЗБОР · ЗЕМЛЯ" if demolish_land else "РАЗБОР · ПОСТРОЙКИ", "ЛКМ — убрать клетку земли 1×1 · R — к постройкам · ПКМ — выйти" if demolish_land else "ЛКМ — разобрать постройку · R — к земле · ПКМ — выйти", "#ff5a45",0.55)
 		return mk.call("demolish", "РЕЖИМ РАЗБОРА", "ЛКМ — разобрать здание, ресурсы вернутся · %s или ПКМ — выйти" % str(Prefs.get_value("key_demolish", "X")), "#ff5a45", 0.55)
 	if drones != null and drones.picking():
 		return mk.call("route", "МАРШРУТ ДРОНА", "Щёлкните по зданию для точки маршрута · ПКМ — готово", "#3fe0c8", 0.4)
@@ -2893,6 +2905,9 @@ func mode_text() -> String:
 					t += " · %s: %s" % [DB.tx("w_cost", "цена"), ", ".join(wc.keys().map(func(k): return "%s ×%d" % [DB.item_name(k), wc[k]]))]
 		return t
 	if demolish:
+		if demolish_land and island != null:
+			var why: String = island.excavation_issue(hover_cell)
+			return why if why != "" else "Убрать землю · здесь появится вода для насоса"
 		return "РАЗБОР: ЛКМ — разобрать здание (ресурсы вернутся) · ПКМ — выйти"
 	if build_type != "":
 		var why := factory.can_place(build_type, hover_cell)
@@ -3202,6 +3217,10 @@ func _click_world() -> void:
 			_interact(true)
 			return
 	if demolish:
+		if demolish_land:
+			lmb = false
+			cmd("shore_excavate",{"cell":hover_cell})
+			return
 		# 1.1.19: что сносим этим нажатием — здание или фундамент; протягивание дальше сносит только то же
 		# (раньше здание исчезало, а следующий кадр того же нажатия сносил фундамент под ним)
 		if _demo_layer_at(hover_cell) == "" and world.ordered_fields.has(world.dep_corner(hover_cell)):
@@ -3235,6 +3254,7 @@ func _demo_layer_at(c: Vector2i) -> String:
 func _drag_world() -> void:
 	var cur := hover_cell
 	if demolish:
+		if demolish_land: return
 		if demo_layer == "":
 			demo_layer = _demo_layer_at(cur)
 			if demo_layer == "":
@@ -3425,6 +3445,8 @@ func _cmd_impl(name: String, a: Dictionary):
 			return island != null and a.get("cell") is Vector2i and island.relocate(a.cell)
 		"shore_salvage":
 			return island != null and island.fishing.collect(int(a.get("id",0)),player)
+		"shore_excavate":
+			return island != null and a.get("cell") is Vector2i and island.excavate(a.cell)
 		"shore_expand":
 			return island != null and a.get("cell") is Vector2i and island.expand(a.cell,int(a.get("span",1)))
 		"shore_offer":
@@ -5606,6 +5628,13 @@ func _update_wire_hl(delta: float) -> void:
 			mi.position = World.cell_to_world(cell)
 			mi.position.y = world.height_at(mi.position) + 0.15
 			(mi.material_override as StandardMaterial3D).albedo_color = Color(0.25, 0.9, 0.8, 0.40) if good else Color(1.0, 0.31, 0.23, 0.42)
+	if demolish_land and island != null and not _ui_hovered():
+		var marker := _hl_box(n)
+		n += 1
+		marker.show()
+		marker.scale = Vector3(C-.05,.075,C-.05)
+		marker.position = World.cell_to_world(hover_cell) + Vector3.UP*(world.height_at(hover_point)+.12)
+		marker.material_override.albedo_color = Color(.22,.78,1,.62) if island.excavation_issue(hover_cell)=="" else Color(.95,.28,.18,.52)
 	if zone_pick and island != null:
 		var mark := _hl_box(n)
 		n += 1

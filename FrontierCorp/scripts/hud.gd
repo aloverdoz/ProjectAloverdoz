@@ -531,6 +531,7 @@ func _build_panels() -> void:
 var mode_edge: ColorRect
 var mode_box: PanelContainer
 var mode_title: Label
+var demolition_target_button: Button
 var shore_size_button: Button
 var mode_sub: Label
 var _mode_a := 0.0
@@ -590,6 +591,10 @@ void fragment() {
 	shore_size_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	shore_size_button.hide()
 	v.add_child(shore_size_button)
+	demolition_target_button = UI.button("Постройки / земля [R]",func(): game.toggle_demolition_target())
+	demolition_target_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	demolition_target_button.hide()
+	v.add_child(demolition_target_button)
 	mode_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	mode_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	mode_box.offset_top = float(mode_cfg().get("top", 92))
@@ -603,6 +608,7 @@ func _update_mode_hud(delta: float) -> void:
 		return
 	var mi: Dictionary = game.mode_info() if bool(Prefs.get_value("show_modes", true)) and bool(mode_cfg().get("enabled", true)) and not game.photo_mode else {}
 	var on := not mi.is_empty()
+	demolition_target_button.visible = on and game.demolish and game.island != null
 	shore_size_button.visible = on and game.zone_pick and game.island != null and not game.moving_monument
 	if on:
 		if str(mi.id) != _mode_id:
@@ -4155,7 +4161,7 @@ static func help_text(ocean := true) -> String:
 		t += extra + "\n\n"
 	t += "[b]Цель:[/b] %s\n\n" % _goal_text()
 	if ocean:
-		t += "[b]Остров.[/b] Выберите удочку (1), щёлкните по бочке или ящику и щёлкните ещё раз, чтобы подтянуть его. При забросе в свободную воду дождитесь поклёвки. Рыбу можно съесть из рюкзака. Каждые пять минут течение приносит до пяти контейнеров. E у монумента открывает доставку и расширение. Кнопкой размера или R переключайте 1×1 и 2×2. Цена складывается по клеткам. При просрочке доставки исчезает один слой береговых клеток вместе с постройками. Для первой печи закажите руду в меню B, а новые рецепты ищите в исследованиях J.\n"
+		t += "[b]Остров.[/b] Выберите удочку (1), щёлкните по бочке или ящику и щёлкните ещё раз, чтобы подтянуть его. При забросе в свободную воду дождитесь поклёвки. Рыбу можно съесть из рюкзака. Каждые пять минут течение приносит до пяти контейнеров. E у монумента открывает доставку и расширение. Кнопкой размера или R переключайте 1×1 и 2×2. Один тариф действует на 10 слоёв. Цена складывается по клеткам. В режиме разбора нажмите R и щёлкните по свободной земле, чтобы сделать водоём под насос. При просрочке доставки исчезает один слой береговых клеток вместе с постройками. Для первой печи закажите руду в меню B, а новые рецепты ищите в исследованиях J.\n"
 	else:
 		t += "[b]Начало.[/b] Рубите деревья и бейте камни (ЛКМ рядом с ними) — выпадут ветки, брёвна, камни. Предметы светятся и сами подбираются, когда проходите рядом.\n"
 	t += "Сделайте каменный топор и кирку ([b]%s[/b] — крафт), затем верстак и печь. Плавьте руду, стройте бур, генератор и ленты.\n\n" % k.call("craft")

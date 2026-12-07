@@ -171,7 +171,7 @@ static func ring_price(n: int) -> Dictionary:
 	if overrides.has(str(n)): return overrides[str(n)]
 	var rows: Array = DB.setting("shore_row_costs",DEFAULT_ROWS)
 	if rows.is_empty(): rows=DEFAULT_ROWS
-	var tier := ceili(maxi(n,1) / 6.0)
+	var tier := ceili(maxi(n,1) / 10.0)
 	var index:=clampi(tier-1,0,rows.size()-1)
 	var result: Dictionary = rows[index].duplicate()
 	# Later rows keep the industrial mix, with a gradually increasing surcharge.
@@ -212,6 +212,23 @@ func expand(c: Vector2i, span := 1) -> bool:
 	game.factory.pay(parcel_price(c,span))
 	change_land(cells, [])
 	sync(cells, [])
+	return true
+
+func excavation_issue(c: Vector2i) -> String:
+	var w = game.world
+	if not w.island_cells.has(c): return "Здесь уже вода"
+	if game.factory.grid.has(c) or game.factory.found_top(c) != null: return "Сначала разберите постройку или фундамент"
+	if w.deposit.has(c): return "Сначала освободите клетку от месторождения"
+	if w.nodes.has(c) or w.nest_cells.has(c): return "Сначала очистите площадку"
+	return ""
+
+func excavate(c: Vector2i) -> bool:
+	var why := excavation_issue(c)
+	if why != "":
+		game.notify(why,Color.ORANGE)
+		return false
+	change_land([], [c])
+	sync([], [c])
 	return true
 
 func sync(added := [], removed := []) -> void:
