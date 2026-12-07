@@ -12,6 +12,10 @@ var ocean := false
 var island_cells := {}
 const ISLAND_CHUNK := 32
 var islands_by_chunk := {}
+const WATER_MARGIN := 10
+var ocean_dirty := {}
+var ocean_masks := {}
+var ocean_meshes := {}
 var ground_chunks := {}
 var changed_chunks := {}
 var chart_tiles := {}
@@ -137,6 +141,10 @@ func set_land(c: Vector2i, on: bool) -> void:
 			if islands_by_chunk[key].is_empty(): islands_by_chunk.erase(key)
 		island_cells.erase(c)
 	changed_chunks[key] = true
+	var first := island_chunk(c - Vector2i.ONE * WATER_MARGIN)
+	var last := island_chunk(c + Vector2i.ONE * WATER_MARGIN)
+	for x in range(first.x,last.x+1):
+		for z in range(first.y,last.y+1): ocean_dirty[Vector2i(x,z)] = true
 	var pixel := c - chart_origin
 	if Rect2i(0,0,W,W).has_point(pixel):
 		water.set_pixelv(pixel,Color.BLACK if on else Color.WHITE)
@@ -174,6 +182,70 @@ func rebuild_shore() -> void:
 			i += 1
 		chart_tiles[key] = ImageTexture.create_from_image(stamp)
 	changed_chunks.clear()
+	for key in ocean_dirty: _rebuild_water_chunk(key)
+	ocean_dirty.clear()
+
+func visible_ocean(c: Vector2i) -> bool:
+	var key := island_chunk(c)
+	if not ocean_masks.has(key): return false
+	var local := c-key*ISLAND_CHUNK
+	return ocean_masks[key][local.y*ISLAND_CHUNK+local.x] != 0
+
+func _rebuild_water_chunk(key: Vector2i) -> void:
+	var origin := key * ISLAND_CHUNK
+	var pad := origin - Vector2i.ONE * WATER_MARGIN
+	var width := ISLAND_CHUNK + 2 * WATER_MARGIN
+	var stride := width+1
+	# Summed-area table: one lookup per cell to find land in its 21×21 neighbourhood.
+	var sums := PackedInt32Array()
+	sums.resize(stride*stride)
+	for z in width:
+		var row := 0
+		for x in width:
+			if island_cells.has(pad+Vector2i(x,z)): row += 1
+			sums[(z+1)*stride+x+1] = sums[z*stride+x+1]+row
+	var mask := PackedByteArray()
+	mask.resize(ISLAND_CHUNK*ISLAND_CHUNK)
+	var indices := PackedInt32Array()
+	var diameter := 2*WATER_MARGIN+1
+	var verts_w := ISLAND_CHUNK+1
+	for z in ISLAND_CHUNK:
+		for x in ISLAND_CHUNK:
+			var start := z*stride+x
+			var end := start+diameter*stride
+			if sums[end+diameter]-sums[end]-sums[start+diameter]+sums[start] == 0: continue
+			if island_cells.has(origin+Vector2i(x,z)): continue
+			mask[z*ISLAND_CHUNK+x] = 1
+			var v := z*verts_w+x
+			indices.append_array(PackedInt32Array([v,v+1,v+verts_w,v+1,v+verts_w+1,v+verts_w]))
+	var node: MeshInstance3D = ocean_meshes.get(key)
+	if indices.is_empty():
+		ocean_masks.erase(key)
+		if node:
+			node.queue_free()
+			ocean_meshes.erase(key)
+		return
+	ocean_masks[key] = mask
+	if DisplayServer.get_name() == "headless": return
+	if node == null:
+		node = MeshInstance3D.new()
+		node.material_override = water_mat
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.position = Vector3(origin.x*C,.12,origin.y*C)
+		node.extra_cull_margin = .5
+		add_child(node)
+		ocean_meshes[key] = node
+	var vertices := PackedVector3Array()
+	vertices.resize(verts_w*verts_w)
+	for z in verts_w:
+		for x in verts_w: vertices[z*verts_w+x] = Vector3(x*C,0,z*C)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	node.mesh = mesh
 
 # The small chart follows the player. It is a rendering cache, never a world boundary.
 func center_chart(focus: Vector3) -> void:
@@ -245,16 +317,10 @@ func _island_visuals() -> void:
 	occ_tex = ImageTexture.create_from_image(occ_img)
 	height_tex = ImageTexture.create_from_image(height)
 	water_tex = ImageTexture.create_from_image(water)
-	_make_water()
+	water_mat = ShaderMaterial.new()
 	water_mat.shader = preload("res://shaders/island_ocean.gdshader")
-	water_mat.set_shader_parameter("water", water_tex)
-	water_mat.set_shader_parameter("world_size", W * C)
-	var surface := PlaneMesh.new()
-	surface.size = Vector2(2,2)
-	surface.subdivide_width = 111
-	surface.subdivide_depth = 111
-	water_node.mesh = surface
-	water_node.custom_aabb = AABB(Vector3(-1940,-2,-1940),Vector3(3880,4,3880))
+	water_mat.set_shader_parameter("water",water_tex)
+	water_mat.set_shader_parameter("world_size",W*C)
 	for i in SWELLS.size():
 		water_mat.set_shader_parameter(["swell_a","swell_b","swell_c"][i],SWELLS[i])
 	var rock := ShaderMaterial.new()
@@ -2105,7 +2171,6 @@ func _flora_shadows(focus: Vector3) -> void:
 func update_visuals(focus: Vector3) -> void:
 	if ocean:
 		center_chart(focus)
-		water_node.position = Vector3(snappedf(focus.x,2.),.12,snappedf(focus.z,2.))
 		if dirty.has("water"): water_tex.update(water)
 		if dirty.has("ore"): ore_tex.update(ore_img)
 		if dirty.has("occ"): occ_tex.update(occ_img)

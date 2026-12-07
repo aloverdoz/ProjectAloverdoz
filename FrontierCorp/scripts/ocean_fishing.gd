@@ -29,7 +29,11 @@ func setup(rows: Array, delay: float) -> void:
 	last_tick = Time.get_ticks_msec()
 	for row in rows:
 		if row.size() < 4 or row[0] not in TYPES or drift.size() >= int(game.island.rule("cargo_max")): continue
-		var d := add(str(row[0]),Vector3(float(row[1]),.18,float(row[2])),float(row[3]),int(row[4]) if row.size()>4 else 0)
+		var pos := Vector3(float(row[1]),.18,float(row[2]))
+		if not game.world.visible_ocean(World.world_to_cell(pos)):
+			if not Net.is_client(): spawn(str(row[0]))
+			continue
+		var d := add(str(row[0]),pos,float(row[3]),int(row[4]) if row.size()>4 else 0)
 		restore_motion(d,row)
 
 func restore_motion(d: Dictionary,row: Array) -> void:
@@ -116,24 +120,15 @@ func spawn(kind: String) -> void:
 			if distance < best:
 				closest = c
 				best = distance
-	var edge := World.cell_to_world(closest)
 	for attempt in 20:
+		var shore: Vector2i = closest if attempt < 8 else game.island.shore.pick_random()
 		var angle := randf()*TAU
-		var direction := Vector3(cos(angle),0,sin(angle))
-		var side := Vector3(-direction.z,0,direction.x)
-		var target := edge + side * randf_range(-9.,9.)
-		var distance := 20.
-		var pos := target-direction*distance
-		pos.y=.2
-		while game.camera.is_position_in_frustum(pos) or not game.world.water_at(World.world_to_cell(pos)):
-			distance *= 1.5
-			pos = target-direction*distance
-			pos.y=.2
-			if distance > 1200.: break
-		if distance > 1200.: continue
-		pos -= direction*3.
+		var outward := Vector3(cos(angle),0,sin(angle))
+		var pos := World.cell_to_world(shore) + outward*World.C*randf_range(3.,World.WATER_MARGIN)
+		pos.y = .2
+		if not game.world.visible_ocean(World.world_to_cell(pos)): continue
 		var d := add(kind,pos,angle)
-		d.velocity = direction*maxf(.95,distance/28.)
+		d.velocity = -outward*randf_range(.85,1.15)
 		return
 
 func arrivals(elapsed: float) -> void:
@@ -249,12 +244,15 @@ func tick(dt: float) -> void:
 	for d in drift.duplicate():
 		if d.held: continue
 		var pos: Vector3 = d.node.position
+		if not game.world.visible_ocean(World.world_to_cell(pos)) and not Net.is_client():
+			discard(d)
+			continue
 		if not d.stopped:
 			var step: Vector3 = d.velocity * dt
 			var pieces := maxi(1,ceili(step.length()/.6))
 			for i in pieces:
 				var dest := pos + step / pieces
-				if not game.world.water_at(World.world_to_cell(dest)):
+				if not game.world.visible_ocean(World.world_to_cell(dest)):
 					d.stopped = true
 					break
 				pos = dest

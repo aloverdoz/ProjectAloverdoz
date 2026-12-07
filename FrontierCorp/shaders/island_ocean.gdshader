@@ -20,9 +20,6 @@ float sea(vec2 p){
 	return texture(water,uv).r;
 }
 void vertex(){
-	// A dense patch near the camera and a continuous low-detail horizon share a single draw.
-	vec2 q=abs(VERTEX.xz);
-	VERTEX.xz=sign(VERTEX.xz)*(q*38.+q*q*q*q*1900.);
 	wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	vec3 w=sample_wave(wp.xz,swell_a)+sample_wave(wp.xz,swell_b)+sample_wave(wp.xz,swell_c);
 	VERTEX.y+=w.x;
