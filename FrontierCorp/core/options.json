@@ -706,6 +706,18 @@
    "name": "Игра",
    "items": [
     {
+     "key": "depot_build",
+     "name": "Стройка: брать недостающие ресурсы из монумента",
+     "type": "check",
+     "default": false
+    },
+    {
+     "key": "depot_craft",
+     "name": "Крафт: брать недостающие ресурсы из монумента",
+     "type": "check",
+     "default": false
+    },
+    {
      "key": "language",
      "name": "Язык",
      "type": "choice",

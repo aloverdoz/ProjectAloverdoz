@@ -21,7 +21,7 @@ const REPLICATED := ["field_remove","shore_move","place", "fuse", "detach", "dem
 ## 1.7: эти рассылаются остальным, только если у хозяина получилось (иначе у всех всплывает «нельзя»).
 const MUST_SUCCEED := ["field_remove","shore_move","place", "fuse", "detach", "junction_at", "repair", "zone_expand", "zone_patch"]   # 1.1.15: зона — тоже
 ## Команды с рюкзаком игрока: хозяин выполняет от его лица и возвращает рюкзак.
-const ACTOR := ["depot_upgrade","depot_take","sort_hq","shore_gather","shore_salvage","shore_excavate","shore_expand","shore_offer","shore_relight","shore_field","use_item", "take", "take_ready", "put", "put_all", "mv", "xmv", "take_slots", "btrash", "bag_up", "store_hq", "stash", "donate", "c_deliver", "sell", "buy", "pattern", "mbuy", "msell", "pay", "gift", "order_deal", "npc_trade"]
+const ACTOR := ["depot_craft_order","depot_upgrade","depot_take","sort_hq","shore_gather","shore_salvage","shore_excavate","shore_expand","shore_offer","shore_relight","shore_field","use_item", "take", "take_ready", "put", "put_all", "mv", "xmv", "take_slots", "btrash", "bag_up", "store_hq", "stash", "donate", "c_deliver", "sell", "buy", "pattern", "mbuy", "msell", "pay", "gift", "order_deal", "npc_trade"]
 ## 16: что нельзя делать с чужим зданием (правило комнаты «Чужие постройки»).
 const OWN_CMDS := ["sort_hq","take", "take_ready", "take_slots", "xmv", "btrash", "drain", "demolish", "rotate", "rotate_to", "junction_at", "bcfg", "bstate", "recipe", "wire", "unwire", "reset_net", "fuse", "detach"]
 const PUT_CMDS := ["put", "put_all"]
@@ -1051,6 +1051,9 @@ func intercept(name: String, a: Dictionary) -> bool:
 		return false
 	if not (name in REPLICATED or name in ACTOR):
 		return false
+	if name in ["place","wire","junction_at"]:
+		a = a.duplicate()
+		a["depot_build"] = bool(Prefs.get_value("depot_build",false))
 	if name == "bag_up":
 		a = a.duplicate()
 		a["lvl"] = game.player.bag_level
@@ -1224,7 +1227,9 @@ func req_cmd(name: String, pa: Dictionary, inv_arr: Array, pos: Array, seat := 0
 	var free_was = game.flags.get("free_build", null)
 	# 1.1.15: бесплатная стройка — только у того, кому её дали (раньше хозяйская действовала на всех гостей)
 	game.flags["free_build"] = game.admin != null and game.admin.free_nicks.has(nk)
+	f.guest_build_store = bool(a.get("depot_build",false))
 	var r = game._cmd_impl(name, a)
+	f.guest_build_store = false
 	if free_was == null:
 		game.flags.erase("free_build")
 	else:
@@ -1258,6 +1263,11 @@ func req_cmd(name: String, pa: Dictionary, inv_arr: Array, pos: Array, seat := 0
 		me2["split2"] = sp2
 		rec2["me"] = me2
 		saved[nk] = rec2
+	if name == "depot_craft_order":
+		if int(r) > 0:
+			rpc_id(id,"craft_reserved",str(a.rid),str(a.station),int(r),seat)
+		else:
+			rpc_id(id,"toast","Недостаточно ресурсов для крафта или станция недоступна",Color(1,0.6,0.4))
 	if name == "bag_up" and guest_bag != int(a.get("lvl", 0)):
 		rpc_id(id, "bag_set", guest_bag)
 	# 1.5: в ответ — только изменившиеся ячейки (что гость успел поднять или скрафтить за это время, не затирается)
@@ -1381,6 +1391,11 @@ func inv_delta(diff: Array, actor_cmd: bool) -> void:
 		for sh in short:
 			_owe(pl, str(sh[0]), int(sh[1]))
 	_req_done()   # B-4 r10: ответ приходит на каждую команду
+
+
+@rpc("authority","call_remote","reliable")
+func craft_reserved(rid: String, station: String, n: int, seat: int) -> void:
+	if game != null: game.append_crafts(rid,station,n,seat)
 
 
 @rpc("authority", "call_remote", "reliable")

@@ -151,8 +151,8 @@ func paste(bp: Dictionary, at: Vector2i, r: int) -> int:
 	var cost := total_cost(bp)
 	if not game.flags.get("free_build", false):
 		for k in cost:
-			if game.factory.available(k) < cost[k]:
-				game.notify("Чертежу не хватает: %s" % game.missing_text(cost, game.factory.available), Color(1, 0.6, 0.4))
+			if game.factory.build_available(k) < cost[k]:
+				game.notify("Чертежу не хватает: %s" % game.missing_text(cost, game.factory.build_available), Color(1, 0.6, 0.4))
 				return 0
 	var n := 0
 	for L in layout(bp, r):

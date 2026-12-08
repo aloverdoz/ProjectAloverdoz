@@ -2926,7 +2926,7 @@ func mode_text() -> String:
 		elif why != "" and factory.rails_ok(build_type, hover_cell):
 			why = DB.tx("rails_here", "поставить бортики на ленту")
 		if why == "" and not factory.can_afford(build_type) and not flags.get("free_build", false):
-			why = "Не хватает: " + missing_text(_scaled_cost(build_type), factory.available)
+			why = "Не хватает: " + missing_text(_scaled_cost(build_type), factory.build_available)
 		if _is_belt(build_type):
 			var placed = factory.building_at(hover_cell)
 			if placed != null and placed.type == build_type and int(placed.bstate.get("belt_level",1)) == 5:
@@ -3438,6 +3438,8 @@ func _cmd_impl(name: String, a: Dictionary):
 				hud._sort(depot.inv)
 				return true
 			return false
+		"depot_craft_order":
+			return reserve_recipe(str(a.get("rid","")),int(a.get("n",0)),str(a.get("station","")),island != null)
 		"depot_upgrade":
 			return island != null and island.upgrade_depot()
 		"depot_take":
@@ -3505,10 +3507,10 @@ func _cmd_impl(name: String, a: Dictionary):
 				var rcost := _scaled_cost(t)
 				if not flags.get("free_build", false):
 					for k in rcost:
-						if factory.available(k) < rcost[k]:
-							notify_once("cost", "%s — не хватает: %s" % [DB.building(t).get("name", t), missing_text(rcost, factory.available)], Color(1, 0.6, 0.4))
+						if factory.build_available(k) < rcost[k]:
+							notify_once("cost", "%s — не хватает: %s" % [DB.building(t).get("name", t), missing_text(rcost, factory.build_available)], Color(1, 0.6, 0.4))
 							return null
-					factory.pay(rcost)
+					factory.pay_build(rcost)
 				var rb = factory.building_at(cell)
 				factory.set_rails(rb, true)
 				return rb
@@ -3524,10 +3526,10 @@ func _cmd_impl(name: String, a: Dictionary):
 					cost[k] = int(cost[k]) * up.lvl
 			if not free:
 				for k in cost:
-					if factory.available(k) < cost[k]:
-						notify_once("cost", "%s — не хватает: %s" % [DB.building(t).get("name", t), missing_text(cost, factory.available)], Color(1, 0.6, 0.4))
+					if factory.build_available(k) < cost[k]:
+						notify_once("cost", "%s — не хватает: %s" % [DB.building(t).get("name", t), missing_text(cost, factory.build_available)], Color(1, 0.6, 0.4))
 						return null
-				factory.pay(cost)
+				factory.pay_build(cost)
 			if reinforcing:
 				var paid: Dictionary = up.paid.duplicate() if up.paid is Dictionary else _scaled_cost(t).duplicate()
 				if not free:
@@ -3638,10 +3640,10 @@ func _cmd_impl(name: String, a: Dictionary):
 			var wc: Dictionary = factory.wire_cost(a.a, a.b)
 			if not flags.get("free_build", false) and not wc.is_empty():
 				for k in wc:
-					if factory.available(k) < wc[k]:
-						notify("%s: %s" % [DB.tx("w_nocost", "Не хватает на провод"), missing_text(wc, factory.available)], Color(1, 0.6, 0.4))
+					if factory.build_available(k) < wc[k]:
+						notify("%s: %s" % [DB.tx("w_nocost", "Не хватает на провод"), missing_text(wc, factory.build_available)], Color(1, 0.6, 0.4))
 						return false
-				factory.pay(wc)
+				factory.pay_build(wc)
 			factory.add_wire(a.a, a.b)
 			sfx.play("place", a.b.center())
 			return true
@@ -3673,7 +3675,7 @@ func _cmd_impl(name: String, a: Dictionary):
 			if not jfree:
 				var have := {}
 				for k in jcost:
-					have[k] = factory.available(k) + int(jb.paid.get(k, 0))
+					have[k] = factory.build_available(k) + int(jb.paid.get(k, 0))
 					if have[k] < jcost[k]:
 						notify_once("cost", "Кротовина — не хватает: %s" % missing_text(jcost, func(it): return have.get(it, 0)), Color(1, 0.6, 0.4))
 						return null
@@ -3981,10 +3983,34 @@ func _scaled_cost(t: String) -> Dictionary:
 
 # ---------------------------------------------------------------- крафт
 
+func craft_available(id: String) -> int:
+	return factory.available(id,island != null and bool(Prefs.get_value("depot_craft",false)))
+
+
+func reserve_recipe(rid: String, n: int, station: String, use_depot: bool) -> int:
+	if not DB.station_recipe_open(rid,station) or (station != "hand" and not station in near_stations()): return 0
+	if not DB.data.recipes.has(rid): return 0
+	var cost: Dictionary = DB.data.recipes[rid].get("in",{})
+	var batches := clampi(n,0,int(DB.setting("craft_queue_max",50)))
+	for id in cost:
+		if int(cost[id]) > 0:
+			batches = mini(batches, floori(float(factory.available(id,use_depot)) / int(cost[id])))
+	if batches > 0:
+		var total := {}
+		for id in cost: total[id] = int(cost[id])*batches
+		factory.pay(total,use_depot)
+	return batches
+
+
+func append_crafts(rid: String, station: String, n: int, seat: int) -> void:
+	for i in n:
+		craft_queue.append({"rid":rid,"t":0.0,"station":station,"seat":seat})
+
+
 func can_craft(rid: String, n := 1) -> bool:
 	var r: Dictionary = DB.data.recipes.get(rid, {})
 	for k in r.get("in", {}):
-		if player.inv.count(k) < int(r["in"][k]) * n:
+		if craft_available(k) < int(r["in"][k]) * n:
 			return false
 	return not r.is_empty()
 
@@ -4005,16 +4031,15 @@ func queue_craft(rid: String, n: int, station: String) -> void:
 				return
 			queue_craft(rid, n, station))
 		return
-	var made := 0
-	for i in n:
-		if not can_craft(rid, 1) or craft_queue.size() >= int(DB.setting("craft_queue_max", 50)):
-			break
-		for k in r.get("in", {}):
-			player.inv.remove(k, int(r["in"][k]))
-		craft_queue.append({"rid": rid, "t": 0.0, "station": station, "seat": split.seat_of(player) if split != null else 0})   # A-11 r5: чей заказ
-		made += 1
+	var use_depot := island != null and bool(Prefs.get_value("depot_craft",false))
+	var count := mini(n,int(DB.setting("craft_queue_max",50))-craft_queue.size())
+	if Net.is_client() and use_depot and count > 0:
+		cmd("depot_craft_order",{"rid":rid,"station":station,"n":count})
+		return
+	var made := reserve_recipe(rid,count,station,use_depot)
+	append_crafts(rid,station,made,split.seat_of(player) if split != null else 0)
 	if made == 0:
-		var miss := missing_text(r.get("in", {}), player.inv.count)
+		var miss := missing_text(r.get("in", {}), craft_available)
 		notify("%s — %s" % [r.get("name", rid), ("не хватает: " + miss) if miss != "" else "очередь крафта заполнена"], Color(1, 0.6, 0.4))
 
 

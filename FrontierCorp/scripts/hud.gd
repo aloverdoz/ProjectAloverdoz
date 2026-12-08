@@ -2054,11 +2054,11 @@ func _build_card(id: String) -> Control:
 
 func _card_cost(c: Control, id: String) -> void:
 	var cost: Dictionary = DB.building(id).get("cost", {})
-	var sig := "%s|%s" % [cost, cost.keys().map(func(k): return game.factory.available(k))]
+	var sig := "%s|%s" % [cost, cost.keys().map(func(k): return game.factory.build_available(k))]
 	if c.get_meta("sig", "") == sig:
 		return
 	c.set_meta("sig", sig)
-	UI.fill_cost(c, cost, func(k): return game.factory.available(k), 20, " (у героя и в штабе)")
+	UI.fill_cost(c, cost, func(k): return game.factory.build_available(k), 20, " доступно для стройки")
 
 
 func _update_build_costs() -> void:
@@ -2891,10 +2891,10 @@ func _refresh_craft() -> void:
 				b.disabled = not game.can_craft(b.get_meta("rid"), b.get_meta("n"))
 		for f in w.body.find_children("*", "HFlowContainer", true, false):
 			if f.has_meta("rin"):
-				var sig := str(f.get_meta("rin").keys().map(func(k): return game.player.inv.count(k)))
+				var sig := str(f.get_meta("rin").keys().map(func(k): return game.craft_available(k)))
 				if f.get_meta("sig", "") != sig:
 					f.set_meta("sig", sig)
-					UI.fill_cost(f, f.get_meta("rin"), func(k): return game.player.inv.count(k), 20, " в инвентаре")
+					UI.fill_cost(f, f.get_meta("rin"), func(k): return game.craft_available(k), 20, " доступно для крафта")
 		return
 	w.set_meta("key", key)
 	UI.clear(w.body)
@@ -2977,7 +2977,7 @@ func _refresh_craft() -> void:
 		var v := UI.vbox(1)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(UI.label("%s ×%d" % [r.get("name", rid), int(r.get("out", {}).get(out_id, 1))], 15))
-		var c := UI.cost_box(r.get("in", {}), func(k): return game.player.inv.count(k), 20, " в инвентаре")
+		var c := UI.cost_box(r.get("in", {}), func(k): return game.craft_available(k), 20, " доступно для крафта")
 		c.set_meta("rin", r.get("in", {}))
 		c.add_child(UI.label("⏱ %.1f с" % float(r.get("time", 1)), 13, UI.DIM))
 		v.add_child(c)
@@ -2996,7 +2996,7 @@ func _refresh_craft() -> void:
 			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			b.tooltip_text = ("Поставить в очередь сколько хватит ресурсов, до %d шт." % qmax) if all else "Сделать %d шт.\nВремя: %.1f с" % [n * int(r.get("out", {}).get(out_id, 1)), float(r.get("time", 1)) * n]
 			quantities.add_child(b)
-	w.body.add_child(UI.small("Нужные предметы берутся из инвентаря героя. Станции (верстак, мастерская) работают, когда вы рядом."))
+	w.body.add_child(UI.small("Сначала расходуются предметы из инвентаря героя. Станции (верстак, мастерская) работают, когда вы рядом."))
 
 
 # ---------------------------------------------------------------- навыки
@@ -3907,7 +3907,7 @@ func _refresh_blueprints() -> void:
 	UI.clear(w.body)
 	if B.mode == "paste" and not B.cur.is_empty():
 		w.body.add_child(UI.section("Чертёж в руке: %d зданий, %d×%d клеток" % [B.cur.items.size(), int(B.cur.w), int(B.cur.h)]))
-		w.body.add_child(UI.cost_box(B.total_cost(B.cur), game.factory.available))
+		w.body.add_child(UI.cost_box(B.total_cost(B.cur), game.factory.build_available))
 		var row := UI.hbox(6)
 		var name_e := LineEdit.new()
 		name_e.placeholder_text = "Название чертежа"
@@ -5384,7 +5384,15 @@ func _update_depot_bar() -> void:
 	depot_counts.visible = not pins.is_empty()
 	depot_button.visible = Prefs.get_value("depot_shortcut",true)
 	if is_open("stock"):
-		windows.stock.body.get_child(0).text = _stock_text(_stock_ids(totals),totals,"\n") if not totals.is_empty() else "Монумент пуст"
+		var body: Control = windows.stock.body
+		var ids := _filtered_stock(totals,body.get_node("Search").text)
+		body.get_node("Resources").text = _stock_text(ids,totals,"\n") if not ids.is_empty() else ("Монумент пуст" if totals.is_empty() else "Ничего не найдено")
+
+func _filtered_stock(totals: Dictionary, text: String) -> Array:
+	var query := text.strip_edges().to_lower()
+	var ids := _stock_ids(totals)
+	if query.is_empty(): return ids
+	return ids.filter(func(k): return query in DB.item_name(k).to_lower() or query in str(k).to_lower())
 
 func _stock_label() -> RichTextLabel:
 	var label := RichTextLabel.new()
@@ -5410,7 +5418,15 @@ func _stock_text(ids: Array, totals: Dictionary, separator: String) -> String:
 func _open_stock() -> void:
 	if not windows.has("stock"):
 		var window := _win("stock","ЗАПАСЫ МОНУМЕНТА",420)
-		window.body.add_child(_stock_label())
+		var search := LineEdit.new()
+		search.name = "Search"
+		search.placeholder_text = "Поиск по ресурсам"
+		search.clear_button_enabled = true
+		window.body.add_child(search)
+		var resources := _stock_label()
+		resources.name = "Resources"
+		window.body.add_child(resources)
+		search.text_changed.connect(func(_value): _update_depot_bar())
 	open("stock")
 	_update_depot_bar()
 
@@ -5457,15 +5473,14 @@ func _refresh_depot(w: Win) -> void:
 	var controls: Array = w.get_meta("depot_controls")
 	var picker: OptionButton = controls[0]
 	var totals: Dictionary = bld.inv.totals()
-	var query: String = controls[4].text.strip_edges().to_lower()
-	var ids := _stock_ids(totals).filter(func(k): return query in DB.item_name(k).to_lower() or query in str(k))
+	var ids := _filtered_stock(totals,controls[4].text)
 	var id := str(picker.get_item_metadata(picker.selected)) if picker.selected >= 0 else ""
 	if ids != picker.get_meta("ids",[]):
 		picker.clear()
 		for k in ids:
 			picker.add_item(DB.item_name(k))
 			picker.set_item_metadata(picker.item_count-1,k)
-		if ids.has(id): picker.select(ids.find(id))
+		if not ids.is_empty(): picker.select(maxi(0,ids.find(id)))
 		picker.set_meta("ids",ids)
 	id = str(picker.get_item_metadata(picker.selected)) if picker.selected >= 0 else ""
 	controls[1].disabled = id == ""

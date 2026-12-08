@@ -950,27 +950,41 @@ func _store() -> Inventory:
 
 
 ## Сколько предметов доступно для стройки: инвентарь героя + склад штаба (или своей базы).
-func available(id: String) -> int:
+func available(id: String, use_store := true) -> int:
 	var n: int = game.player.inv.count(id)
-	var st := _store()
+	var st := _store() if use_store else null
 	if st != null:
 		n += st.count(id)
 	return n
 
 
+var guest_build_store := false
+
+func use_build_store() -> bool:
+	if game.island == null: return true
+	if Net.is_host() and Net._self().actor > 1: return guest_build_store
+	return bool(Prefs.get_value("depot_build",false))
+
+func build_available(id: String) -> int:
+	return available(id,use_build_store())
+
+func pay_build(cost: Dictionary) -> void:
+	pay(cost,use_build_store())
+
+
 func can_afford(type: String) -> bool:
 	var cost := cost_of(type)
 	for k in cost:
-		if available(k) < int(cost[k]):
+		if build_available(k) < int(cost[k]):
 			return false
 	return true
 
 
-func pay(cost: Dictionary) -> void:
+func pay(cost: Dictionary, use_store := true) -> void:
 	for k in cost:
 		var need := int(cost[k])
 		need -= game.player.inv.take_up_to(k, need)
-		if need > 0 and _store() != null:
+		if need > 0 and use_store and _store() != null:
 			_store().take_up_to(k, need)
 
 
