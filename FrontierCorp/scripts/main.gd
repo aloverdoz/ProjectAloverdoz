@@ -3538,6 +3538,9 @@ func _cmd_impl(name: String, a: Dictionary):
 			var own0 := str(up.bstate.get("owner", "")) if up != null and "bstate" in up else ""
 			var b = factory.upgrade(up, t) if up != null else factory.place(t, cell, int(a.dir))
 			b.paid = {} if free else cost
+			if b.beh == "belt" and a.get("drag", false):
+				b.cfg["belt_in_side"] = (int(a.dir) + 2) % 4
+				factory._relink_around(b)
 			# 1.1.15: лента, улучшенная протягиванием, смотрит вдоль новой линии
 			if up != null and b.beh == "belt" and a.get("drag", false) and a.has("dir") and int(a.dir) != b.dir and int(a.dir) % 2 == b.dir % 2:
 				factory.set_dir(b, int(a.dir))
@@ -5222,6 +5225,7 @@ func load_game(data: Dictionary) -> void:
 		nb.hp = minf(float(b.get("hp", nb.maxhp)), nb.maxhp)
 		nb.recipe = b.get("r", nb.recipe)
 		nb.cfg = b.get("cfg", {})
+		if nb.beh == "belt" and nb.cfg.has("belt_in_side"): factory._relink_around(nb)
 		for k in ["inv", "out", "fuel"]:
 			var inv: Inventory = nb.get(k)
 			if inv != null and b.has(k):

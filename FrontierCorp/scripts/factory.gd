@@ -474,13 +474,7 @@ func _update_ports(b: B) -> void:
 		if nb == null or nb == b or nb.dead or nb.beh == "belt":
 			continue
 		var into: bool = b.next == nb and s == b.dir
-		var from := false
-		if nb.beh == "splitter":
-			from = b.next != nb and b.cell in split_cells(nb) and _belt_starts_at(b, nb)
-		elif nb.beh == "merger":
-			from = nb.next == b
-		else:
-			from = (nb.front() == b.cell or b in nb.nexts) and s != b.dir
+		var from := _belt_starts_at(b, nb) and _feeds(nb, b)
 		if not into and not from:
 			continue
 		var bd := DB.building(nb.type)
@@ -678,6 +672,8 @@ func _port_sockets(b: B) -> void:
 		var edge: float = (w.x - dv.x * C * 0.5 - cp.x) * dv.x + (w.z - dv.z * C * 0.5 - cp.z) * dv.z
 		var t = grid.get(pc)
 		var linked: bool = t != null and not t.dead and t.beh in ["belt", "splitter", "merger", "junction"]
+		if linked and t.beh == "belt":
+			linked = t.next == b if is_in else _belt_starts_at(t,b)
 		var target := w - dv * (C*.5-.12)
 		target.y = float(t.y) if linked else cp.y
 		var local_end := Basis(Vector3.UP,_dir_angle(side)).inverse() * World.delta(cp,target)
@@ -1537,26 +1533,28 @@ func _relink_around(b: B) -> void:
 func _update_kind(b: B) -> void:
 	if b.dead or b.lift:
 		return   # 1.1.8: лифт не поворачивает
-	var back: Vector2i = World.wc(b.cell - DIRS[b.dir])
-	var left: Vector2i = World.wc(b.cell + DIRS[(b.dir + 3) % 4])
-	var right: Vector2i = World.wc(b.cell + DIRS[(b.dir + 1) % 4])
+	# One physical inlet. Prefer the drawn route, then a feeding belt over a machine port.
 	var k := 0
-	var fb = grid.get(back)
-	var has_back: bool = fb != null and _feeds(fb, b)
-	if not has_back:
-		var fl = grid.get(left)
-		var fr = grid.get(right)
-		var l_ok: bool = fl != null and _feeds(fl, b)
-		var r_ok: bool = fr != null and _feeds(fr, b)
-		if l_ok and not r_ok:
-			k = 1
-		elif r_ok and not l_ok:
-			k = -1
+	var best := -1
+	for turn: int in [0, 1, -1]:
+		var side := (b.dir + 2 + turn) % 4
+		var candidate: B = grid.get(World.wc(b.cell + DIRS[side]))
+		if candidate == null or not _feeds(candidate, b): continue
+		var rank := 0
+		if candidate.beh == "belt": rank = 2
+		elif candidate.beh in ["merger", "splitter", "junction"]: rank = 1
+		if side == int(b.cfg.get("belt_in_side", -1)): rank = 3
+		if rank > best:
+			best = rank
+			k = turn
 	if k == b.kind:
 		return
 	_belt_r(b).remove(b)
 	_drop_item_visual(b)
 	b.kind = k
+	for direction in DIRS:
+		var neighbour: B = grid.get(World.wc(b.cell + direction))
+		if neighbour != null and neighbour.pon: _update_sockets(neighbour)
 	_belt_r(b).add(b, _xform(b))
 	if b.item != "":
 		_show_item(b)
@@ -1575,7 +1573,7 @@ func _feeds(f: B, b: B) -> bool:
 	if f.beh == "junction":
 		return b.next != f   # 21: кротовина отдаёт насквозь в любую сторону
 	# лента, соединитель, машина, бур или склад, чей выход смотрит на эту ленту
-	return f.next == b or b in f.nexts
+	return (f.beh in ["belt", "merger", "storage"] or f.out != null) and (f.next == b or b in f.nexts)
 
 
 ## Клетки, куда разделитель отдаёт груз: вперёд, влево, вправо.
@@ -2928,14 +2926,8 @@ func _try_outs(b: B, rels: Array) -> bool:
 
 ## 1.1.17: лента t начинается у f — f стоит у неё сзади или сбоку на повороте (а не лента идёт мимо прямо).
 func _belt_starts_at(t: B, f: B) -> bool:
-	var c: Vector2i = f.cell
-	if World.wc(t.cell - DIRS[t.dir]) == c:
-		return true
-	if t.kind == 1 and World.wc(t.cell + DIRS[(t.dir + 3) % 4]) == c:
-		return true
-	if t.kind == -1 and World.wc(t.cell + DIRS[(t.dir + 1) % 4]) == c:
-		return true
-	return false
+	var side := (t.dir + 2 + t.kind) % 4
+	return grid.get(World.wc(t.cell + DIRS[side])) == f
 
 
 ## С какой стороны сосед from относительно здания t: 0 спереди, 1 справа, 2 сзади, 3 слева; -1 — не сосед.
@@ -2989,6 +2981,8 @@ func accept(t: B, item: String, from) -> bool:
 	if t.dead:
 		return false
 	if from != null and t.next == from and t.beh in ["belt", "splitter", "merger", "miner", "crafter", "storage"]:
+		return false
+	if t.beh == "belt" and from is B and not _belt_starts_at(t, from):
 		return false
 	if t.pon and from != null and from is B and t.subs.is_empty() and not _at_input(t, from):
 		return false   # 1.1.9: лента подведена не к входу
@@ -4536,6 +4530,7 @@ func _transport_step() -> void:
 			if t == null:
 				continue
 			if t.beh == "belt":
+				if not _belt_starts_at(t, b): continue
 				if t.item == "":
 					if t.next != b:
 						if t.kind != 0 and _spill(t, b.item):

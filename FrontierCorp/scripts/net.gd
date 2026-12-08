@@ -1987,7 +1987,9 @@ func bld_sync(bytes: PackedByteArray, size: int) -> void:
 				inv.from_array(e[3 + j])   # 1.1.11: то же самое не перезаписываем (лишние обновления окон и машин)
 		if e.size() >= 8:
 			if e[6] is Dictionary:
+				var previous_side := int(b.cfg.get("belt_in_side",-1))
 				b.cfg = e[6]
+				if b.beh == "belt" and int(b.cfg.get("belt_in_side",-1)) != previous_side: f._relink_around(b)
 			if e[7] is Dictionary and not e[7].is_empty():
 				var previous := int(b.bstate.get("belt_level",1))
 				b.bstate = e[7]
