@@ -457,7 +457,7 @@ func _hello_do(id: int, n: String, c: String, ver: int, gname: String, gver: Str
 			server.log_line("Отказ игроку %s: %s" % [n, why])
 		rpc_id(id, "refused", why)
 		get_tree().create_timer(1.0).timeout.connect(func():
-			if multiplayer.multiplayer_peer is ENetMultiplayerPeer and mode == "host":
+			if multiplayer.multiplayer_peer is ENetMultiplayerPeer and mode == "host" and id in multiplayer.get_peers():
 				(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(id))
 		return
 	n = _assign_nick(n, uid, id)
@@ -2119,6 +2119,8 @@ func _process(delta: float) -> void:
 			_bc_t = 1.5
 			_announce()
 	if mode == "" or game == null or not is_instance_valid(game):
+		return
+	if mode == "client" and (not multiplayer.has_multiplayer_peer() or multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED):
 		return
 	if mode == "host":
 		_acc_stats += delta

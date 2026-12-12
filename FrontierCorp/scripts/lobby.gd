@@ -21,6 +21,7 @@ var _get_t := 0.0
 var _last_players := -1
 var _busy_get := false
 var _busy_pub := false
+var _pub_failed := false
 var updated_at := 0      # мс, когда список последний раз обновился
 # 1.0.8: «пробой роутера» (UDP hole punching). Гость узнаёт свой внешний адрес и порт (STUN), кладёт их в тему
 # «<тема>_p_<адрес хозяина>_<порт>» на том же сервере объявлений; хозяин читает её и шлёт гостю пакеты со своего
@@ -44,6 +45,8 @@ static var off := false          # 1.0.9: server.cfg → lobby=false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_pub = HTTPRequest.new()
+	# World loading can stall the main thread longer than the announcement timeout.
+	_pub.use_threads = true
 	_pub.timeout = 10.0
 	add_child(_pub)
 	_pub.request_completed.connect(_on_pub)
@@ -175,7 +178,10 @@ func _on_pub(result: int, code: int, _h, _b) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or code >= 300:
 		if net.mode == "host" and net.game != null:
 			net.game.notify_once("lobby_pub", "Общий список комнат недоступен (%s). Друзья могут войти по коду комнаты." % _why(result, code), Color(1, 0.8, 0.5))
-		_pub_t = minf(_pub_t, 60.0)
+		_pub_t = minf(_pub_t, 60.0 if _pub_failed else 5.0)
+		_pub_failed = true
+	else:
+		_pub_failed = false
 
 
 func _ask_ip() -> void:

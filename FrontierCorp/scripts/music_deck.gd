@@ -108,3 +108,15 @@ func _process(_delta: float) -> void:
 	var left := voice.stream.get_length()-voice.get_playback_position()-AudioServer.get_time_since_last_mix()
 	if left <= minf(duration,voice.stream.get_length()*.45):
 		advance(maxf(.025,left))
+
+
+# Stop both sides of a crossfade before the audio server shuts down.
+static func quit_cleanly(tree: SceneTree) -> void:
+	var deck = DB.get_node_or_null("BackgroundMusic")
+	if deck != null:
+		deck.set_process(false)
+		for voice in deck.voices:
+			voice.stop()
+			voice.stream = null
+		await tree.create_timer(0.12, true, false, true).timeout
+	tree.quit()

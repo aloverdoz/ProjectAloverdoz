@@ -1090,6 +1090,8 @@ func building_panel(hud, w, b) -> void:
 		_power_ui(v, w, b)
 	if v.get_child_count() > 0:
 		w.body.add_child(v)
+	else:
+		v.free()
 
 
 func _market_ui(v: VBoxContainer, w, b) -> void:

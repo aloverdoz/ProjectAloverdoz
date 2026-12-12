@@ -86,6 +86,8 @@ var cargo_count: Label
 var cargo_meter: ProgressBar
 var selected_recipe := ""
 var broadcast
+var shortage_panel: PanelContainer
+var shortage_label: Label
 var field_dialog: ConfirmationDialog
 var settings_sec := "graphics"
 
@@ -145,10 +147,11 @@ class Win extends PanelContainer:
 			return
 		if bottom <= 0.0:
 			bottom = vs.y
-		var chrome := size.y - scroll.size.y
+		# Measure fixed controls from the same layout pass as the scroll minimum.
+		var chrome := get_minimum_size().y - scroll.get_combined_minimum_size().y
 		# верх окна стоит на месте: если содержимое выросло, растёт прокрутка, а не окно уезжает вверх
-		var top := home_y if home_y >= 0.0 else 8.0
-		var room := bottom - 8.0 - maxf(top, 4.0) - chrome
+		var top := home_y if home_y >= 0.0 else 10.0
+		var room := floorf(bottom - 8.0 - maxf(top, 4.0) - chrome)
 		if room < 180.0:
 			room = maxf(180.0, bottom - 16.0 - chrome)   # совсем мало места — тогда окно поднимается
 		var want := room if id == "building" else minf(body.get_combined_minimum_size().y, room)
@@ -608,7 +611,9 @@ func _update_mode_hud(delta: float) -> void:
 		return
 	var mi: Dictionary = game.mode_info() if bool(Prefs.get_value("show_modes", true)) and bool(mode_cfg().get("enabled", true)) and not game.photo_mode else {}
 	var on := not mi.is_empty()
-	demolition_target_button.visible = on and game.demolish and game.island != null
+	demolition_target_button.visible = on and game.demolish
+	if demolition_target_button.visible:
+		demolition_target_button.text = Lang.t("Постройки / земля / участок [R]" if game.island != null else "Постройки / участок [R]")
 	shore_size_button.visible = on and game.zone_pick and game.island != null and not game.moving_monument
 	if on:
 		if str(mi.id) != _mode_id:
@@ -1132,10 +1137,12 @@ func update(delta: float) -> void:
 		var r: Dictionary = DB.data.recipes.get(cq[0].rid, {})
 		craft_lbl.text = "Крафт: %s%s" % [r.get("name", cq[0].rid), (" (+%d в очереди)" % (cq.size() - 1)) if cq.size() > 1 else ""]
 		craft_bar.value = cq[0].t / max(0.01, float(r.get("time", 1))) * 100.0
+	if shortage_panel != null and game.build_type == "": shortage_panel.hide()
 	acc += delta
 	if acc < 0.25:
 		return
 	acc = 0.0
+	_update_shortage()
 	_update_depot_bar()
 	_corp_extra = "   ·   Уровень [b]%d[/b]%s" % [game.level, ("   ·   [color=#7fdcff]очков: %d[/color]" % (game.skill_points + game.attr_points)) if game.skill_points + game.attr_points > 0 else ""]
 	_corp_text()
@@ -3694,8 +3701,10 @@ func _refresh_orders() -> void:
 	var w: Win = windows.orders
 	var O = game.orders
 	if w.body.get_child_count() == 0:
-		w.body.add_child(UI.small("Выставьте заказ — через время торговцы пришлют предложения по рыночной цене. Слишком дорого — предложений не будет, дешевле рынка — придут быстрее."))
-		var row := UI.hbox(6)
+		var intro := UI.small("Выставьте заказ — через время торговцы пришлют предложения по рыночной цене. Слишком дорого — предложений не будет, дешевле рынка — придут быстрее.")
+		intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		w.body.add_child(intro)
+		var row := HFlowContainer.new()
 		var side := OptionButton.new()
 		side.add_item("Продать", 0)
 		side.add_item("Купить", 1)
@@ -4691,6 +4700,8 @@ func _fusion_panel(w: Win) -> void:
 		var pnl := UI.panel(0.35)
 		pnl.add_child(v)
 		w.body.add_child(pnl)
+	else:
+		v.free()
 
 
 ## Изменить одну настройку здания (cfg) и перестроить окно.
@@ -5364,6 +5375,51 @@ static func _wrap(l: Label) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(UI.ws(460), 0)
 	return l
+
+func _update_shortage() -> void:
+	var missing: String = "" if game.photo_mode else game.build_shortage()
+	if missing.is_empty():
+		if shortage_panel != null: shortage_panel.hide()
+		return
+	if shortage_panel == null:
+		shortage_panel = UI.panel(0.94)
+		shortage_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shortage_label = UI.label("", 18, Color("#ffad75"))
+		shortage_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shortage_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		shortage_label.custom_minimum_size.x = UI.ws(272)
+		shortage_panel.add_child(shortage_label)
+		root.add_child(shortage_panel)
+	shortage_panel.position = Vector2(14, maxf(164,root.size.y*.23))
+	shortage_label.text = Lang.t("НЕ ХВАТАЕТ ДЛЯ СТРОИТЕЛЬСТВА") + "\n" + missing.replace(", ", "\n")
+	shortage_panel.reset_size()
+	shortage_panel.show()
+
+
+func confirm_area(rect: Rect2i, targets: Array, obstacles: Array) -> void:
+	if is_instance_valid(field_dialog): return
+	if targets.is_empty() and obstacles.is_empty():
+		game.notify(Lang.t("На участке нечего разбирать"), UI.ACCENT)
+		return
+	var dialog := ConfirmationDialog.new()
+	field_dialog = dialog
+	dialog.title = Lang.t("Разобрать участок?")
+	dialog.dialog_text = Lang.t("Участок %d×%d. Построек к разбору: %d.") % [rect.size.x,rect.size.y,targets.size()] + "\n" + Lang.t("Здания на границе разбираются целиком.") + "\n" + Lang.t("Земля, монумент и месторождения останутся.")
+	if not obstacles.is_empty():
+		dialog.dialog_text += "\n" + Lang.t("Растения и камни без добычи: %d.") % obstacles.size()
+	dialog.ok_button_text = Lang.t("Разобрать")
+	dialog.cancel_button_text = Lang.t("Отмена")
+	dialog.exclusive = true
+	dialog.theme = UI.theme()
+	root.add_child(dialog)
+	dialog.confirmed.connect(func():
+		game.dismantle_selection(targets, obstacles)
+		dialog.queue_free())
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.close_requested.connect(dialog.queue_free)
+	dialog.popup_centered()
+	dialog.get_cancel_button().grab_focus()
+
 
 func confirm_field(cell: Vector2i) -> void:
 	if is_instance_valid(field_dialog): return

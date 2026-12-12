@@ -128,6 +128,8 @@ var rmb := false
 var drag_last := Vector2i(-999, -999)
 var drag_placed = null
 var demolish_land := false
+var demolish_area := false
+var area_start = null
 var demo_layer := "top"    # 1.1.19: протягивание сноса — здания («top») или фундаменты («found»)
 var drag_cross := Vector2i(-999, -999)  # 1.7: линия лент прошла поперёк чужой ленты — здесь встанет кротовина
 var drag_new := Vector2i(-999, -999)   # 1.7: гость — клетка, куда он только что поставил (здание придёт от хозяина позже)
@@ -2620,7 +2622,7 @@ func _action(act: String) -> void:
 		"flow_map":
 			flow_map.toggle()
 		"rotate":
-			if demolish and island != null:
+			if demolish:
 				toggle_demolition_target()
 				return
 			if zone_pick and island != null and not moving_monument:
@@ -2659,6 +2661,11 @@ func _input_impl(ev: InputEvent) -> void:
 		Prefs.set_value("show_fps", not bool(Prefs.get_value("show_fps", false)))
 	if ev is InputEventMouseButton and not ev.pressed:
 		if ev.button_index == MOUSE_BUTTON_LEFT:
+			if demolish_area and area_start != null:
+				var rect := area_rect()
+				area_start = null
+				if lmb and not _ui_hovered() and not get_tree().paused:
+					hud.confirm_area(rect, area_targets(rect), area_obstacles(rect))
 			lmb = false
 			if blueprints.mode == "select":
 				blueprints.release(hover_cell)
@@ -2749,9 +2756,57 @@ func free_camera() -> void:
 
 
 func toggle_demolition_target() -> void:
-	if demolish and island != null:
-		lmb = false
-		demolish_land = not demolish_land
+	if not demolish: return
+	lmb = false
+	area_start = null
+	var next_area := demolish_land or (island == null and not demolish_area)
+	demolish_land = island != null and not demolish_land and not demolish_area
+	demolish_area = next_area
+
+
+func area_rect() -> Rect2i:
+	var start: Vector2i = hover_cell if area_start == null else area_start
+	return Rect2i(start.min(hover_cell), (hover_cell-start).abs()+Vector2i.ONE)
+
+
+func area_targets(rect: Rect2i) -> Array:
+	var targets := []
+	var bases := []
+	for b in factory.all:
+		if b.dead or b == factory.hq or b.type == "shore_cache" or b.p("landmark", false) or b.p("wild", false): continue
+		if not rect.intersects(Rect2i(b.cell,Vector2i.ONE*b.size)): continue
+		if Net.active() and Net._self().deny("demolish", {"cell":b.cell}, Net._self().nick) != "": continue
+		if b.beh == "foundation":
+			bases.append(b)
+		else:
+			targets.append(b)
+	# Foundations are placed bottom first, dismantled top first.
+	bases.reverse()
+	targets.append_array(bases)
+	return targets
+
+
+func area_clearable(node) -> bool:
+	return node != null and not world.deposit.has(node.cell) and not world.nest_cells.has(node.cell) and not world.ordered_fields.has(world.dep_corner(node.cell)) and DB.data.resources.get(node.res,{}).get("category","") in ["Деревья", "Кусты", "Камни"]
+
+
+func area_obstacles(rect: Rect2i) -> Array:
+	var result := []
+	for cell in world.nodes:
+		if rect.has_point(cell) and area_clearable(world.nodes[cell]):
+			result.append(world.nodes[cell])
+	return result
+
+
+func dismantle_selection(targets: Array, obstacles: Array) -> void:
+	for node in obstacles:
+		if world.nodes.get(node.cell) == node and area_clearable(node):
+			cmd("demolish", {"cell":node.cell, "area_obstacle":node.res})
+	for b in targets:
+		if b.dead or b == factory.hq or b.p("landmark", false): continue
+		if not Net.is_client() and factory.building_at(b.cell) != b: continue
+		cmd("demolish", {"cell":b.cell, "area_type":b.type})
+
 
 func toggle_shore_size() -> void:
 	shore_span = 3-shore_span
@@ -2825,6 +2880,8 @@ func select_build(t: String) -> void:
 
 
 func cancel_build() -> void:
+	area_start = null
+	demolish_area = false
 	demolish_land = false
 	moving_monument = false
 	field_selection = -1
@@ -2848,7 +2905,7 @@ func missing_text(cost: Dictionary, have: Callable) -> String:
 	for k in cost:
 		var miss := int(cost[k]) - int(have.call(k))
 		if miss > 0:
-			parts.append("%s ×%d" % [DB.item_name(k), miss])
+			parts.append("%s ×%d" % [Lang.t(DB.item_name(k)), miss])
 	return ", ".join(parts)
 
 
@@ -2871,9 +2928,9 @@ func mode_info() -> Dictionary:
 	if wiring:
 		return mk.call("wire", "РЕЖИМ ПРОВОДОВ", "ЛКМ по зданию — провод, мимо зданий — удар · %s или ПКМ — выйти" % str(Prefs.get_value("key_wire", "V")), "#3fa4ff", 0.55)
 	if demolish:
-		if island != null:
-			return mk.call("demolish", "РАЗБОР · ЗЕМЛЯ" if demolish_land else "РАЗБОР · ПОСТРОЙКИ", "ЛКМ — убрать клетку земли 1×1 · R — к постройкам · ПКМ — выйти" if demolish_land else "ЛКМ — разобрать постройку · R — к земле · ПКМ — выйти", "#ff5a45",0.55)
-		return mk.call("demolish", "РЕЖИМ РАЗБОРА", "ЛКМ — разобрать здание, ресурсы вернутся · %s или ПКМ — выйти" % str(Prefs.get_value("key_demolish", "X")), "#ff5a45", 0.55)
+		var title := "РАЗБОР · УЧАСТОК" if demolish_area else ("РАЗБОР · ЗЕМЛЯ" if demolish_land else "РАЗБОР · ПОСТРОЙКИ")
+		var hint := "ЛКМ — выделить участок · R — сменить режим · ПКМ — выйти" if demolish_area else ("ЛКМ — убрать землю · R — к участку · ПКМ — выйти" if demolish_land else "ЛКМ — разобрать постройку · R — сменить режим · ПКМ — выйти")
+		return mk.call("demolish", title, hint, "#ff5a45", 0.55)
 	if drones != null and drones.picking():
 		return mk.call("route", "МАРШРУТ ДРОНА", "Щёлкните по зданию для точки маршрута · ПКМ — готово", "#3fe0c8", 0.4)
 	if build_type != "":
@@ -2912,6 +2969,9 @@ func mode_text() -> String:
 					t += " · %s: %s" % [DB.tx("w_cost", "цена"), ", ".join(wc.keys().map(func(k): return "%s ×%d" % [DB.item_name(k), wc[k]]))]
 		return t
 	if demolish:
+		if demolish_area:
+			var span := area_rect().size
+			return Lang.t("Выделение %d×%d · Отпустите ЛКМ для подтверждения") % [span.x,span.y] if area_start != null else Lang.t("Зажмите ЛКМ и выделите участок")
 		if demolish_land and island != null:
 			var why: String = island.excavation_issue(hover_cell)
 			return why if why != "" else "Убрать землю · здесь появится вода для насоса"
@@ -3220,6 +3280,9 @@ func _click_world() -> void:
 			_interact(true)
 			return
 	if demolish:
+		if demolish_area:
+			area_start = hover_cell
+			return
 		if demolish_land:
 			lmb = false
 			cmd("shore_excavate",{"cell":hover_cell})
@@ -3257,7 +3320,7 @@ func _demo_layer_at(c: Vector2i) -> String:
 func _drag_world() -> void:
 	var cur := hover_cell
 	if demolish:
-		if demolish_land: return
+		if demolish_land or demolish_area: return
 		if demo_layer == "":
 			demo_layer = _demo_layer_at(cur)
 			if demo_layer == "":
@@ -3412,7 +3475,7 @@ func cmd(name: String, a: Dictionary):
 		if why != "":
 			notify_once("deny_" + name, why, Color(1, 0.6, 0.4))
 			return null
-	if name == "demolish" and tutorial != null and not (Net.active() and Net._self().applying):
+	if name == "demolish" and not a.has("area_obstacle") and tutorial != null and not (Net.active() and Net._self().applying):
 		var db = factory.building_at(World.wc(a.cell))
 		if db != null and db != factory.hq:
 			tutorial.demolished += 1   # 1.7: шаг обучения «Снос»
@@ -3519,11 +3582,7 @@ func _cmd_impl(name: String, a: Dictionary):
 				return null
 			var free: bool = flags.get("free_build", false)
 			var reinforcing: bool = up != null and up.type == t and up.beh == "belt"
-			var cost := belt_upgrade_cost(up) if reinforcing else _scaled_cost(t)
-			if not reinforcing and up != null and up.lvl > 1:
-				# 1.1.15: объединение N улучшается за N новых зданий (раньше — за одно, а вернулись все N старых)
-				for k in cost:
-					cost[k] = int(cost[k]) * up.lvl
+			var cost := placement_cost(t, up)
 			if not free:
 				for k in cost:
 					if factory.build_available(k) < cost[k]:
@@ -3621,11 +3680,20 @@ func _cmd_impl(name: String, a: Dictionary):
 				notify(why, Color(1, 0.6, 0.4))
 			return ok
 		"demolish":
+			if a.has("area_obstacle"):
+				var obstacle = world.nodes.get(a.cell)
+				if area_clearable(obstacle) and obstacle.res == a.area_obstacle:
+					world.remove_node(a.cell)
+				return
 			var b = factory.building_at(a.cell)
+			if a.has("area_type") and (b == null or b.type != a.area_type or b.type == "shore_cache" or b.p("wild", false) or b.p("landmark", false)): return
 			if b != null and b.beh == "foundation" and factory.found_why(b) != "":
 				notify(factory.found_why(b), Color(1, 0.7, 0.4))
 				return
 			if b != null and b != factory.hq:
+				if a.has("area_type"):
+					factory.deconstruct(b)
+					return
 				factory.sink_out(b)  # 1.3: разбирается — оседает и уходит в землю
 				factory.deconstruct(b)
 				fx.dirt(b.center(), 0.5 + 0.2 * b.size)
@@ -3950,6 +4018,22 @@ func _gnome_check(g) -> void:
 		if Net.active():
 			Net._self().rpc("fun_remote", "gnome", d)
 		coop.on_fun("gnome", d)
+
+
+func placement_cost(t: String, up) -> Dictionary:
+	if up != null and up.type == t and up.beh == "belt":
+		return belt_upgrade_cost(up)
+	var cost := _scaled_cost(t)
+	if up != null and up.lvl > 1:
+		for k in cost: cost[k] *= up.lvl
+	return cost
+
+
+func build_shortage() -> String:
+	if build_type == "" or flags.get("free_build", false): return ""
+	var up = factory.upgrade_target(build_type, hover_cell)
+	var cost := placement_cost(build_type, up)
+	return missing_text(cost, factory.build_available)
 
 
 func belt_upgrade_cost(b) -> Dictionary:
@@ -4851,7 +4935,7 @@ func net_exit() -> void:
 
 func quit_game() -> void:
 	await net_exit()
-	get_tree().quit()
+	preload("res://scripts/music_deck.gd").quit_cleanly(get_tree())
 
 
 func _notification(what: int) -> void:
@@ -5678,6 +5762,14 @@ func _update_wire_hl(delta: float) -> void:
 			mi.position = World.cell_to_world(cell)
 			mi.position.y = world.height_at(mi.position) + 0.15
 			(mi.material_override as StandardMaterial3D).albedo_color = Color(0.25, 0.9, 0.8, 0.40) if good else Color(1.0, 0.31, 0.23, 0.42)
+	if demolish_area and not _ui_hovered():
+		var rect := area_rect()
+		var marker := _hl_box(n)
+		n += 1
+		marker.show()
+		marker.scale = Vector3(C*rect.size.x-.05,.09,C*rect.size.y-.05)
+		marker.position = (World.cell_to_world(rect.position)+World.cell_to_world(rect.end-Vector2i.ONE))*.5 + Vector3.UP*(world.height_at(hover_point)+.16)
+		marker.material_override.albedo_color = Color(1,.24,.09,.51)
 	if demolish_land and island != null and not _ui_hovered():
 		var marker := _hl_box(n)
 		n += 1

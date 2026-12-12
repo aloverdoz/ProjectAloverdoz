@@ -480,7 +480,7 @@ func _make_buttons() -> void:
 			"hero": _btn(txt, _page_hero)
 			"help": _btn(txt, _page_help)
 			"credits": _btn(txt, _page_credits)
-			"quit": _btn(txt, func(): get_tree().quit())
+			"quit": _btn(txt, func(): preload("res://scripts/music_deck.gd").quit_cleanly(get_tree()))
 			"command":
 				var cmd := str(e.get("command", ""))
 				_btn(txt, func(): _menu_command(cmd))

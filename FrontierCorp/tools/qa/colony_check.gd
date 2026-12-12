@@ -15,7 +15,7 @@ func _ready() -> void:
 
 
 func check() -> void:
-	DB.set_meta("new_game", {"seed": 72810})
+	DB.set_meta("new_game", {"seed": 72810, "map_mode":"procedural"})
 	var game = load("res://scenes/main.tscn").instantiate()
 	add_child(game)
 	await get_tree().process_frame
@@ -101,13 +101,13 @@ func check() -> void:
 	verify("preset validates", balance.issue(preset) == "")
 	preset.tables.buildings.furnace.cost["missing_item"] = 1
 	verify("invalid preset rejected", balance.issue(preset) != "")
-	var price := 1000
-	for target in [1500, 2250, 3400, 5100, 7650, 11500]:
+	var price := 500
+	for target in [750, 1125, 1700, 2550, 3825, 5750]:
 		price = World.next_order_price(price)
 		verify("orbital price " + str(target), price == target)
 	for step in 45:
 		price = World.next_order_price(price)
-	verify("price cap", price == 500000)
+	verify("price cap", price == 250000)
 	game.credits = 10000
 	var idx := -1
 	for i in w.deposits.size():
@@ -125,9 +125,9 @@ func check() -> void:
 				if not found:
 					continue
 				var map: Dictionary = JSON.parse_string(JSON.stringify(w.to_map()))
-				verify("purchase charged and serialized", game.credits == 9000 and w.order_price == 1500 and not map.is_empty() and w.ordered_fields.has(cell))
-				verify("duplicate rejected", not w.order_field(idx, cell) and game.credits == 9000)
-				verify("free removal", w.remove_field(cell) and game.credits == 9000 and w.order_price == 1500 and not w.deposit.has(cell))
+				verify("purchase charged and serialized", game.credits == 9500 and w.order_price == 750 and not map.is_empty() and w.ordered_fields.has(cell))
+				verify("duplicate rejected", not w.order_field(idx, cell) and game.credits == 9500)
+				verify("free removal", w.remove_field(cell) and game.credits == 9500 and w.order_price == 750 and not w.deposit.has(cell))
 				break
 			if found:
 				break
