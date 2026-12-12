@@ -1,0 +1,26 @@
+name: Publish Frontier Corp Windows
+on: push
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/publish/frontier-ocean-24'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xdelta3 zip
+          gh release download frontier-ocean-23 -p FrontierCorp-Windows-x64.zip -O previous.zip
+          unzip -q previous.zip -d client
+          cat update.part* > patch
+          xdelta3 -d -s client/FrontierCorp.pck patch new.pck
+          mv new.pck client/FrontierCorp.pck
+          cp FrontierLauncher.exe client/runtime/
+          (cd client && ARCHIVE=../FrontierCorp-Windows-x64.zip sh ../pack.sh)
+          sha256sum -c SHA256.txt
+          gh release upload frontier-ocean-24 FrontierCorp-Windows-x64.zip
+          gh release edit frontier-ocean-24 --draft=false --latest
