@@ -619,8 +619,8 @@ func _update_mode_hud(delta: float) -> void:
 			(mode_edge.material as ShaderMaterial).set_shader_parameter("tint", col)
 			(mode_edge.material as ShaderMaterial).set_shader_parameter("strength", float(mi.get("edge", 0.5)))
 			(mode_edge.material as ShaderMaterial).set_shader_parameter("width", float(mode_cfg().get("edge_width", 0.11)))
-		mode_title.text = str(mi.title)
-		mode_sub.text = str(mi.get("hint", ""))
+		mode_title.text = Lang.t(str(mi.title))
+		mode_sub.text = Lang.t(str(mi.get("hint", "")))
 	_mode_a = move_toward(_mode_a, 1.0 if on else 0.0, delta * 6.0)
 	mode_box.visible = _mode_a > 0.01 and mode_title.text != ""
 	mode_edge.visible = _mode_a > 0.01 and bool(mode_cfg().get("edge", true))
@@ -1153,7 +1153,7 @@ func update(delta: float) -> void:
 		# 15.6: выработка / потребление и сколько свободно (потребление ровное: подключённые машины едят всё время)
 		power_lbl.text = "Энергия базы: [color=%s]%d / %d[/color] · свободно %d%s" % [col, int(ni.supply), int(ni.demand), maxi(0, int(ni.supply - ni.demand)), ("   аккумуляторы %d%%" % int(ni.stored / max(1.0, ni.cap) * 100)) if ni.cap > 0 else ""]
 		power_lbl.tooltip_text = "Выработка / потребление сети штаба. Свободно — сколько ещё можно подключить."
-	var qt: String = game.quest_text()
+	var qt := Lang.t(game.quest_text())
 	if quest_lbl.text != qt:
 		quest_lbl.text = qt
 	quest_lbl.tooltip_text = game.quest_hint()
@@ -5442,7 +5442,7 @@ func _stock_label() -> RichTextLabel:
 
 func _stock_ids(totals: Dictionary) -> Array:
 	var ids := totals.keys()
-	ids.sort_custom(func(a,b): return DB.item_name(a).naturalnocasecmp_to(DB.item_name(b)) < 0)
+	ids.sort_custom(func(a,b): return Lang.t(DB.item_name(a)).naturalnocasecmp_to(Lang.t(DB.item_name(b))) < 0)
 	return ids
 
 func _stock_text(ids: Array, totals: Dictionary, separator: String) -> String:
@@ -5527,7 +5527,7 @@ func _refresh_depot(w: Win) -> void:
 	if ids != picker.get_meta("ids",[]):
 		picker.clear()
 		for k in ids:
-			picker.add_item(DB.item_name(k))
+			picker.add_item(Lang.t(DB.item_name(k)))
 			picker.set_item_metadata(picker.item_count-1,k)
 		if not ids.is_empty(): picker.select(maxi(0,ids.find(id)))
 		picker.set_meta("ids",ids)

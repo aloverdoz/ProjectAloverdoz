@@ -5037,7 +5037,7 @@ func quest_text() -> String:
 	if island != null:
 		var text: String = "[color=#ffcc66]Доставьте ресурсы до - День %d[/color]" % island.due
 		for id in island.request:
-			text += "\n%s   %d / %d" % [DB.item_name(id),island.paid.get(id,0),island.request[id]]
+			text += "\n%s   %d / %d" % [Lang.t(DB.item_name(id)),island.paid.get(id,0),island.request[id]]
 		return text+"\n[color=#91c7be]"+("Ресурсы доставлены" if island.complete() else "E у монумента · сдать припасы.\nПросрочка смоет край острова и здания на нём.")+"[/color]"
 	var s := ""
 	for i in quests.size():

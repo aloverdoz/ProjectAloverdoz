@@ -148,7 +148,7 @@ func parcel_price(c: Vector2i, span: int) -> Dictionary:
 func price_text(cell: Vector2i, span := 1) -> String:
 	var price := parcel_price(cell,span)
 	var parts := PackedStringArray()
-	for k in price: parts.append("%s ×%d" % [DB.item_name(k),price[k]])
+	for k in price: parts.append("%s ×%d" % [Lang.t(DB.item_name(k)),price[k]])
 	return "бесплатно" if parts.is_empty() else ", ".join(parts)
 
 func nearest_edge(p: Vector3) -> Vector2i:
@@ -301,7 +301,7 @@ func deliver() -> bool:
 func description() -> String:
 	var lines := PackedStringArray()
 	for k in request:
-		lines.append("%s  %d / %d" % [DB.item_name(k), paid.get(k,0),request[k]])
+		lines.append("%s  %d / %d" % [Lang.t(DB.item_name(k)), paid.get(k,0),request[k]])
 	return "Доставьте ресурсы до - День %d · осталось %d дн.\n%s\n%s" % [due,maxi(0,due-game.day_n),"  ·  ".join(lines),"Берег защищён." if complete() else "Если пропустить срок, прилив смоет один слой всех клеток, граничащих с водой, и постройки на них. Если суша закончится, игра завершится."]
 
 func deadline() -> void:
