@@ -38,6 +38,7 @@ var cache_site
 var cache_ready_at := 0
 var cache_retry := 0.
 var game
+var cargo_enabled := true
 var depot_level := 1
 var start_span := 10
 var prices := {}
@@ -76,12 +77,13 @@ func read_state(data: Dictionary) -> void:
 		if request.is_empty():
 			request["stone"] = 1
 			paid["stone"] = 1
+	cargo_enabled = bool(data.get("cargo_enabled",true))
 	depot_level = maxi(1,int(data.get("depot_level",1)))
 	if game.factory != null and game.factory.hq != null:
 		game.factory.hq.inv.per_item_cap = capacity(depot_level)
 
 func state() -> Dictionary:
-	return {"depot_level":depot_level,"rules":rules,"start_span":start_span,"prices":prices, "request":request, "paid":paid, "due":due}
+	return {"cargo_enabled":cargo_enabled,"depot_level":depot_level,"rules":rules,"start_span":start_span,"prices":prices, "request":request, "paid":paid, "due":due}
 
 func setup(data: Dictionary) -> void:
 	read_state(data)

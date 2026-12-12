@@ -110,7 +110,7 @@ func collect(id: int, pl) -> bool:
 	return true
 
 func spawn(kind: String) -> void:
-	if drift.size() >= int(game.island.rule("cargo_max")) or game.island.shore.is_empty(): return
+	if not game.island.cargo_enabled or drift.size() >= int(game.island.rule("cargo_max")) or game.island.shore.is_empty(): return
 	var anchor: Vector3 = game.player.position
 	var closest: Vector2i = World.world_to_cell(anchor)
 	if not game.island.shore_indices.has(closest):
@@ -133,6 +133,7 @@ func spawn(kind: String) -> void:
 
 func arrivals(elapsed: float) -> void:
 	if Net.is_client(): return
+	if not game.island.cargo_enabled: return
 	spawn_timer -= elapsed
 	if spawn_timer > 0.: return
 	spawn_timer = game.island.rule("cargo_interval")

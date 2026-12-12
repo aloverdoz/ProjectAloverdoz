@@ -173,7 +173,8 @@ var _face_cache := {}          # тип здания -> AABB нижней час
 var acc := 0.0
 var sim_time := 0.0
 const AUTO_BUFFER := 50
-const TRANSPORT_STEP := TICK / 10.0
+const TRANSPORT_STEPS := 40
+const TRANSPORT_STEP := TICK / TRANSPORT_STEPS
 var tick_i := 0
 var sched := {}
 var hop_ticks := 10
@@ -1719,6 +1720,8 @@ func set_item(b: B, item: String, t_in := -1.0) -> void:
 	# время въезда считаем точно (а не по такту), чтобы скорость ленты не округлялась
 	if t_in < 0.0 and b.beh == "belt" and b.t_free >= 0.0:
 		t_in = maxf(b.t_free, sim_time - TICK)   # 1.1.15: из здания — с момента, когда лента освободилась (раньше Mk4 давала 375/мин вместо 480)
+	if b.beh in ["merger","splitter"] and t_in >= 0.0:
+		t_in = maxf(t_in,b.t_free)
 	b.t_in = t_in if t_in >= 0.0 and t_in > sim_time - TICK * 2.0 else sim_time
 	_schedule(b, tick_i + maxi(1, ceili((b.t_in + b.period - sim_time) / TRANSPORT_STEP - 0.001)))
 	if b.beh == "belt":
@@ -1728,7 +1731,7 @@ func set_item(b: B, item: String, t_in := -1.0) -> void:
 func clear_item(b: B) -> void:
 	if b.item != "":
 		items_on_belts -= 1
-		if b.beh == "belt":
+		if b.beh in ["belt","merger","splitter"]:
 			b.t_free = minf(sim_time, b.t_in + b.period)
 	b.item = ""
 	if b.beh == "belt" and belt_item_key.has(b):
@@ -1851,7 +1854,7 @@ func reinforce(b: B, level: int) -> void:
 
 func upgrade_target(t: String, cell: Vector2i):
 	var old = building_at(cell)
-	if old != null and old.type == t and old.beh == "belt" and int(old.bstate.get("belt_level",1)) < 5:
+	if old != null and old.type == t and old.beh == "belt" and int(old.bstate.get("belt_level",1)) < 10:
 		return old
 	if old == null or old.beh == "foundation" or old == hq or old.type == t or old.cell != World.wc(cell):
 		return null
@@ -2254,7 +2257,7 @@ func _tick(dt: float) -> void:
 	var _q := Time.get_ticks_usec() if pf else 0
 	if power_dirty:
 		_rebuild_power()
-	for substep in 10:
+	for substep in TRANSPORT_STEPS:
 		sim_time += TRANSPORT_STEP
 		tick_i += 1
 		_transport_step()
@@ -2512,7 +2515,7 @@ static func link_mode(b) -> String:
 func _link_budget(b: B) -> int:
 	if b.link_at != sim_time:
 		var elapsed := TICK if b.link_at < 0 else clampf(sim_time - b.link_at, 0.0, TICK)
-		var rate := maxf(0.0, float(link_cfg().get("take_per_min", 5000.0))) / 60.0
+		var rate := maxf(0.0, float(link_cfg().get("take_per_min", 20000.0))) / 60.0
 		var carried := b.link_credit if elapsed < TICK - 0.000001 else fmod(b.link_credit, 1.0)
 		b.link_credit = minf(ceilf(TICK * rate) + 1.0, carried + elapsed * rate * sat_c(b))
 		b.link_at = sim_time
@@ -2667,7 +2670,7 @@ func _crafter(b: B, dt: float) -> void:
 		var rid := _pick_recipe(b)
 		if rid == "":
 			b.idle_key = key
-			b.idle_until = tick_i + 100
+			b.idle_until = tick_i + 400
 			if b.fuel != null and b.recipe == "" and b.fuel.first_item() == "":
 				# 1.1.11: топливо лежит в сырье, а топка пуста — переложить (старые сохранения)
 				for k in b.inv.totals():
@@ -2819,7 +2822,7 @@ func _split(b: B) -> void:
 	if not (b.p("smart", false) and b.cfg.has("outs")):
 		if _try_outs(b, OUT_RELS):
 			return
-		_schedule(b, tick_i + 20)
+		_schedule(b, tick_i + 80)
 		return
 	_seen(b)
 	var spec := []
@@ -2839,11 +2842,11 @@ func _split(b: B) -> void:
 	if not spec.is_empty():
 		if _try_outs(b, spec):
 			return
-		_schedule(b, tick_i + 20)
+		_schedule(b, tick_i + 80)
 		return
 	if _try_outs(b, common) or _try_outs(b, over):
 		return
-	_schedule(b, tick_i + 20)
+	_schedule(b, tick_i + 80)
 
 
 ## 21: на повороте ленты Mk1–Mk2 предмет может слететь и упасть рядом (бортики спасают).
@@ -4563,5 +4566,5 @@ func _retry_output(b: B, receiver: B) -> void:
 	if receiver != null and receiver.beh in ["belt","splitter","merger"] and receiver.item != "" and b not in receiver.waiters:
 		receiver.waiters.append(b)
 	# Junctions have a short transit cooldown. Full machines only need an occasional retry.
-	var delay := 2 if receiver != null and receiver.beh in ["junction","merger"] and receiver.item == "" else 20
+	var delay := 1 if receiver != null and receiver.beh in ["junction","merger"] and receiver.item == "" else 80
 	_schedule(b,tick_i + delay)

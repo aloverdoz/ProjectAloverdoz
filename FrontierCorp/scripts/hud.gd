@@ -151,7 +151,7 @@ class Win extends PanelContainer:
 		var room := bottom - 8.0 - maxf(top, 4.0) - chrome
 		if room < 180.0:
 			room = maxf(180.0, bottom - 16.0 - chrome)   # совсем мало места — тогда окно поднимается
-		var want := minf(body.get_combined_minimum_size().y, room)
+		var want := room if id == "building" else minf(body.get_combined_minimum_size().y, room)
 		if id == "inventory" and user_size.x <= 0.0:
 			custom_minimum_size.x = minf(vs.x-12.0, maxf(480.0,vs.x*.56))
 		if user_size.y > 0.0:
@@ -624,6 +624,9 @@ func _update_mode_hud(delta: float) -> void:
 	_mode_a = move_toward(_mode_a, 1.0 if on else 0.0, delta * 6.0)
 	mode_box.visible = _mode_a > 0.01 and mode_title.text != ""
 	mode_edge.visible = _mode_a > 0.01 and bool(mode_cfg().get("edge", true))
+	if mode_box.visible and panels.has("wave"):
+		var wave: Control = panels.wave
+		mode_box.position.y = maxf(float(mode_cfg().get("top",92)),wave.position.y + wave.size.y * wave.scale.y + 8)
 	mode_box.modulate.a = _mode_a
 	mode_edge.modulate.a = _mode_a
 	if mode_edge.visible:
@@ -739,6 +742,7 @@ func _win(id: String, title: String, w: float, refresher := Callable()) -> Win:
 	win.body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	win.body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	win.scroll = ScrollContainer.new()
+	win.scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	win.scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	win.scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	win.scroll.add_child(win.body)
@@ -2137,6 +2141,7 @@ func _refresh_building() -> void:
 		st.text = game.island.description()+"\nСдавайте по частям из рюкзака и хранилища монумента."
 	elif bld.type == "campfire" and game.island != null:
 		st.text += "\n" + ("Костёр погас" if bld.bstate.get("extinguished",false) else "Огонь горит") + (" · под крышей" if game.island.sheltered(bld.center()) else " · под открытым небом")
+	st.text = Lang.t(st.text)
 	_steady(st)
 	if w.has_meta("tune_ui") and Tuning.kind_of(bld) != "":
 		(w.get_meta("tune_ui") as RichTextLabel).text = Tuning.info(bld)
@@ -2307,6 +2312,7 @@ func _build_building_body(w: Win) -> void:
 	w.set_meta("hp_bar", hpb)
 	w.set_meta("hp_lbl", hpl)
 	var st := UI.rich("", 14)
+	st.custom_minimum_size.y = 112 if bld.beh in ["crafter","miner"] else 60
 	tv.add_child(st)
 	w.set_meta("status", st)
 	top.add_child(tv)
@@ -3562,6 +3568,14 @@ func _scan_row(id: String) -> Control:
 	return row
 
 
+var trade_page := 0
+const TRADE_ROWS := 12
+
+func _trade_page_change(step: int) -> void:
+	trade_page += step
+	windows.trade.set_meta("rev", -1)
+	_refresh_trade()
+
 func _refresh_trade() -> void:
 	var w: Win = windows.trade
 	var hq = game.factory.hq
@@ -3585,9 +3599,20 @@ func _refresh_trade() -> void:
 		for h in ["", DB.tx("tr_item", "Товар"), DB.tx("tr_have", "Есть"), DB.tx("tr_price", "Цена за шт."), DB.tx("tr_sell", "Продать"), DB.tx("tr_buy", "Купить")]:
 			g.add_child(UI.small(h))
 		var rows := []
-		for id in DB.data.items:
-			if int(DB.item(id).get("price", 0)) <= 0 or not DB.is_known(id):
-				continue
+		var goods: Array = DB.data.items.keys().filter(func(id): return int(DB.item(id).get("price",0)) > 0 and DB.is_known(id))
+		var pages := maxi(1, ceili(float(goods.size()) / TRADE_ROWS))
+		trade_page = clampi(trade_page,0,pages-1)
+		var nav := UI.hbox(12)
+		var prev := UI.button("◀",func(): _trade_page_change(-1))
+		var next := UI.button("▶",func(): _trade_page_change(1))
+		prev.disabled = trade_page == 0
+		next.disabled = trade_page == pages-1
+		nav.add_child(prev)
+		nav.add_child(UI.label("%d / %d" % [trade_page+1,pages],16))
+		nav.add_child(next)
+		w.body.add_child(nav)
+		w.body.move_child(nav,scroll.get_index())
+		for id in goods.slice(trade_page * TRADE_ROWS,(trade_page+1) * TRADE_ROWS):
 			var ic := UI.item_icon(id, 28)
 			ic.mouse_filter = Control.MOUSE_FILTER_PASS
 			ic.tooltip_text = UI.item_tip(id)
@@ -3626,10 +3651,12 @@ func _refresh_trade() -> void:
 	var hd: RichTextLabel = w.get_meta("head")
 	hd.text = DB.t(DB.tx("trade_head", "Кредиты: [color=#ffd36b]{credits}[/color]. Станция забирает товар сначала со склада штаба, потом из рюкзака, и присылает челнок."), {"credits": game.credits}) + (
 		"\n[color=#ff8aa0]Станция платит вдвое меньше Чёрного рынка — продавать выгоднее там.[/color]" if Blocks.econ_on() else "")
+	var stored: Dictionary = hq.inv.totals() if hq else {}
+	var carried: Dictionary = game.player.inv.totals()
 	for r in w.get_meta("rows"):
 		var id: String = r[0]
-		var in_hq: int = hq.inv.count(id) if hq else 0
-		var in_bag: int = game.player.inv.count(id)
+		var in_hq := int(stored.get(id,0))
+		var in_bag := int(carried.get(id,0))
 		var have := in_hq + in_bag
 		r[1].text = str(have)
 		r[1].add_theme_color_override("font_color", UI.TEXT if have > 0 else UI.DIM)
@@ -4849,7 +4876,7 @@ func _link_panel(w: Win) -> void:
 	row.add_child(bt)
 	v.add_child(row)
 	var every := int(lc.get("loss_every", 2))
-	var details := "До %d ед./мин при полном питании · Энергия: %d" % [int(lc.get("take_per_min", 5000)), int(b.p("power", 0))]
+	var details := "До %d ед./мин при полном питании · Энергия: %d" % [int(lc.get("take_per_min", 20000)), int(b.p("power", 0))]
 	if every > 1: details += " · Теряется каждый %d-й предмет" % every
 	v.add_child(_wrap(UI.small(details)))
 	if take:
@@ -5367,21 +5394,32 @@ func _update_depot_bar() -> void:
 		depot_bar = VBoxContainer.new()
 		root.add_child(depot_bar)
 		depot_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		depot_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-		depot_bar.anchor_left = .20
-		depot_bar.anchor_right = .80
+		depot_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		depot_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		depot_bar.size.x = 288
 		depot_counts = _stock_label()
+		depot_counts.fit_content = false
+		depot_counts.scroll_active = true
+		depot_counts.mouse_filter = Control.MOUSE_FILTER_PASS
+		depot_counts.add_theme_color_override("font_outline_color", Color.BLACK)
+		depot_counts.add_theme_constant_override("outline_size", 4)
 		depot_bar.add_child(depot_counts)
 		depot_button = UI.button("Все запасы",_open_stock)
 		depot_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		depot_bar.add_child(depot_button)
-	var wave: Control = panels.get("wave")
-	depot_bar.position.y = wave.position.y + wave.size.y * wave.scale.y + 4 if wave and wave.visible else 8
+	var quests: Control = panels.get("quests")
+	var top := quests.position.y + quests.size.y * quests.scale.y + 12 if quests and quests.visible else 245.0
+	var bottom := root.size.y - 190.0
+	depot_bar.visible = not any_window_open() and not game.photo_mode
+	depot_bar.position = Vector2(root.size.x - 304, maxf(top, root.size.y * .45))
 	var totals: Dictionary = game.factory.hq.inv.totals()
 	var pins: Array = Prefs.get_value("depot_pins",["stone","iron_ingot"])
 	if Prefs.get_value("depot_show_all",true): pins = _stock_ids(totals)
-	depot_counts.text = "[center]" + _stock_text(pins,totals,"    ·    ") + "[/center]"
-	depot_counts.visible = not pins.is_empty()
+	var room := maxf(0, bottom - depot_bar.position.y - 44)
+	depot_counts.custom_minimum_size.y = minf(room, minf(240, pins.size() * 27))
+	var content := "[right]" + _stock_text(pins,totals,"\n") + "[/right]"
+	if content != depot_counts.text: depot_counts.text = content
+	depot_counts.visible = not pins.is_empty() and room >= 26
 	depot_button.visible = Prefs.get_value("depot_shortcut",true)
 	if is_open("stock"):
 		var body: Control = windows.stock.body
@@ -5392,7 +5430,7 @@ func _filtered_stock(totals: Dictionary, text: String) -> Array:
 	var query := text.strip_edges().to_lower()
 	var ids := _stock_ids(totals)
 	if query.is_empty(): return ids
-	return ids.filter(func(k): return query in DB.item_name(k).to_lower() or query in str(k).to_lower())
+	return ids.filter(func(k): return query in Lang.t(DB.item_name(k)).to_lower() or query in str(k).to_lower())
 
 func _stock_label() -> RichTextLabel:
 	var label := RichTextLabel.new()
@@ -5412,7 +5450,7 @@ func _stock_text(ids: Array, totals: Dictionary, separator: String) -> String:
 	for id in ids:
 		var n := int(totals.get(id,0))
 		var color := "#ff796e" if n >= game.factory.hq.inv.per_item_cap else "#86dd98"
-		entries.append("[color=#ffd38c]%s[/color]  [color=%s]%d[/color]" % [DB.item_name(id),color,n])
+		entries.append("[color=#ffd38c]%s[/color]  [color=%s]%d[/color]" % [Lang.t(DB.item_name(id)),color,n])
 	return separator.join(entries)
 
 func _open_stock() -> void:
@@ -5432,7 +5470,18 @@ func _open_stock() -> void:
 
 func _depot_controls(w: Win) -> void:
 	w.body.add_child(UI.section("Запасы монумента"))
-	for option in [["depot_show_all","Отображать все ресурсы сверху"],["depot_shortcut","Кнопка «Все запасы» сверху"]]:
+	if not Net.is_client():
+		var cargo := CheckBox.new()
+		cargo.text = "Бочки и ящики у берега"
+		cargo.button_pressed = game.island.cargo_enabled
+		cargo.toggled.connect(func(on):
+			game.island.cargo_enabled = on
+			if not on:
+				var fishing = game.island.fishing
+				for d in fishing.drift.duplicate():
+					if not d.held: fishing.discard(d))
+		w.body.add_child(cargo)
+	for option in [["depot_show_all","Отображать все ресурсы справа"],["depot_shortcut","Кнопка «Все запасы» справа"]]:
 		var check := CheckBox.new()
 		check.text = option[1]
 		check.button_pressed = Prefs.get_value(option[0],true)
@@ -5486,13 +5535,13 @@ func _refresh_depot(w: Win) -> void:
 	controls[1].disabled = id == ""
 	controls[5].disabled = id == ""
 	controls[1].text = "Убрать с экрана" if id in Prefs.get_value("depot_pins",["stone","iron_ingot"]) else "Показать на экране"
-	controls[2].text = "Уровень %d · Лимит %d · " % [game.island.depot_level,bld.inv.per_item_cap] + (_stock_text([id],totals,"") if id != "" else "Нет ресурсов по запросу")
+	controls[2].text = Lang.t("Уровень %d · Лимит %d · ") % [game.island.depot_level,bld.inv.per_item_cap] + (_stock_text([id],totals,"") if id != "" else "Нет ресурсов по запросу")
 	var price: Dictionary = game.island.depot_price()
 	var parts := PackedStringArray()
 	var ready := true
 	for item in price:
 		parts.append("%s × %d" % [DB.item_name(item),price[item]])
 		if game.factory.available(item)<price[item]: ready=false
-	controls[3].text = "Увеличить до %d · %s" % [game.island.capacity(game.island.depot_level+1),", ".join(parts)]
+	controls[3].text = Lang.t("Увеличить до %d · %s") % [game.island.capacity(game.island.depot_level+1),", ".join(parts)]
 	controls[3].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	controls[3].disabled = not ready or game.island.capacity(game.island.depot_level+1) <= bld.inv.per_item_cap

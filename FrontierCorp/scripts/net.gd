@@ -2009,7 +2009,7 @@ func bld_sync(bytes: PackedByteArray, size: int) -> void:
 				var previous := int(b.bstate.get("belt_level",1))
 				b.bstate = e[7]
 				if b.beh == "belt" and int(b.bstate.get("belt_level",1)) != previous:
-					f.reinforce(b,clampi(int(b.bstate.get("belt_level",1)),1,5))
+					f.reinforce(b,clampi(int(b.bstate.get("belt_level",1)),1,10))
 
 
 ## Здание разрушено монстрами у хозяина.

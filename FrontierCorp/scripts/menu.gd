@@ -609,7 +609,7 @@ func _page_new() -> void:
 	ob.focus_mode = Control.FOCUS_NONE
 	ob.add_item("Океан · остров %d×%d" % [DB.shore_start_size(),DB.shore_start_size()])
 	ob.add_item(DB.tx("map_fixed", "Готовая карта игры"))
-	ob.add_item("Материк · процедурная карта")
+	ob.add_item("Материк · пре-альфа")
 	ob.set_item_disabled(1, str(wd.get("map_file", "")) == "")
 	mode = "fixed" if wd.get("map_mode", "procedural") == "fixed" and str(wd.get("map_file", "")) != "" else mode
 	ob.select(1 if mode == "fixed" else (2 if mode == "procedural" else 0))

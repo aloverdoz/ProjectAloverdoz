@@ -2929,10 +2929,10 @@ func mode_text() -> String:
 			why = "Не хватает: " + missing_text(_scaled_cost(build_type), factory.build_available)
 		if _is_belt(build_type):
 			var placed = factory.building_at(hover_cell)
-			if placed != null and placed.type == build_type and int(placed.bstate.get("belt_level",1)) == 5:
-				why = "Максимальное усиление ×5"
+			if placed != null and placed.type == build_type and int(placed.bstate.get("belt_level",1)) >= 10:
+				why = "Максимальное усиление ×10"
 			elif upb == null and why == "":
-				why = "Та же лента поверх: ×2…×5 · цена шагов 6, 12, 24, 48 базовых стоимостей"
+				why = "Та же лента поверх до ×10 · первое усиление стоит 30 базовых цен, затем вдвое дороже"
 		var drag := " · тяните мышью для линии" if (build_type in ["wall", "wall_wood", "fence", "floor"] or _is_belt(build_type)) else ""
 		return "%s: ЛКМ — поставить%s · R — повернуть · ПКМ — отмена %s" % [DB.building(build_type).get("name", build_type), drag, ("· " + why) if why != "" else ""]
 	var it := DB.item(player.selected_item())
@@ -3954,7 +3954,7 @@ func _gnome_check(g) -> void:
 
 func belt_upgrade_cost(b) -> Dictionary:
 	var price := _scaled_cost(b.type)
-	var multiplier := 3 * (1 << int(b.bstate.get("belt_level", 1)))
+	var multiplier := 15 * (1 << int(b.bstate.get("belt_level", 1)))
 	for id in price:
 		price[id] *= multiplier
 	return price
@@ -3962,8 +3962,8 @@ func belt_upgrade_cost(b) -> Dictionary:
 
 func belt_upgrade_hint(b) -> String:
 	var level := int(b.bstate.get("belt_level", 1))
-	if level >= 5:
-		return "Максимальное усиление ×5"
+	if level >= 10:
+		return "Максимальное усиление ×10"
 	var parts := PackedStringArray()
 	var price := belt_upgrade_cost(b)
 	for id in price:
@@ -5262,7 +5262,7 @@ func load_game(data: Dictionary) -> void:
 		nb.timer = float(b.get("timer", 0.0))
 		if b.has("bstate"):
 			nb.bstate = b.bstate
-			if nb.beh == "belt" and nb.bstate.has("belt_level"): factory.reinforce(nb,clampi(int(nb.bstate.belt_level),2,5))
+			if nb.beh == "belt" and nb.bstate.has("belt_level"): factory.reinforce(nb,clampi(int(nb.bstate.belt_level),2,10))
 			if nb.beh == "belt" and nb.bstate.get("rails", false):
 				factory.set_rails(nb, true)
 		nb.tripped = bool(b.get("tripped", false))
