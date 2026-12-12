@@ -522,8 +522,8 @@ func _hello_do(id: int, n: String, c: String, ver: int, gname: String, gver: Str
 	data["net"] = {"peers": peers, "you": id, "room": room}
 	if own_wallets():
 		data["credits"] = int(wallets[n])
-	var bytes := var_to_bytes(data).compress(FileAccess.COMPRESSION_ZSTD)
-	rpc_id(id, "welcome", bytes, var_to_bytes(data).size())
+	var raw := var_to_bytes(data)
+	rpc_id(id, "welcome", raw.compress(FileAccess.COMPRESSION_ZSTD), raw.size())
 	rpc("peer_joined", id, n, c)
 	_spawn_puppet(id)
 	if uid != "" and saved.has(n):

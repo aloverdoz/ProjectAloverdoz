@@ -27,6 +27,7 @@ var work_players: Array = []   # [{p: AudioStreamPlayer3D, id: String, vol: floa
 
 func setup() -> void:
 	game = get_parent()
+	if Net.dedicated: return
 	ensure_buses()
 	listener = AudioListener3D.new()
 	add_child(listener)
@@ -141,6 +142,7 @@ func _pick(d: Dictionary, id: String) -> AudioStream:
 
 ## Проиграть звук по имени в точке мира.
 func play(id: String, pos: Vector3, pitch_k := 1.0) -> void:
+	if Net.dedicated: return
 	if id == "":
 		return
 	var d := _def(id)
@@ -171,6 +173,7 @@ func play(id: String, pos: Vector3, pitch_k := 1.0) -> void:
 
 ## Звук интерфейса (без положения в мире).
 func play_ui(id: String, pitch_k := 1.0) -> void:
+	if Net.dedicated: return
 	var d := _def(id)
 	var s := _pick(d, id)
 	if s == null:
@@ -202,11 +205,13 @@ func _looped(s: AudioStream) -> AudioStream:
 
 ## Состояние музыки: menu, day, night, wave. Смена — плавная.
 func set_music(state: String) -> void:
+	if Net.dedicated: return
 	var music: Dictionary = DB.data.get("music",{})
 	var fade: float = game.island.rule("music_fade") if game.island != null else float(music.get("crossfade",4.))
 	deck.configure(music.get(state,[]),fade,float(music.get("volume",-13.)))
 
 func set_ambient(id: String) -> void:
+	if Net.dedicated: return
 	if id == ambient_id:
 		return
 	ambient_id = id
@@ -224,6 +229,7 @@ func set_ambient(id: String) -> void:
 
 ## Каждый кадр: слушатель у героя, гул машин рядом, музыка по времени суток.
 func update(delta: float, cam_basis: Basis) -> void:
+	if Net.dedicated: return
 	if game == null or game.player == null:
 		return
 	listener.global_transform = Transform3D(cam_basis, game.player.position + Vector3(0, 6, 0))

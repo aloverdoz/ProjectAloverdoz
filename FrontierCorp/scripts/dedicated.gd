@@ -1005,7 +1005,7 @@ static func client_check(net, g) -> void:
 	await tree.create_timer(0.5).timeout
 	net.leave()
 	await tree.create_timer(0.5).timeout
-	tree.quit()
+	preload("res://scripts/music_deck.gd").quit_cleanly(tree)
 
 
 ## B-1 r6: запасные копии мира slot (имя «slot_ГГГГ-ММ-ДД_…»), по возрастанию.

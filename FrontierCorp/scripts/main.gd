@@ -4933,8 +4933,13 @@ func net_exit() -> void:
 	Net._self().leave()
 
 
+var quitting := false
+
 func quit_game() -> void:
+	if quitting: return
+	quitting = true
 	await net_exit()
+	set_process(false)
 	preload("res://scripts/music_deck.gd").quit_cleanly(get_tree())
 
 

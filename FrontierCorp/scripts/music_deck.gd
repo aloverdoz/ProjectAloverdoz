@@ -39,6 +39,7 @@ func _ready() -> void:
 		voices.append(voice)
 
 func configure(tracks: Array, seconds: float, db: float) -> void:
+	if Net.dedicated or get_tree().has_meta("audio_shutdown"): return
 	duration = clampf(seconds,.1,30.)
 	gain = db_to_linear(clampf(db,-80.,6.))
 	if external_library: tracks = external_tracks
@@ -110,13 +111,18 @@ func _process(_delta: float) -> void:
 		advance(maxf(.025,left))
 
 
-# Stop both sides of a crossfade before the audio server shuts down.
+# Stop UI, ambient, 3D and music voices before the audio server shuts down.
+# A long loading frame can consume an entire SceneTree timer immediately.
 static func quit_cleanly(tree: SceneTree) -> void:
+	if tree.has_meta("audio_shutdown"): return
+	tree.set_meta("audio_shutdown", true)
 	var deck = DB.get_node_or_null("BackgroundMusic")
-	if deck != null:
-		deck.set_process(false)
-		for voice in deck.voices:
+	if deck != null: deck.set_process(false)
+	for kind in ["AudioStreamPlayer", "AudioStreamPlayer3D", "AudioStreamPlayer2D"]:
+		for voice in tree.root.find_children("*", kind, true, false):
 			voice.stop()
 			voice.stream = null
-		await tree.create_timer(0.12, true, false, true).timeout
+	var end := Time.get_ticks_msec() + 180
+	while Time.get_ticks_msec() < end:
+		await tree.process_frame
 	tree.quit()

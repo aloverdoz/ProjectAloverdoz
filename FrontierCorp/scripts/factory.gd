@@ -309,9 +309,10 @@ func _make_belt_renderer(bt: String) -> void:
 		bm.set_shader_parameter("speed", sp)
 		belt_mats["%s@%d" % [bt, k]] = bm
 		var r := PartRenderer.new()
-		r.chunk = render_chunk()
+		r.chunk = minf(render_chunk(), 32.0)
 		if k == 0:
-			for pt in parts:
+			# Batch the rigid frame by material. Keep the scrolling belt as its own surface.
+			for pt in ModelLib.merged_parts(belt_model, false):
 				var m: Material = pt[1]
 				if m is ShaderMaterial and (m as ShaderMaterial).shader == ModelLib.BELT_SHADER:
 					m = bm
@@ -1641,7 +1642,7 @@ func _item_r(mk: String, model: String, ms: float, key: String) -> PartRenderer:
 		im.set_shader_parameter("speed", float(p[1]))
 		item_mats[mk] = im
 	var r := PartRenderer.new()
-	r.chunk = render_chunk()
+	r.chunk = minf(render_chunk(), 24.0)
 	r.add_part(belt_item_mesh(model, ms), item_mats[mk], Transform3D.IDENTITY, Color(1, 1, 1, 0), false, false)
 	add_child(r)
 	item_renderers[key] = r
@@ -1708,6 +1709,7 @@ func belt_item_mesh(model: String, ms := 1.0) -> ArrayMesh:
 				if norms is PackedVector3Array and norms.size() > vi:
 					st.set_normal((xf.basis * norms[vi]).normalized())
 				st.add_vertex(xf * verts[vi])
+	st.index()
 	var m := st.commit()
 	_belt_meshes[mk] = m
 	return m
@@ -3729,6 +3731,8 @@ var _near_active := 0.0
 var _emit_t := 0.0
 ## Звуки работы рядом с героем: id звука -> {d: до ближайшего, pos: где он, n: сколько таких машин}
 var work_near := {}
+var _effect_sources := []
+var _effect_revision := -1
 
 ## Источники частиц задаются в модели: "emitters": [{kind, pos, when, rate, size}].
 func _update_emitters(delta: float) -> void:
@@ -3741,9 +3745,10 @@ func _update_emitters(delta: float) -> void:
 	var pp: Vector3 = game.player.position
 	var near := 0
 	var wn := {}
-	for b in all:
-		if b.beh == "belt":
-			continue
+	if _effect_revision != rev:
+		_effect_sources = all.filter(func(b): return b.beh != "belt")
+		_effect_revision = rev
+	for b in _effect_sources:
 		var d := World.dist(pp, b.center())
 		if d > 55.0:
 			continue

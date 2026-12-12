@@ -42,6 +42,7 @@ func _ready() -> void:
 	if OS.has_feature("balance_editor") or (OS.has_feature("colony_suite") and DB.studio):
 		get_tree().change_scene_to_file.call_deferred("res://scenes/editor.tscn")
 		return
+	get_tree().set_auto_accept_quit(false)
 	_built_lang = Lang.current()
 	UI.use_game_style(true)
 	theme = UI.theme()
@@ -1966,6 +1967,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 
 
 func _exit_tree() -> void:
+	if background_ready: get_tree().set_auto_accept_quit(true)
 	if _set_hud != null and is_instance_valid(_set_hud):
 		_set_hud.free()
 		_set_hud = null
@@ -2014,3 +2016,7 @@ func _prefs_test() -> void:
 		if not (ok1 and ok2): res.append(false)
 	print("TEST menu_prefs19 vol=", res, " live=", live, " ", "OK" if res == [true, true] else "FAIL")
 	get_tree().quit()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_inside_tree() and get_tree().current_scene == self:
+		preload("res://scripts/music_deck.gd").quit_cleanly(get_tree())

@@ -969,6 +969,7 @@ func open(id: String) -> void:
 	var w: Win = windows[id]
 	var was := w.visible
 	w.visible = true
+	if custom.has(id): _update_custom_windows()
 	root.move_child(w, -1)
 	if refreshers.has(id):
 		refreshers[id].call()
@@ -4302,11 +4303,12 @@ func _build_custom_windows() -> void:
 
 
 func _update_custom_windows() -> void:
-	var vals: Dictionary = game.ui_values()
+	var vals := {}
 	for id in custom:
 		var c: Dictionary = custom[id]
 		if not c.win.visible:
 			continue
+		if vals.is_empty(): vals = game.ui_values()
 		for pair in c.elems:
 			var n: Control = pair[0]
 			var e: Dictionary = pair[1]
@@ -4315,7 +4317,8 @@ func _update_custom_windows() -> void:
 					var t: String = e.get("text", "")
 					for k in vals:
 						t = t.replace("{%s}" % k, str(vals[k]))
-					(n as RichTextLabel).text = t
+					if (n as RichTextLabel).text != t:
+						(n as RichTextLabel).text = t
 				"bar":
 					var pb: ProgressBar = n.get_child(1)
 					pb.max_value = 1.0
@@ -5591,12 +5594,12 @@ func _refresh_depot(w: Win) -> void:
 	controls[1].disabled = id == ""
 	controls[5].disabled = id == ""
 	controls[1].text = "Убрать с экрана" if id in Prefs.get_value("depot_pins",["stone","iron_ingot"]) else "Показать на экране"
-	controls[2].text = Lang.t("Уровень %d · Лимит %d · ") % [game.island.depot_level,bld.inv.per_item_cap] + (_stock_text([id],totals,"") if id != "" else "Нет ресурсов по запросу")
+	controls[2].text = Lang.t("Уровень %d · Лимит %d · ") % [game.island.depot_level,bld.inv.per_item_cap] + (_stock_text([id],totals,"") if id != "" else Lang.t("Нет ресурсов по запросу"))
 	var price: Dictionary = game.island.depot_price()
 	var parts := PackedStringArray()
 	var ready := true
 	for item in price:
-		parts.append("%s × %d" % [DB.item_name(item),price[item]])
+		parts.append("%s × %d" % [Lang.t(DB.item_name(item)),price[item]])
 		if game.factory.available(item)<price[item]: ready=false
 	controls[3].text = Lang.t("Увеличить до %d · %s") % [game.island.capacity(game.island.depot_level+1),", ".join(parts)]
 	controls[3].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
