@@ -215,6 +215,12 @@ func _ready() -> void:
 	rebuild()
 
 
+func _exit_tree() -> void:
+	# Release the scripted translator before Godot shuts down the script runtime.
+	if tr_obj != null and TranslationServer.get_translation_object("en") == tr_obj:
+		TranslationServer.remove_translation(tr_obj)
+
+
 func current() -> String:
 	var l := str(Prefs.get_value("language", "ru"))
 	return l if l in SUPPORTED else "ru"
