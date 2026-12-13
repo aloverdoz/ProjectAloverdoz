@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Frontier Corp · Копия острова</title>
+<style>
+body{background:#121c22;color:#e5efee;font:17px/1.5 system-ui;margin:8vh auto;width:min(92%,660px)}main{background:#1b2b32;border:1px solid #45606b;padding:6%;border-radius:16px}
+strong,h1{color:#ffd295}strong{font-size:14px;letter-spacing:2px}h1{line-height:1.15}p{color:#bfd1da}input,select,a{font:inherit;color:#13222a;background:#95e4cf;padding:.55em;border-radius:6px;border:0;max-width:95%}a{display:inline-block;text-decoration:none;margin:.4em 0}a[hidden]{display:none}output{color:#ffd295;display:block;margin:1em 0}
+</style>
+<main><strong>FRONTIER CORP　/　29</strong>
+<h1>Копия острова с новой логистикой</h1>
+<p>Только для совместимой планировки. Инструмент меняет подачу руды и вывоз слитков, закрывает два разрыва и подключает лесопилки. Это редакторская правка без списания материалов. Изученные технологии, грузы и запасы сохраняются.</p>
+<p>Выбери исходный файл мира, без .meta в имени. Обработка идёт локально. Оригинал останется на месте.</p>
+<input type="file" id="src" accept=".json">
+<p>Свободная ячейка <select id="slot"></select></p>
+<output id="statusBox" role="status"></output>
+<a id="world" hidden>Скачать мир</a> <a id="meta" hidden>Скачать описание</a>
+<p>Закрой игру и помести оба файла рядом с исходным сохранением. Не заменяй имеющиеся файлы. В версии 29 выбери «Загрузить» и нужную ячейку.</p>
+</main><script>
+function repair(s){
+ const fail=()=>{throw Error("Планировка не совпадает. Используйте исходный save2.json за 119-й день.")}
+ if(s.game!=="Frontier Corp" || s.day_n!==119 || s.buildings?.length!==1804)fail()
+ const map=new Map(s.buildings.map(b=>[String(b.c),b]))
+ function get(x,y,t){
+  const b=map.get(x+","+y)
+  if(!b||b.t!==t)fail()
+  return b
+ }
+ function merge(x,y,t,d){
+  const b=get(x,y,t)
+  b.t="merger"; b.hp=300
+  if(d!==undefined)b.d=d
+  delete b.cfg
+  delete b.bstate
+  // Keep the cargo and the actual prior dismantling refund.
+ }
+ for(const [x,y] of [[53,93],[62,98],[71,98],[35,97]]){
+  const u=get(x,y,"splitter")
+  u.t="smart_splitter";u.hp=400;u.cfg={balance:true,double_front:true,outs:{"0":{mode:"any"},"1":{mode:"any"},"3":{mode:"any"}}}
+ }
+ get(77,57,"merger").d=2
+ merge(53,85,"smart_splitter",1)
+ for(const [x,y] of [[53,94],[62,97],[71,97],[35,96]])merge(x,y,"splitter")
+ for(const [x,y] of [[54,100],[54,101],[59,99],[65,99],[68,99],[48,98],[47,98],[46,98],[45,98],[38,98],[37,98],[36,98],[35,98]])merge(x,y,"belt_mk2")
+ for(let x=38;x<=44;x++)merge(x,99,"belt_mk2")
+ for(const [x,y,t,hp] of [[52,99,"merger",300],[57,60,"pole_mk2",320]]){
+  if(map.has(x+","+y))fail()
+  s.buildings.push({t,c:[x,y],d:0,hp,r:"",it:"",paid:{}})
+ }
+ return s
+}
+const el=id=>document.getElementById(id)
+for(let i=8;i;i--)if(i!==2)el("slot").add(new Option(i,i))
+let data=null, token=0
+function links(){
+ for(const id of ["world","meta"]){
+  const a=el(id)
+  if(a.href)URL.revokeObjectURL(a.href)
+  a.hidden=true
+  a.removeAttribute("href")
+  if(!data)continue
+  const obj=id==="world"?data:Object.fromEntries(["saved_at","play_time","day","level","credits","profession","game","version"].map(k=>[k,k==="day"?data.day_n:data[k]]))
+  a.download="save"+el("slot").value+(id==="world"?".json":".meta.json")
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:"application/json"}))
+  a.textContent="Скачать "+a.download
+  a.hidden=false
+ }
+}
+el("slot").onchange=links
+el("src").onchange=async()=>{
+ const current=++token
+ data=null;links()
+ const file=el("src").files[0]
+ if(!file)return
+ try{
+  const raw=await file.text()
+  if(current!==token)return
+  data=repair(JSON.parse(raw))
+  el("statusBox").textContent="Готово. Убедись, что выбранная ячейка свободна."
+  links()
+ }catch{el("statusBox").textContent="Файл не подходит. Нужен исходный save2.json за 119-й день с совпадающей планировкой."}
+}
+</script></html>
