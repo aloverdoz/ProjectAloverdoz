@@ -1,2 +1,2 @@
-740ebbc61975e7c8172c07642b24b836fe5661fd7259d555f4942d0a8c1e0734  FrontierCorp-Windows-x64.zip
+4912cfa69801265cfacf2736f473c3d1a43983fd9df95d2fa93260ffb34a8bcd  FrontierCorp-Windows-x64.zip
 d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562  FrontierCorp.exe

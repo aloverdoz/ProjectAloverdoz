@@ -26,6 +26,9 @@ class B:
 	var supply_cell: Variant = null
 	var t_free := -1.0     # 1.1.15: точное время, когда лента освободилась (предмет из здания въезжает без округления до такта)
 	var next = null
+	# Relative slots, refreshed on the same edits as next. No grid searches per item.
+	var adjacent: Array = []
+	var smart := false
 	var scheduled_tick := -1
 	var waiters: Array = []
 	var kind := 0          # 0 прямая, +1 / -1 поворот
@@ -227,6 +230,7 @@ func renderer(type: String) -> PartRenderer:
 		return renderers[type]
 	var r := ModelLib.make_renderer(DB.building(type).get("model", type), true, false, true)
 	r.chunk = render_chunk()
+	if r.model_id == type: r.add_transport_lod()
 	add_child(r)
 	renderers[type] = r
 	return r
@@ -1481,7 +1485,16 @@ func takes_belt(t) -> bool:
 	return true
 
 
+func _cache_ports(b: B) -> void:
+	b.adjacent.resize(4)
+	for i in 4:
+		b.adjacent[i] = grid.get(World.wc(b.cell + DIRS[(b.dir+i)%4]))
+	b.smart = b.p("smart",false)
+
+
 func _link(b: B) -> void:
+	if b.beh in ["merger","splitter","junction"]:
+		_cache_ports(b)
 	b.next = grid.get(b.front()) if b.beh != "junction" else null
 	b.nexts = []
 	if b.pon:
@@ -1760,6 +1773,7 @@ func _exit_tree() -> void:
 		b.next = null
 		b.nexts.clear()
 		b.waiters.clear()
+		b.adjacent.clear()
 		b.feeder = null
 		b.target = null
 		if b.fuel:
@@ -1809,6 +1823,7 @@ func remove(b: B) -> void:
 		items_on_belts -= 1
 		b.item = ""
 	b.dead = true
+	b.adjacent.clear()
 	if b.beh == "belt":
 		_belt_r(b).remove(b)
 		_drop_item_visual(b)
@@ -2821,7 +2836,8 @@ func in_cap(b: B, item: String) -> int:
 const OUT_RELS := [0, 3, 1]   # вперёд, влево, вправо (относительно направления здания)
 
 func _split(b: B) -> void:
-	if not (b.p("smart", false) and b.cfg.has("outs")):
+	if b.adjacent.is_empty(): _cache_ports(b)
+	if not (b.smart and b.cfg.has("outs")):
 		if _try_outs(b, OUT_RELS):
 			return
 		_schedule(b, tick_i + 80)
@@ -2929,13 +2945,14 @@ func _try_outs(b: B, rels: Array) -> bool:
 	var n := rels.size()
 	for i in n:
 		var rel: int = rels[(b.rr + i) % n]
-		var t = grid.get(World.wc(b.cell + DIRS[(b.dir + rel) % 4]))
+		var t: B = b.adjacent[rel]
 		if t == null or t.next == b:
 			continue
 		if t.beh == "belt" and not _belt_starts_at(t, b):
 			continue   # 1.1.17: лента просто проходит мимо разделителя — он в неё не сыплет
-		if t.item != "" and t.beh in ["belt","splitter","merger"] and b not in t.waiters:
-			t.waiters.append(b)
+		if t.item != "" and t.beh in ["belt","splitter","merger"] and not t.blk:
+			if b not in t.waiters: t.waiters.append(b)
+			continue
 		if accept(t, b.item, b):
 			b.rr = (b.rr + i + 1) % maxi(1, n)
 			clear_item(b)
@@ -2962,27 +2979,22 @@ func _side_of(t: B, from) -> int:
 ## Соединитель: принимает с трёх сторон по очереди (никто не ждёт вечно).
 ## Умный соединитель: главный вход (cfg.prio) пропускается первым, остальные — когда он пуст.
 func _merge_turn(t: B, from) -> bool:
-	var side := _side_of(t, from)
-	if side < 0:
-		return true
-	var prio := int(t.cfg.get("prio", -1)) if t.p("smart", false) else -1
-	var waiting := []
-	var has_item := []
-	for rel in [2, 3, 1]:
-		var n = grid.get(World.wc(t.cell + DIRS[(t.dir + rel) % 4]))
-		if n != null and n != from and n.next == t and n.item != "" and n.beh in ["belt", "splitter", "merger"]:
-			has_item.append(rel)
-			# в очереди только вход, чей предмет уже доехал до соединителя: далёкий не держит остальных
-			if sim_time + 0.001 >= n.t_in + n.period:
-				waiting.append(rel)
+	if not (from is B): return true
+	if t.adjacent.is_empty(): _cache_ports(t)
+	var side := t.adjacent.find(from)
+	if side < 0: return true
+	# A second item from the last input must yield to any ready competitor.
+	var prio := int(t.cfg.get("prio",-1)) if t.smart else -1
 	if prio >= 0:
-		if side != prio and prio in has_item:
-			return false
-		t.rr = side
-		return true
-	# по очереди: тот же вход второй раз подряд — только если больше никто не ждёт
-	if side == t.rr and not waiting.is_empty():
-		return false
+		if side != prio and prio < 4 and prio != 0:
+			var first: B = t.adjacent[prio]
+			if first != null and first.next == t and first.item != "" and first.beh in ["belt","splitter","merger"]:
+				return false
+	elif t.rr == side:
+		for rel in range(1,4):
+			var n: B = t.adjacent[rel]
+			if n != null and n != from and n.next == t and n.item != "" and sim_time + .001 >= n.t_in + n.period and n.beh in ["belt","splitter","merger"]:
+				return false
 	t.rr = side
 	return true
 
@@ -3019,24 +3031,25 @@ func accept(t: B, item: String, from) -> bool:
 			# 21: «Кротовина» — предмет проходит под поперечной лентой насквозь, на другую сторону
 			if from == null or not (from is B) or sim_time < t.t_free - 0.000001:
 				return false
-			for d in 4:
-				if grid.get(World.wc(t.cell + DIRS[d])) == from:
-					var out = grid.get(World.wc(t.cell + DIRS[(d + 2) % 4]))
-					if out == null or out == from or out.next == t:
-						return false
-					if out.beh == "junction":
-						# 1.7: кротовины подряд передают насквозь (раньше между ними нужна была лента)
-						if _jn_depth > 32:
-							return false
-						_jn_depth += 1
-						var ok: bool = accept(out, item, t)
-						_jn_depth -= 1
-						if ok: t.t_free = sim_time + t.period
-						return ok
-					if accept(out,item,t):
-						t.t_free = sim_time + t.period
-						return true
+			if t.adjacent.is_empty(): _cache_ports(t)
+			var d := t.adjacent.find(from)
+			if d >= 0:
+				var out: B = t.adjacent[(d+2)%4]
+				if out == null or out == from or out.next == t:
 					return false
+				if out.beh == "junction":
+					# 1.7: кротовины подряд передают насквозь (раньше между ними нужна была лента)
+					if _jn_depth > 32:
+						return false
+					_jn_depth += 1
+					var ok: bool = accept(out, item, t)
+					_jn_depth -= 1
+					if ok: t.t_free = sim_time + t.period
+					return ok
+				if accept(out,item,t):
+					t.t_free = sim_time + t.period
+					return true
+				return false
 			return false
 		"merger":
 			if t.item == "" and _merge_turn(t, from):
@@ -4529,7 +4542,7 @@ func _transport_step() -> void:
 	var due = sched.get(tick_i)
 	if due != null:
 		sched.erase(tick_i)
-		for b in due:
+		for b: B in due:
 			if b.scheduled_tick != tick_i: continue
 			b.scheduled_tick = -1
 			if b.dead or b.item == "":
@@ -4541,10 +4554,36 @@ func _transport_step() -> void:
 				_split(b)
 				continue
 			if b.beh == "merger":
-				if b.next != null and accept(b.next, b.item, b):
+				var dst: B = b.next
+				if dst == null:
+					continue # _link reschedules occupied nodes on reconnection
+				if dst.beh == "merger" and not dst.blk and not dst.dead and dst.next != b:
+					if dst.item != "":
+						if b not in dst.waiters: dst.waiters.append(b)
+						_schedule(b,tick_i + 80)
+					elif _merge_turn(dst,b):
+						if b.out != null: dst.supply_cell = b.cell
+						set_item(dst,b.item,b.t_in+b.period)
+						clear_item(b)
+					else:
+						_schedule(b,tick_i + 1)
+					continue
+				if dst.beh == "junction" and not dst.blk:
+					# Keep the original substep ordering at crossings, including
+					# simultaneous contenders from perpendicular directions.
+					if sim_time < dst.t_free - .000001:
+						_schedule(b,tick_i + 1)
+						continue
+					var side := dst.adjacent.find(b)
+					if side >= 0:
+						var exit: B = dst.adjacent[(side+2)%4]
+						if exit != null and exit.item != "" and not exit.blk and exit.beh in ["merger","splitter","belt"]:
+							_schedule(b,tick_i + 1)
+							continue
+				if accept(dst,b.item,b):
 					clear_item(b)
 				else:
-					_retry_output(b,b.next)
+					_retry_output(b,dst)
 				continue
 			if sim_time + 0.001 < b.t_in + b.period:
 				continue
