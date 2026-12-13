@@ -2388,7 +2388,9 @@ func _build_building_body(w: Win) -> void:
 		w.body.add_child(preview)
 		w.set_meta("recipe_box", rb)
 		w.set_meta("recipe_sig", "")
-	if bld.p("smart", false) and bld.beh == "splitter":
+	if bld.type in ["bus_send","bus_receive"]:
+		w.body.add_child(UI.small(DB.building(bld.type).desc))
+	elif bld.p("smart", false) and bld.beh == "splitter":
 		_smart_splitter_ui(w.body)
 	elif bld.p("smart", false) and bld.beh == "merger":
 		_smart_merger_ui(w.body)
@@ -2630,6 +2632,7 @@ func _smart_splitter_ui(body: VBoxContainer) -> void:
 	body.add_child(list)
 	var shown := []
 	var rd := [null]   # лямбды захватывают значения — держим перерисовку в массиве
+	list.tree_exiting.connect(func(): rd.clear())
 	# куда назначен предмет: rel или -1
 	var where := func(id: String) -> int:
 		for rel in [0, 3, 1]:
@@ -2718,7 +2721,7 @@ func _smart_splitter_ui(body: VBoxContainer) -> void:
 		orow.add_child(UI.label(OUT_NAMES[rel] + ":", 13))
 		var ob := OptionButton.new()
 		ob.focus_mode = Control.FOCUS_NONE
-		var modes := [["any", "Открыт"], ["overflow", "Только лишнее"], ["none", "Закрыт"]]
+		var modes := [["any", "Открыт"], ["first", "Сначала"], ["overflow", "Только лишнее"], ["none", "Закрыт"]]
 		var curm := str(m.get("mode", "any"))
 		for i in modes.size():
 			ob.add_item(modes[i][1])
@@ -2734,6 +2737,24 @@ func _smart_splitter_ui(body: VBoxContainer) -> void:
 			rd[0].call())
 		orow.add_child(ob)
 	body.add_child(orow)
+	body.add_child(UI.small("Сначала → Открыт → Только лишнее. Ожидание 75 мс на ступень. Фильтры строгие."))
+	var balance := CheckBox.new()
+	balance.text = "Поровну между открытыми выходами"
+	balance.button_pressed = cfg.get("balance",false)
+	balance.toggled.connect(func(on):
+		cfg["balance"] = on
+		save.call())
+	body.add_child(balance)
+	var weight := CheckBox.new()
+	weight.text = "Двойная доля вперёд для второй пары машин"
+	weight.button_pressed = cfg.get("double_front",false)
+	weight.visible = balance.button_pressed
+	balance.toggled.connect(func(on): weight.visible = on)
+	weight.toggled.connect(func(on):
+		cfg["double_front"] = on
+		save.call())
+	body.add_child(weight)
+	body.add_child(UI.small("Поровну ждёт своей очереди даже при занятом выходе."))
 
 
 ## Окно умного соединителя: какой вход главный.
@@ -5604,3 +5625,102 @@ func _refresh_depot(w: Win) -> void:
 	controls[3].text = Lang.t("Увеличить до %d · %s") % [game.island.capacity(game.island.depot_level+1),", ".join(parts)]
 	controls[3].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	controls[3].disabled = not ready or game.island.capacity(game.island.depot_level+1) <= bld.inv.per_item_cap
+
+
+var flow_view: FlowView
+
+func toggle_flows() -> void:
+	if is_instance_valid(flow_view):
+		flow_view.queue_free()
+		flow_view = null
+		return
+	flow_view = FlowView.new()
+	flow_view.game = game
+	flow_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(flow_view)
+	flow_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.move_child(flow_view,0)
+
+
+class FlowView extends Control:
+	var game
+	var sample := {}
+	var rates := {}
+	var start := -1.0
+	var refresh := 0.0
+	var en := false
+
+	func _process(delta: float) -> void:
+		visible = not game.hud.any_window_open()
+		refresh -= delta
+		if refresh > 0: return
+		refresh = .12
+		var f: Factory = game.factory
+		if start < 0 or f.sim_time-start >= 1.0:
+			var next := {}
+			rates.clear()
+			for b: Factory.B in f.all:
+				if b.beh not in ["belt","splitter","merger","junction"]: continue
+				next[b] = b.passed
+				if sample.has(b):
+					rates[b] = roundi(60.0*(b.passed-int(sample[b]))/(f.sim_time-start))
+			sample = next
+			start = f.sim_time
+		en = Prefs.get_value("language","ru") == "en"
+		queue_redraw()
+
+	func _draw() -> void:
+		if game == null: return
+		var cam: Camera3D = game.camera
+		if cam == null: return
+		var f: Factory = game.factory
+		var font := ThemeDB.fallback_font
+		var hover := f.building_at(game.hover_cell)
+		var inverse := get_global_transform_with_canvas().affine_inverse()
+		var dead_ends := 0
+		var stalls := 0
+		var info := ""
+		for b: Factory.B in sample:
+			if b.dead: continue
+			var stop: bool = b.beh in ["merger","belt"] and (b.next == null or b.next.next == b)
+			var jam: bool = not stop and b.item != "" and rates.get(b,-1)==0
+			if b.beh == "splitter":
+				stop = true
+				for rel in Factory.OUT_RELS:
+					var dest = b.adjacent[rel]
+					if dest != null and dest.next != b and f.out_mode(b,rel).get("mode","any")!="none" and f.takes_belt(dest) and (dest.beh!="belt" or f._belt_starts_at(dest,b)):
+						stop = false
+						break
+				if stop: jam = false
+			if stop: dead_ends += 1
+			if jam: stalls += 1
+			var pos := b.center()+Vector3.UP*1.25
+			if cam.is_position_behind(pos): continue
+			var p: Vector2 = inverse*cam.unproject_position(pos)
+			if not Rect2(Vector2.ZERO,size).has_point(p): continue
+			var col := Color("ff635a") if stop else (Color("ffc35e") if jam else Color("75efcf"))
+			var d: Vector2i = Factory.DIRS[(b.dir+maxi(0,b.last_route))%4]
+			var v: Vector2 = inverse*cam.unproject_position(pos+Vector3(d.x,0,d.y)*Factory.C)-p
+			var u := v.normalized()
+			var r := clampf(v.length()*.22,3,12)
+			if b.beh=="junction":
+				draw_line(p-u*r,p+u*r,col,2)
+				draw_line(p-u.orthogonal()*r,p+u.orthogonal()*r,col,2)
+			elif stop:
+				draw_circle(p,r,col,false,2)
+			else:
+				draw_line(p-u*r,p+u*r,col,2)
+				for sign_dir in [-1,1]:
+					draw_line(p+u*r,p+u.orthogonal()*r*.65*sign_dir,col,2)
+			var rate := str(rates.get(b,"…"))
+			if b == hover:
+				info = "   %s   %s / %d %s" % [b.cell,rate,roundi(60/b.period)*(2 if b.beh=="junction" else 1),("items/min" if en else "ед./мин")]
+			if v.length()>=56 or b==hover:
+				var tp := p+Vector2(-19,-r-3)
+				draw_string_outline(font,tp,rate,HORIZONTAL_ALIGNMENT_LEFT,-1,13,4,Color.BLACK)
+				draw_string(font,tp,rate,HORIZONTAL_ALIGNMENT_LEFT,-1,13,col)
+		var label := ("F4   FLOW    ○ dead ends %d    • stalled %d" if en else "F4   ПОТОКИ    ○ тупики %d    • заторы %d") % [dead_ends,stalls] + info
+		var width := font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+30
+		var origin := Vector2(maxf(2,(size.x-width)/2),size.y*.29)
+		draw_rect(Rect2(origin,Vector2(width,32)),Color(.04,.06,.09,.93))
+		draw_string(font,origin+Vector2(15,22),label,HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color.WHITE)

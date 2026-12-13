@@ -24,6 +24,11 @@ class B:
 	var item := ""
 	var t_in := 0.0
 	var supply_cell: Variant = null
+	var cross_free := -1.0
+	var blocked_since := -1.0
+	var overflow_since := -1.0
+	var last_route := -1
+	var passed := 0
 	var t_free := -1.0     # 1.1.15: точное время, когда лента освободилась (предмет из здания въезжает без округления до такта)
 	var next = null
 	# Relative slots, refreshed on the same edits as next. No grid searches per item.
@@ -148,6 +153,8 @@ class B:
 var game
 var grid := {}
 var all: Array = []
+var bus_rev := -1
+var bus_lines: MeshInstance3D
 var rev := 0                # 21: растёт при каждой постройке и сносе (кэши списков ниже)
 var _having := {}           # параметр -> [rev, здания с этим параметром]
 var belts: Array = []
@@ -1262,6 +1269,7 @@ func _refresh_lifts(around: Array) -> void:
 
 func set_dir(b: B, d: int) -> void:
 	b.dir = d
+	bus_rev = -1
 	set_ports(b)
 	if b.beh == "belt":
 		_belt_r(b).set_xform(b, _xform(b))
@@ -1493,6 +1501,7 @@ func _cache_ports(b: B) -> void:
 
 
 func _link(b: B) -> void:
+	if b.type == "bus_send": bus_rev = -1
 	if b.beh in ["merger","splitter","junction"]:
 		_cache_ports(b)
 	b.next = grid.get(b.front()) if b.beh != "junction" else null
@@ -1745,6 +1754,7 @@ func set_item(b: B, item: String, t_in := -1.0) -> void:
 
 func clear_item(b: B) -> void:
 	if b.item != "":
+		b.passed += 1
 		items_on_belts -= 1
 		if b.beh in ["belt","merger","splitter"]:
 			b.t_free = minf(sim_time, b.t_in + b.period)
@@ -2269,7 +2279,41 @@ func _process(delta: float) -> void:
 	if game.prof_on: game._prof("factory.visual", _pt)
 
 
+# Endpoint links are rebuilt on topology edits, never per transfer.
+func _link_bus() -> void:
+	bus_rev = rev
+	if bus_lines != null: bus_lines.visible = false
+	var points := PackedVector3Array()
+	for b: B in all:
+		if b.type != "bus_send": continue
+		b.next = null
+		for distance in range(1,33):
+			var t: B = grid.get(b.cell+DIRS[b.dir]*distance)
+			if t == null or t.type != "bus_receive": continue
+			if t.dir == b.dir:
+				b.next = t
+				if b.item != "": _schedule(b,tick_i+1)
+				points.append(b.center()+Vector3.UP*1.35)
+				points.append(t.center()+Vector3.UP*1.35)
+			break
+	if points.is_empty() or DisplayServer.get_name()=="headless": return
+	if bus_lines == null:
+		bus_lines = MeshInstance3D.new()
+		bus_lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(bus_lines)
+	var m := ImmediateMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color("57dbec")
+	m.surface_begin(Mesh.PRIMITIVE_LINES,mat)
+	for p in points: m.surface_add_vertex(p)
+	m.surface_end()
+	bus_lines.mesh = m
+	bus_lines.visible = true
+
+
 func _tick(dt: float) -> void:
+	if bus_rev != rev: _link_bus()
 	var pf: bool = game.prof_on
 	var _q := Time.get_ticks_usec() if pf else 0
 	if power_dirty:
@@ -2835,36 +2879,72 @@ func in_cap(b: B, item: String) -> int:
 ## overflow (только когда остальные заняты), none (закрыт). Выбранные предметы идут в первую очередь.
 const OUT_RELS := [0, 3, 1]   # вперёд, влево, вправо (относительно направления здания)
 
+# Hold one item through short downstream stalls. A sustained blockage
+# keeps the bypass open until the preferred route succeeds again.
 func _split(b: B) -> void:
 	if b.adjacent.is_empty(): _cache_ports(b)
-	if not (b.smart and b.cfg.has("outs")):
-		if _try_outs(b, OUT_RELS):
-			return
-		_schedule(b, tick_i + 80)
+	if not b.smart or not (b.cfg.has("outs") or b.cfg.get("balance",false)):
+		if not _try_outs(b, OUT_RELS): _retry_split(b)
 		return
 	_seen(b)
 	var spec := []
+	var preferred := []
 	var common := []
 	var over := []
 	for rel in OUT_RELS:
-		var m: Dictionary = out_mode(b, rel)
-		match str(m.get("mode", "any")):
+		var m := out_mode(b,rel)
+		match str(m.get("mode","any")):
 			"items":
-				if b.item in m.get("items", []):
-					spec.append(rel)
-			"any", "rest":
-				common.append(rel)
-			"overflow":
-				over.append(rel)
-	# 21: назначенный предмет едет только в свой выход (ждёт, если там занято) — не утекает в другие
+				if b.item in m.get("items",[]): spec.append(rel)
+			"first": preferred.append(rel)
+			"any","rest": common.append(rel)
+			"overflow": over.append(rel)
 	if not spec.is_empty():
-		if _try_outs(b, spec):
+		if not _try_outs(b,spec): _retry_split(b)
+		return
+	if not preferred.is_empty():
+		if _try_outs(b,preferred):
+			b.blocked_since = -1.0
+			b.overflow_since = -1.0
 			return
-		_schedule(b, tick_i + 80)
+		if b.blocked_since < 0: b.blocked_since = sim_time
+		if sim_time - b.blocked_since < .075:
+			_retry_split(b)
+			return
+	if b.cfg.get("balance",false) and common.size() > 1:
+		# In a four-machine manifold the next pair needs half the flow.
+		if b.cfg.get("double_front",false) and common.has(0):
+			common.insert(mini(2,common.size()),0)
+		# Strict rotation among connected outputs, including a busy one.
+		for i in common.size():
+			var index := (b.rr+i)%common.size()
+			var rel: int = common[index]
+			var t: B = b.adjacent[rel]
+			if t == null or t.next == b or (t.beh == "belt" and not _belt_starts_at(t,b)): continue
+			if _try_outs(b,[rel]):
+				b.rr = (index+1)%common.size()
+				b.overflow_since = -1.0
+				return
+			break
+	elif _try_outs(b,common):
+		b.overflow_since = -1.0
 		return
-	if _try_outs(b, common) or _try_outs(b, over):
-		return
-	_schedule(b, tick_i + 80)
+	if not over.is_empty():
+		if b.overflow_since < 0: b.overflow_since = sim_time
+		# A full HQ is definitive for this resource. Don't throttle the sink.
+		var direct: bool = common.size()==1 and b.adjacent[common[0]] != null and b.adjacent[common[0]].beh=="hq"
+		if direct or common.is_empty() or sim_time-b.overflow_since >= .075:
+			if _try_outs(b,over): return
+	_retry_split(b)
+
+
+func _retry_split(b: B) -> void:
+	for rel in OUT_RELS:
+		var t: B = b.adjacent[rel]
+		if t != null and t.beh == "junction":
+			_schedule(b,tick_i + maxi(1,roundi(t.period / TRANSPORT_STEP)))
+			return
+	_schedule(b,tick_i + (10 if b.smart else 80))
 
 
 ## 21: на повороте ленты Mk1–Mk2 предмет может слететь и упасть рядом (бортики спасают).
@@ -2954,6 +3034,7 @@ func _try_outs(b: B, rels: Array) -> bool:
 			if b not in t.waiters: t.waiters.append(b)
 			continue
 		if accept(t, b.item, b):
+			b.last_route = rel
 			b.rr = (b.rr + i + 1) % maxi(1, n)
 			clear_item(b)
 			return true
@@ -3011,6 +3092,7 @@ func _carry_t(from) -> float:
 func accept(t: B, item: String, from) -> bool:
 	if t.dead:
 		return false
+	if t.type == "bus_receive" and (not (from is B) or from.type != "bus_send" or from.next != t): return false
 	if from != null and t.next == from and t.beh in ["belt", "splitter", "merger", "miner", "crafter", "storage"]:
 		return false
 	if t.beh == "belt" and from is B and not _belt_starts_at(t, from):
@@ -3029,28 +3111,22 @@ func accept(t: B, item: String, from) -> bool:
 				return true
 		"junction":
 			# 21: «Кротовина» — предмет проходит под поперечной лентой насквозь, на другую сторону
-			if from == null or not (from is B) or sim_time < t.t_free - 0.000001:
-				return false
+			if not (from is B) or _jn_depth >= 32: return false
 			if t.adjacent.is_empty(): _cache_ports(t)
 			var d := t.adjacent.find(from)
-			if d >= 0:
-				var out: B = t.adjacent[(d+2)%4]
-				if out == null or out == from or out.next == t:
-					return false
-				if out.beh == "junction":
-					# 1.7: кротовины подряд передают насквозь (раньше между ними нужна была лента)
-					if _jn_depth > 32:
-						return false
-					_jn_depth += 1
-					var ok: bool = accept(out, item, t)
-					_jn_depth -= 1
-					if ok: t.t_free = sim_time + t.period
-					return ok
-				if accept(out,item,t):
-					t.t_free = sim_time + t.period
-					return true
-				return false
-			return false
+			if d < 0: return false
+			var cross := (d & 1) != 0
+			if sim_time + .000001 < (t.cross_free if cross else t.t_free): return false
+			var out: B = t.adjacent[(d+2)%4]
+			if out == null or out == from or out.next == t: return false
+			_jn_depth += 1
+			var ok := accept(out,item,t)
+			_jn_depth -= 1
+			if ok:
+				if cross: t.cross_free = sim_time + t.period
+				else: t.t_free = sim_time + t.period
+				t.passed += 1
+			return ok
 		"merger":
 			if t.item == "" and _merge_turn(t, from):
 				if from is B and (from.out != null or from.beh == "storage"): t.supply_cell = from.cell
@@ -4054,7 +4130,16 @@ func rate_max(b: B, rid := "") -> float:
 			var outn := 0
 			for k in r.get("out", {}):
 				outn += int(r.out[k])
-			return 60.0 / maxf(0.05, float(r.get("time", 1.0))) * float(b.p("speed", 1.0)) * mult * outn
+			var speed := float(b.p("speed",1.0))*mult*Progress17.k(b)*Tuning.k(b,"speed")*clock(b)
+			if speed<=0: return 0.0
+			# _crafter completes one batch on a whole tick and resets its progress.
+			var ticks := maxi(1,ceili(maxf(.05,float(r.get("time",1.0)))/(TICK*speed)))
+			var bonus := 0.0
+			for item in r.get("out",{}):
+				if not DB.is_fluid(item):
+					bonus = clampf(Tuning.extra_chance(b),0.0,1.0)
+					break
+			return 60.0*(outn+bonus)/(ticks*TICK)
 	return 0.0
 
 
@@ -4557,7 +4642,7 @@ func _transport_step() -> void:
 				var dst: B = b.next
 				if dst == null:
 					continue # _link reschedules occupied nodes on reconnection
-				if dst.beh == "merger" and not dst.blk and not dst.dead and dst.next != b:
+				if dst.beh == "merger" and dst.type != "bus_receive" and not dst.blk and not dst.dead and dst.next != b:
 					if dst.item != "":
 						if b not in dst.waiters: dst.waiters.append(b)
 						_schedule(b,tick_i + 80)
@@ -4571,10 +4656,10 @@ func _transport_step() -> void:
 				if dst.beh == "junction" and not dst.blk:
 					# Keep the original substep ordering at crossings, including
 					# simultaneous contenders from perpendicular directions.
-					if sim_time < dst.t_free - .000001:
+					var side := dst.adjacent.find(b)
+					if sim_time + .000001 < (dst.cross_free if (side & 1) != 0 else dst.t_free):
 						_schedule(b,tick_i + 1)
 						continue
-					var side := dst.adjacent.find(b)
 					if side >= 0:
 						var exit: B = dst.adjacent[(side+2)%4]
 						if exit != null and exit.item != "" and not exit.blk and exit.beh in ["merger","splitter","belt"]:

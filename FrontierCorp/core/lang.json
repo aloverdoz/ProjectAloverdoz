@@ -1,5 +1,15 @@
 {
  "en": {
+  "Двойная доля вперёд для второй пары машин": "Double the forward share for a second pair of machines",
+  "Магистраль · отправитель": "Trunk sender",
+  "Собирает грузы и передаёт их до 32 клеток по стрелке. Поставьте приёмник на этой прямой с той же ориентацией. F4 — потоки.": "Sends cargo up to 32 tiles forward. Place a receiver on the same line facing the same way. F4 shows flows.",
+  "Магистраль · приёмник": "Trunk receiver",
+  "Получает грузы только от отправителя на одной прямой. Направьте обе стрелки одинаково. Выход впереди.": "Receives only from a linked sender on the same line. Face both arrows the same way. Output is in front.",
+  "Сначала": "First",
+  "Поровну между открытыми выходами": "Balance open outputs equally",
+  "Сначала → Открыт → Только лишнее. Ожидание 75 мс на ступень. Фильтры строгие.": "First → Open → Overflow. Wait 75 ms per stage. Item filters are strict.",
+  "Поровну ждёт своей очереди даже при занятом выходе.": "Equal distribution waits for each connected output even if busy.",
+
   "\n\n[b]Объединение одинаковых.[/b] Поставьте два одинаковых здания вплотную (печь к печи, бур к буру, турель к турели). Вверху появится окошко «Объединить здания?» — нажмите «Объединить». Получится «Объединение 2» (в 2 раза сильнее). Две «Объединение 2» рядом дают 3, и так до %d. Пропустили окошко — откройте здание ([b]%s[/b]) и нажмите «Объединить с соседним…».": "\n\n[b]Merging identical buildings.[/b] Place two identical buildings side by side (furnace to furnace, drill to drill, turret to turret). A \"Merge buildings?\" prompt appears at the top: press \"Merge\". You get \"Merge 2\" (twice as strong). Two \"Merge 2\" side by side make 3, and so on up to %d. Missed the prompt? Open the building ([b]%s[/b]) and press \"Merge with neighbor…\".",
   "\n\n[закрыто сканером] Изучите в сканере (%s): %s": "\n\n[locked by scanner] Research in the scanner (%s): %s",
   "\n\n[закрыто] Откройте «%s» в дереве открытий (J)": "\n\n[locked] Unlock \"%s\" in the tech tree (J)",

@@ -2497,6 +2497,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 func _unhandled_impl(ev: InputEvent) -> void:
 	if console.visible_now():
 		return
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F4 and not ev.alt_pressed and not hud.modal_open():
+		hud.toggle_flows()
+		return
 	if photo_mode and (ev is InputEventMouseButton or ev is InputEventMouseMotion) and photo.mouse(ev):
 		return
 	if ev is InputEventMouseButton:
@@ -3754,6 +3757,8 @@ func _cmd_impl(name: String, a: Dictionary):
 			# настройки умного разделителя / соединителя, ручка тонкой настройки
 			var keep_q = a.b.cfg.get("qpair")
 			a.b.cfg = a.cfg.duplicate(true)
+			a.b.blocked_since = -1.0
+			a.b.overflow_since = -1.0
 			a.b.cfg.erase("qpair")   # номер квантовой пары меняет только сама игра
 			if keep_q != null:
 				a.b.cfg["qpair"] = keep_q

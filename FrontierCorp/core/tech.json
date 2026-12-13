@@ -338,6 +338,8 @@
   "unlocks": {
    "buildings": [
     "smart_splitter",
+    "bus_send",
+    "bus_receive",
     "smart_merger"
    ]
   },
