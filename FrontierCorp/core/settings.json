@@ -2847,7 +2847,7 @@
   "stack_min": 1,
   "stack_max": 3,
   "quest_period": 10,
-  "tv_seconds": 30,
+  "tv_seconds": 11,
   "cover": 0.57,
   "apron": 0.65,
   "texture_scale": 1.0,

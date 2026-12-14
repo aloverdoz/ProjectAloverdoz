@@ -47,6 +47,7 @@ class B:
 	var out: Inventory = null    # выход машины
 	var fuel: Inventory = null   # топливо
 	var fuel_t := 0.0
+	var generated_power := 0.0
 	var recipe := ""             # выбранный рецепт ("" — сам выбирает)
 	var crafting := ""
 	var prog := 0.0
@@ -1780,6 +1781,7 @@ func _wake(b: B) -> void:
 
 func _exit_tree() -> void:
 	for b in all:
+		for sub in b.subs: sub.host = null
 		b.next = null
 		b.nexts.clear()
 		b.waiters.clear()
@@ -2674,10 +2676,10 @@ func _miner(b: B, dt: float) -> void:
 	b.timer += dt * s * Tuning.k(b, "speed")
 	var per := miner_period(b)
 	var n := 0
-	while b.timer >= per and n < mini(8, room):
+	while b.timer + 1e-10 >= per and n < mini(8, room):
 		if b.out.add(b.recipe, 1) != 0:
 			break
-		b.timer -= per
+		b.timer = maxf(0.0, b.timer - per)
 		n += 1
 		_made(b, 1, b.recipe)
 		# шанс на редкую добычу из таблицы месторождения (world.deposits[].drops)
@@ -2765,7 +2767,8 @@ func _crafter(b: B, dt: float) -> void:
 		return
 	var r2: Dictionary = DB.data.recipes.get(b.crafting, {})
 	b.prog += dt * rate * Tuning.k(b, "speed") / max(0.05, float(r2.get("time", 1.0)))
-	if b.prog >= 1.0:
+	# Avoid an extra tick when repeated additions land just below one.
+	if b.prog >= 1.0 - 1e-10:
 		for k in r2.get("out", {}):
 			b.out.add(k, int(r2["out"][k]))
 			_made(b, int(r2["out"][k]), k)
@@ -2774,8 +2777,8 @@ func _crafter(b: B, dt: float) -> void:
 		if xc > 0.0 and randf() < xc:
 			for k in r2.get("out", {}):
 				if not DB.is_fluid(k):
-					b.out.add(k, 1)
-					_made(b, 1)
+					if b.out.add(k, 1) == 0:
+						_made(b, 1, k)
 					break
 		b.crafting = ""
 		b.prog = 0.0
@@ -2920,7 +2923,7 @@ func _split(b: B) -> void:
 			var index := (b.rr+i)%common.size()
 			var rel: int = common[index]
 			var t: B = b.adjacent[rel]
-			if t == null or t.next == b or (t.beh == "belt" and not _belt_starts_at(t,b)): continue
+			if not connected_output(b,t): continue
 			if _try_outs(b,[rel]):
 				b.rr = (index+1)%common.size()
 				b.overflow_since = -1.0
@@ -2936,6 +2939,17 @@ func _split(b: B) -> void:
 		if direct or common.is_empty() or sim_time-b.overflow_since >= .075:
 			if _try_outs(b,over): return
 	_retry_split(b)
+
+
+# A valid but full output keeps its turn. A wall or a misaligned port does not.
+func connected_output(b: B, t: B, depth := 0) -> bool:
+	if t == null or t.dead or t.next == b or t.type == "bus_receive" or not takes_belt(t): return false
+	if t.beh == "belt": return _belt_starts_at(t,b)
+	if t.beh == "junction":
+		if depth >= 32: return false
+		var side := t.adjacent.find(b)
+		return side >= 0 and connected_output(t,t.adjacent[(side+2)%4],depth+1)
+	return not t.pon or not t.subs.is_empty() or _at_input(t,b)
 
 
 func _retry_split(b: B) -> void:
@@ -3493,6 +3507,7 @@ func _power(dt: float) -> void:
 	var day: float = game.sun_power() if game.has_method("sun_power") else game.daylight()
 	var wind: float = game.wind() if game.has_method("wind") else 0.6
 	for b in power_nodes:
+		b.generated_power = 0.0
 		if b.net < 0:
 			continue
 		var n: Dictionary = nets[b.net]
@@ -3503,6 +3518,7 @@ func _power(dt: float) -> void:
 				if not off:
 					n.supply += float(b.p("power", 0))
 			"generator":
+				var before: float = n.supply
 				var pw: float = float(b.p("power", 0)) * b.mult
 				pw *= Tuning.k(b, "supply") * clock(b)
 				n.gen_max += pw
@@ -3547,6 +3563,7 @@ func _power(dt: float) -> void:
 					if on != b.active:
 						b.active = on
 						renderer(b.type).set_active(b, 1.0 if on else 0.0)
+				b.generated_power = n.supply - before
 			"battery":
 				n.cap += float(b.p("capacity", 2000)) * b.mult
 				n.stored += b.energy
@@ -4114,11 +4131,12 @@ func rate_now(b: B) -> float:
 
 
 ## Сколько в минуту здание может делать при полной энергии: машина — по рецепту, бур — по периоду, лента — по скорости.
-func rate_max(b: B, rid := "") -> float:
+func rate_max(b: B, rid := "", tuned := true) -> float:
 	var mult: float = (1.0 + game.bonus("machine_speed")) * b.mult
+	var tune_speed := Tuning.k(b, "speed") if tuned and b.beh in ["miner","crafter"] else 1.0
 	match b.beh:
 		"miner":
-			return miner_rate(b) * mult * Progress17.k(b) * Tuning.k(b, "speed") * clock(b)
+			return minf(8.0 * 60.0 / TICK, miner_rate(b) * mult * Progress17.k(b) * tune_speed * clock(b))
 		"belt":
 			return 60.0 / b.period
 		"crafter":
@@ -4130,14 +4148,14 @@ func rate_max(b: B, rid := "") -> float:
 			var outn := 0
 			for k in r.get("out", {}):
 				outn += int(r.out[k])
-			var speed := float(b.p("speed",1.0))*mult*Progress17.k(b)*Tuning.k(b,"speed")*clock(b)
+			var speed := float(b.p("speed",1.0))*mult*(Progress17.k(b) if b.host == null else 1.0)*tune_speed*clock(b)
 			if speed<=0: return 0.0
 			# _crafter completes one batch on a whole tick and resets its progress.
-			var ticks := maxi(1,ceili(maxf(.05,float(r.get("time",1.0)))/(TICK*speed)))
+			var ticks := maxi(1,ceili((1.0 - 1e-10) * maxf(.05,float(r.get("time",1.0)))/(TICK*speed)))
 			var bonus := 0.0
 			for item in r.get("out",{}):
 				if not DB.is_fluid(item):
-					bonus = clampf(Tuning.extra_chance(b),0.0,1.0)
+					bonus = clampf(Tuning.extra_chance(b),0.0,1.0) if tuned else 0.0
 					break
 			return 60.0*(outn+bonus)/(ticks*TICK)
 	return 0.0

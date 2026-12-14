@@ -671,7 +671,7 @@ static func test(game, name: String) -> void:
 	game.hud.close_all()
 	await _test(game, name, tree)
 	print("TEST done frames=", game._frame, " avg_proc_ms=", game._proc_sum / maxi(1, game._frame - 30))
-	tree.quit()
+	game.quit_game()
 
 
 static func _test(game, name: String, tree: SceneTree) -> void:

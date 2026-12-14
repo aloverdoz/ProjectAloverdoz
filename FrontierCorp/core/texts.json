@@ -1,382 +1,667 @@
 {
  "m_continue": {
   "ru": "Продолжить",
-  "en": "Continue"
+  "en": "Continue",
+  "es": "Continuar",
+  "fr": "Continuer",
+  "de": "Fortsetzen"
  },
  "m_new": {
   "ru": "Новая игра",
-  "en": "New game"
+  "en": "New game",
+  "es": "Nueva partida",
+  "fr": "Nouvelle partie",
+  "de": "Neues Spiel"
  },
  "m_load": {
   "ru": "Загрузить",
-  "en": "Load game"
+  "en": "Load game",
+  "es": "Cargar partida",
+  "fr": "Charger une partie",
+  "de": "Spiel laden"
  },
  "m_net": {
   "ru": "Сетевая игра",
-  "en": "Multiplayer"
+  "en": "Multiplayer",
+  "es": "Multijugador",
+  "fr": "Multijoueur",
+  "de": "Mehrspieler"
  },
  "m_editor": {
   "ru": "Редактор",
-  "en": "Editor"
+  "en": "Editor",
+  "es": "Editor",
+  "fr": "Éditeur",
+  "de": "Editor"
  },
  "m_mods": {
   "ru": "Моды и дополнения",
-  "en": "Mods and DLC"
+  "en": "Mods and DLC",
+  "es": "Mods y DLC",
+  "fr": "Mods et DLC",
+  "de": "Mods und DLC"
  },
  "m_settings": {
   "ru": "Настройки",
-  "en": "Settings"
+  "en": "Settings",
+  "es": "Ajustes",
+  "fr": "Paramètres",
+  "de": "Einstellungen"
  },
  "m_help": {
   "ru": "Как играть",
-  "en": "How to play"
+  "en": "How to play",
+  "es": "Cómo jugar",
+  "fr": "Comment jouer",
+  "de": "Spielanleitung"
  },
  "m_credits": {
   "ru": "Авторы",
-  "en": "Credits"
+  "en": "Credits",
+  "es": "Créditos",
+  "fr": "Crédits",
+  "de": "Mitwirkende"
  },
  "m_quit": {
   "ru": "Выход",
-  "en": "Quit"
+  "en": "Quit",
+  "es": "Salir",
+  "fr": "Quitter",
+  "de": "Beenden"
  },
  "p_resume": {
   "ru": "Продолжить",
-  "en": "Resume"
+  "en": "Resume",
+  "es": "Reanudar",
+  "fr": "Reprendre",
+  "de": "Weiterspielen"
  },
  "p_save": {
   "ru": "Сохранить",
-  "en": "Save"
+  "en": "Save",
+  "es": "Guardar",
+  "fr": "Sauvegarder",
+  "de": "Speichern"
  },
  "p_load": {
   "ru": "Загрузить",
-  "en": "Load"
+  "en": "Load",
+  "es": "Cargar",
+  "fr": "Charger",
+  "de": "Laden"
  },
  "p_settings": {
   "ru": "Настройки",
-  "en": "Settings"
+  "en": "Settings",
+  "es": "Ajustes",
+  "fr": "Paramètres",
+  "de": "Einstellungen"
  },
  "p_help": {
   "ru": "Как играть",
-  "en": "How to play"
+  "en": "How to play",
+  "es": "Cómo jugar",
+  "fr": "Comment jouer",
+  "de": "Spielanleitung"
  },
  "p_menu": {
   "ru": "Выйти в главное меню",
-  "en": "Main menu"
+  "en": "Main menu",
+  "es": "Menú principal",
+  "fr": "Menu principal",
+  "de": "Hauptmenü"
  },
  "p_quit": {
   "ru": "Выйти из игры",
-  "en": "Quit game"
+  "en": "Quit game",
+  "es": "Salir del juego",
+  "fr": "Quitter le jeu",
+  "de": "Spiel beenden"
  },
  "loading": {
   "ru": "Загрузка... (корпорация греет реактор)",
-  "en": "Loading... (warming up the reactor)"
+  "en": "Loading... (warming up the reactor)",
+  "es": "Carga... (Encendiendo el reactor)",
+  "fr": "Chargement... (chauffage du réacteur)",
+  "de": "Laden... (Aufwärmen des Reaktors)"
  },
  "death_title": {
   "ru": "ГЕРОЙ ПОГИБ",
-  "en": "YOU DIED"
+  "en": "YOU DIED",
+  "es": "Te has mojado",
+  "fr": "Vous êtes mort",
+  "de": "SIE sind gestorben"
  },
  "death_text": {
   "ru": "Корпорация собирает вас заново: {t} с",
-  "en": "Aloverdoz is reassembling you: {t} s"
+  "en": "Aloverdoz is reassembling you: {t} s",
+  "es": "Aloverdoz te está reagrupando: {t} s",
+  "fr": "Aloverdoz vous rappelle : {t} s",
+  "de": "Aloverdoz versammelt Sie neu: {t} s"
  },
  "victory_title": {
   "ru": "ПОБЕДА!",
-  "en": "VICTORY!"
+  "en": "VICTORY!",
+  "es": "¡Victory!",
+  "fr": "VICTOIRE !",
+  "de": "VIKTORIEREN!"
  },
  "victory_text": {
   "ru": "Совет директоров Aloverdoz аплодирует стоя. Впервые за 40 лет.",
-  "en": "The Aloverdoz board gives a standing ovation. First time in 40 years."
+  "en": "The Aloverdoz board gives a standing ovation. First time in 40 years.",
+  "es": "La junta Aloverdoz da una ovación de pie. Primera vez en 40 años.",
+  "fr": "Le conseil d'Aloverdoz donne une ovation permanente. Première fois en 40 ans.",
+  "de": "Der Vorstand von Aloverdoz gibt stehende Ovationen. Zum ersten Mal seit 40 Jahren."
  },
  "defeat_title": {
   "ru": "ПОРАЖЕНИЕ",
-  "en": "DEFEAT"
+  "en": "DEFEAT",
+  "es": "DEFEAT",
+  "fr": "DÉFAUT",
+  "de": "ENTWICKLUNG"
  },
  "defeat_text": {
   "ru": "Штаб уничтожен. Корпорация уже ищет виноватого, и он подозрительно похож на вас.",
-  "en": "HQ destroyed. Aloverdoz is looking for someone to blame, and they look suspiciously like you."
+  "en": "HQ destroyed. Aloverdoz is looking for someone to blame, and they look suspiciously like you.",
+  "es": "Aloverdoz está buscando a alguien que culpa, y se ven sospechosamente como tú.",
+  "fr": "Aloverdoz cherche quelqu'un à blâmer, et ils vous ressemblent de façon suspecte.",
+  "de": "Das Hauptquartier wurde zerstört. Aloverdoz sucht jemanden, dem man die Schuld geben kann, und sie sehen misstrauisch aus wie Sie."
  },
  "new_game": {
   "ru": "НОВАЯ ИГРА",
-  "en": "NEW GAME"
+  "en": "NEW GAME",
+  "es": "NUEVA YA",
+  "fr": "NOUVEAU JEU",
+  "de": "NEUES GAMM"
  },
  "start": {
   "ru": "Начать",
-  "en": "Start"
+  "en": "Start",
+  "es": "Empezar",
+  "fr": "Démarrer",
+  "de": "Starten"
  },
  "back": {
   "ru": "Назад",
-  "en": "Back"
+  "en": "Back",
+  "es": "Volver",
+  "fr": "Retour",
+  "de": "Zurück"
  },
  "load_title": {
   "ru": "ЗАГРУЗИТЬ ИГРУ",
-  "en": "LOAD GAME"
+  "en": "LOAD GAME",
+  "es": "LOAD GAME",
+  "fr": "C'est un jeu de tête",
+  "de": "BAUGABE"
  },
  "save_title": {
   "ru": "СОХРАНИТЬ ИГРУ",
-  "en": "SAVE GAME"
+  "en": "SAVE GAME",
+  "es": "Salvar el juego",
+  "fr": "JEU DE SAUVE",
+  "de": "SAVE GAME"
  },
  "slot_empty": {
   "ru": "Пустая ячейка",
-  "en": "Empty slot"
+  "en": "Empty slot",
+  "es": "Tragamonedas vacías",
+  "fr": "Fente vide",
+  "de": "Leere Schlitze"
  },
  "autosave": {
   "ru": "Автосохранение",
-  "en": "Autosave"
+  "en": "Autosave",
+  "es": "Autosave",
+  "fr": "Enregistrer automatiquement",
+  "de": "Autosparer"
  },
  "btn_load": {
   "ru": "Загрузить",
-  "en": "Load"
+  "en": "Load",
+  "es": "Cargar",
+  "fr": "Charger",
+  "de": "Laden"
  },
  "btn_save": {
   "ru": "Сохранить сюда",
-  "en": "Save here"
+  "en": "Save here",
+  "es": "Guarda aquí",
+  "fr": "Enregistrer ici",
+  "de": "Hier sparen"
  },
  "btn_delete": {
   "ru": "Удалить",
-  "en": "Delete"
+  "en": "Delete",
+  "es": "Eliminar",
+  "fr": "Supprimer",
+  "de": "Löschen"
  },
  "no_saves": {
   "ru": "Сохранений пока нет.",
-  "en": "No saved games yet."
+  "en": "No saved games yet.",
+  "es": "Aún no hay juegos guardados.",
+  "fr": "Pas encore de jeux enregistrés.",
+  "de": "Noch keine gespeicherten Spiele."
  },
  "credits_title": {
   "ru": "АВТОРЫ",
-  "en": "CREDITS"
+  "en": "CREDITS",
+  "es": "CRÉDITOS",
+  "fr": "CRÉDITS",
+  "de": "MITWIRKENDE"
  },
  "help_title": {
   "ru": "КАК ИГРАТЬ",
-  "en": "HOW TO PLAY"
+  "en": "HOW TO PLAY",
+  "es": "Cómo jugar",
+  "fr": "COMMENT JOUER",
+  "de": "WIE ZU SPIELEN"
  },
  "settings_title": {
   "ru": "НАСТРОЙКИ",
-  "en": "SETTINGS"
+  "en": "SETTINGS",
+  "es": "AJUSTES",
+  "fr": "PARAMÈTRES",
+  "de": "EINSTELLUNGEN"
  },
  "mods_title": {
   "ru": "МОДЫ И ДОПОЛНЕНИЯ",
-  "en": "MODS AND DLC"
+  "en": "MODS AND DLC",
+  "es": "MODS AND DLC",
+  "fr": "MODÈLES ET DLC",
+  "de": "MODELLE UND DLC"
  },
  "pause_title": {
   "ru": "ПАУЗА",
-  "en": "PAUSED"
+  "en": "PAUSED",
+  "es": "PAUSED",
+  "fr": "PAUCHE",
+  "de": "VERBRAUCH"
  },
  "continue_build": {
   "ru": "Продолжить строить",
-  "en": "Keep building"
+  "en": "Keep building",
+  "es": "Sigue construyendo",
+  "fr": "Continuez à construire",
+  "de": "Bauen"
  },
  "to_menu": {
   "ru": "В главное меню",
-  "en": "Main menu"
+  "en": "Main menu",
+  "es": "Menú principal",
+  "fr": "Menu principal",
+  "de": "Hauptmenü"
  },
  "load_last": {
   "ru": "Загрузить последнее сохранение",
-  "en": "Load last save"
+  "en": "Load last save",
+  "es": "Carga de último ahorro",
+  "fr": "Charger la dernière sauvegarde",
+  "de": "Last letztes Save"
  },
  "st_time": {
   "ru": "Время в игре",
-  "en": "Play time"
+  "en": "Play time",
+  "es": "Tiempo de reproducción",
+  "fr": "Jouer",
+  "de": "Spielzeit"
  },
  "st_day": {
   "ru": "Дней прожито",
-  "en": "Days survived"
+  "en": "Days survived",
+  "es": "Días sobrevivieron",
+  "fr": "Jours de survie",
+  "de": "Überlebende Tage"
  },
  "st_waves": {
   "ru": "Волн отбито",
-  "en": "Waves survived"
+  "en": "Waves survived",
+  "es": "Waves sobrevivió",
+  "fr": "Les vagues ont survécu",
+  "de": "Wellen überlebten"
  },
  "st_kills": {
   "ru": "Монстров убито",
-  "en": "Monsters killed"
+  "en": "Monsters killed",
+  "es": "Monstruos muertos",
+  "fr": "Monstres tués",
+  "de": "Monster getötet"
  },
  "st_earned": {
   "ru": "Заработано",
-  "en": "Earned"
+  "en": "Earned",
+  "es": "Ganado",
+  "fr": "Gagnés",
+  "de": "Verdiente"
  },
  "st_buildings": {
   "ru": "Построено зданий",
-  "en": "Buildings"
+  "en": "Buildings",
+  "es": "Edificios",
+  "fr": "Bâtiments",
+  "de": "Gebäude"
  },
  "st_level": {
   "ru": "Уровень героя",
-  "en": "Hero level"
+  "en": "Hero level",
+  "es": "Nivel de héroe",
+  "fr": "Niveau héroïque",
+  "de": "Hero-Level"
  },
  "version": {
   "ru": "версия",
-  "en": "version"
+  "en": "version",
+  "es": "versión",
+  "fr": "version",
+  "de": "Version"
  },
  "tip": {
   "ru": "Совет",
-  "en": "Tip"
+  "en": "Tip",
+  "es": "Tip",
+  "fr": "Conseil",
+  "de": "Spitze"
  },
  "map_size": {
   "ru": "Размер карты",
-  "en": "Map size"
+  "en": "Map size",
+  "es": "Tamaño del mapa",
+  "fr": "Taille de la carte",
+  "de": "Kartengröße"
  },
  "modules": {
   "ru": "Модули",
-  "en": "Modules"
+  "en": "Modules",
+  "es": "Módulos",
+  "fr": "Modules",
+  "de": "Module"
  },
  "difficulty": {
   "ru": "Сложность",
-  "en": "Difficulty"
+  "en": "Difficulty",
+  "es": "Dificultad",
+  "fr": "Difficulté",
+  "de": "Schwierigkeiten"
  },
  "profession": {
   "ru": "Профессия",
-  "en": "Profession"
+  "en": "Profession",
+  "es": "Profesión",
+  "fr": "Profession",
+  "de": "Beruf"
  },
  "map": {
   "ru": "Карта",
-  "en": "Map"
+  "en": "Map",
+  "es": "Mapa",
+  "fr": "Carte",
+  "de": "Karte"
  },
  "seed": {
   "ru": "Зерно",
-  "en": "Seed"
+  "en": "Seed",
+  "es": "Semillas",
+  "fr": "Semences",
+  "de": "Samen"
  },
  "overwrite_q": {
   "ru": "Перезаписать это сохранение?",
-  "en": "Overwrite this save?"
+  "en": "Overwrite this save?",
+  "es": "¿Sobreescribir esto?",
+  "fr": "C'est un sauvegarde ?",
+  "de": "Überschreiben Sie dieses Save?"
  },
  "delete_q": {
   "ru": "Удалить это сохранение?",
-  "en": "Delete this save?"
+  "en": "Delete this save?",
+  "es": "¿Supir esto ahorra?",
+  "fr": "Supprimer cette sauvegarde ?",
+  "de": "Löschen Sie dieses Save?"
  },
  "yes": {
   "ru": "Да",
-  "en": "Yes"
+  "en": "Yes",
+  "es": "Sí",
+  "fr": "Oui",
+  "de": "Ja"
  },
  "slot": {
   "ru": "Ячейка",
-  "en": "Slot"
+  "en": "Slot",
+  "es": "Ranura",
+  "fr": "Fente",
+  "de": "Slot"
  },
  "map_small": {
   "ru": "Маленькая",
-  "en": "Small"
+  "en": "Small",
+  "es": "Pequeñas",
+  "fr": "Petites",
+  "de": "Klein"
  },
  "map_medium": {
   "ru": "Средняя",
-  "en": "Medium"
+  "en": "Medium",
+  "es": "Mediana",
+  "fr": "Moyenne",
+  "de": "Mittel"
  },
  "map_large": {
   "ru": "Большая",
-  "en": "Large"
+  "en": "Large",
+  "es": "Grande",
+  "fr": "Grandes",
+  "de": "Groß"
  },
  "map_huge": {
   "ru": "Огромная",
-  "en": "Huge"
+  "en": "Huge",
+  "es": "Huge",
+  "fr": "Énorme",
+  "de": "Riesig"
  },
  "random_seed": {
   "ru": "случайное",
-  "en": "random"
+  "en": "random",
+  "es": "aleatorio",
+  "fr": "aléatoire",
+  "de": "Zufall"
  },
  "map_random": {
   "ru": "Случайная (процедурная)",
-  "en": "Random (procedural)"
+  "en": "Random (procedural)",
+  "es": "Aleatorio (procedural)",
+  "fr": "Aléatoire (procédure)",
+  "de": "Zufallsprinzip (Verfahren)"
  },
  "map_fixed": {
   "ru": "Готовая карта игры",
-  "en": "Hand-made map"
+  "en": "Hand-made map",
+  "es": "Mapa hecho a mano",
+  "fr": "Carte faite à la main",
+  "de": "Handgefertigte Karte"
  },
  "respawn_now": {
   "ru": "Возродиться",
-  "en": "Respawn"
+  "en": "Respawn",
+  "es": "Respawn",
+  "fr": "Répondeurs",
+  "de": "Respawn"
  },
  "no": {
   "ru": "Нет",
-  "en": "No"
+  "en": "No",
+  "es": "No",
+  "fr": "Numéro",
+  "de": "Nein"
  },
  "day": {
   "ru": "день",
-  "en": "day"
+  "en": "day",
+  "es": "día",
+  "fr": "jour",
+  "de": "Tag"
  },
  "trade_title": {
   "ru": "ТОРГОВАЯ СТАНЦИЯ «ОРБИТА-7»",
-  "en": "TRADE STATION «ORBIT-7»"
+  "en": "TRADE STATION «ORBIT-7»",
+  "es": "ESTACIÓN DE COMERCIO «ORBIT-7»",
+  "fr": "STATION DU COMMERCE «ORBIT-7»",
+  "de": "HANDELSTATION «ORBIT-7»"
  },
  "trade_head": {
   "ru": "Кредиты: [color=#ffd36b]{credits}[/color]. Станция забирает товар сначала со склада штаба, потом из рюкзака, и присылает челнок.",
-  "en": "Credits: [color=#ffd36b]{credits}[/color]. The station takes goods from HQ storage first, then from your backpack, and sends a shuttle."
+  "en": "Credits: [color=#ffd36b]{credits}[/color]. The station takes goods from HQ storage first, then from your backpack, and sends a shuttle.",
+  "es": "Créditos: [color=#ffd36b]{credits}[/color]. La estación toma primero los bienes del almacenamiento de HQ, luego desde su mochila, y envía un transbordador.",
+  "fr": "Crédits : [color=#ffd36b]{credits}[/color]. La station prend les marchandises du stockage du QG d'abord, puis de votre sac à dos, et envoie une navette.",
+  "de": "Kredite: [color=#ffd36b]{credits}[/color]Die Station nimmt zuerst Waren aus dem Hauptquartierlager, dann aus Ihrem Rucksack und schickt einen Shuttle."
  },
  "tr_item": {
   "ru": "Товар",
-  "en": "Item"
+  "en": "Item",
+  "es": "Tema",
+  "fr": "Point",
+  "de": "Position"
  },
  "tr_have": {
   "ru": "Есть",
-  "en": "Have"
+  "en": "Have",
+  "es": "Ten",
+  "fr": "Avoir",
+  "de": "haben"
  },
  "tr_price": {
   "ru": "Цена за шт.",
-  "en": "Price each"
+  "en": "Price each",
+  "es": "Precio cada uno",
+  "fr": "Prix chacun",
+  "de": "Preis je"
  },
  "tr_sell": {
   "ru": "Продать",
-  "en": "Sell"
+  "en": "Sell",
+  "es": "Vender",
+  "fr": "Vendre",
+  "de": "Verkaufen"
  },
  "tr_buy": {
   "ru": "Купить",
-  "en": "Buy"
+  "en": "Buy",
+  "es": "Comprar",
+  "fr": "Acheter",
+  "de": "Kaufen"
  },
  "tr_all": {
   "ru": "всё",
-  "en": "all"
+  "en": "all",
+  "es": "Todo el mundo",
+  "fr": "Tous",
+  "de": "alle"
  },
  "tr_sell1_tip": {
   "ru": "Продать 1 шт. за {p} кр",
-  "en": "Sell 1 for {p} cr"
+  "en": "Sell 1 for {p} cr",
+  "es": "Venta 1 para {p} cr",
+  "fr": "Vendre 1 pour {p} Cr",
+  "de": "1 verkaufen für {p} cr"
  },
  "tr_sell_all_tip": {
   "ru": "Продать все {n} шт. за {p} кр",
-  "en": "Sell all {n} for {p} cr"
+  "en": "Sell all {n} for {p} cr",
+  "es": "Vender todo {n} para {p} cr",
+  "fr": "Vendre tout {n} pour {p} Cr",
+  "de": "Verkaufen Sie alle {n} für {p} cr"
  },
  "tr_buy10": {
   "ru": "10 за {p}",
-  "en": "10 for {p}"
+  "en": "10 for {p}",
+  "es": "10 para {p}",
+  "fr": "10 pour {p}",
+  "de": "10 für {p}"
  },
  "tr_buy_tip": {
   "ru": "Купить 10 шт. Челнок привезёт их в штаб.",
-  "en": "Buy 10. The shuttle delivers them to HQ."
+  "en": "Buy 10. The shuttle delivers them to HQ.",
+  "es": "Comprar 10. El transbordador los entrega a la Sede.",
+  "fr": "La navette les livre au QG.",
+  "de": "Kaufen Sie 10. Der Shuttle liefert sie zum Hauptquartier."
  },
  "tr_no_money": {
   "ru": "Не хватает {n} кр",
-  "en": "Need {n} more cr"
+  "en": "Need {n} more cr",
+  "es": "Necesidad {n} más cr",
+  "fr": "Besoin {n} plus de cr",
+  "de": "Bedarf {n} mehr cr"
  },
  "in_hq": {
   "ru": "В штабе",
-  "en": "In HQ"
+  "en": "In HQ",
+  "es": "En el cuartel general",
+  "fr": "Au siège",
+  "de": "In HQ"
  },
  "in_bag": {
   "ru": "В рюкзаке",
-  "en": "In backpack"
+  "en": "In backpack",
+  "es": "En mochila",
+  "fr": "Dans un sac à dos",
+  "de": "im Rucksack"
  },
  "quest_done": {
   "ru": "Задача выполнена!",
-  "en": "Task complete!"
+  "en": "Task complete!",
+  "es": "¡Tarea completa!",
+  "fr": "Tâche terminée !",
+  "de": "Aufgabe abgeschlossen!"
  },
  "quests_all_done": {
   "ru": "Все задачи выполнены!",
-  "en": "All tasks complete!"
+  "en": "All tasks complete!",
+  "es": "¡Todas las tareas completas!",
+  "fr": "Toutes les tâches sont terminées !",
+  "de": "Alle Aufgaben sind erledigt!"
  },
  "need": {
   "ru": "Нужно",
-  "en": "Need"
+  "en": "Need",
+  "es": "Necesidad",
+  "fr": "Besoin",
+  "de": "Bedarf"
  },
  "load_build": {
   "ru": "Строим мир...",
-  "en": "Building the world..."
+  "en": "Building the world...",
+  "es": "Construyendo el mundo...",
+  "fr": "Construire le monde...",
+  "de": "Die Welt aufbauen..."
  },
  "load_shaders": {
   "ru": "Готовим материалы...",
-  "en": "Preparing materials..."
+  "en": "Preparing materials...",
+  "es": "Preparando materiales...",
+  "fr": "Préparation des matériaux...",
+  "de": "Materialien vorbereiten..."
  },
  "load_world": {
   "ru": "Почти готово...",
-  "en": "Almost ready..."
+  "en": "Almost ready...",
+  "es": "Casi listo...",
+  "fr": "Presque prêt...",
+  "de": "Fast fertig..."
  },
  "hot_build": {
   "ru": "здание",
-  "en": "building"
+  "en": "building",
+  "es": "construcción",
+  "fr": "bâtiment",
+  "de": "Gebäude"
  },
  "durability": {
   "ru": "прочность",
-  "en": "durability"
+  "en": "durability",
+  "es": "durabilidad",
+  "fr": "durabilité",
+  "de": "Dauerhaltbarkeit"
  }
 }

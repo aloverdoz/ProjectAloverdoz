@@ -492,35 +492,21 @@ func _make_buttons() -> void:
 		_btn(str(names.get("settings", "Настройки")), _page_settings)
 
 
-## 1.3: флаги языка в правом верхнем углу — клик сразу переключает игру на английский или русский.
 func _make_flags(show := true) -> void:
-	var h := HBoxContainer.new()
-	h.name = "Flags"
-	h.visible = show
-	h.add_theme_constant_override("separation", 10)
-	h.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	h.offset_left = -150
-	h.offset_top = 16
-	h.offset_right = -18
-	h.alignment = BoxContainer.ALIGNMENT_END
-	add_child(h)
-	for e in [["en", "res://ui/flag_us.png", "English"], ["ru", "res://ui/flag_ru.png", "Русский"]]:
-		var b := TextureButton.new()
-		b.texture_normal = load(e[1])
-		b.ignore_texture_size = true
-		b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		b.custom_minimum_size = Vector2(48, 32)
-		b.tooltip_text = e[2]
-		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var on: bool = Lang.current() == e[0]
-		b.modulate = Color.WHITE if on else Color(1, 1, 1, 0.45)
-		b.scale = Vector2.ONE
-		var code: String = e[0]
-		b.mouse_entered.connect(func(): b.modulate.a = 1.0)
-		b.mouse_exited.connect(func(): b.modulate.a = 1.0 if Lang.current() == code else 0.45)
-		b.pressed.connect(func(): _set_language(code))
-		h.add_child(b)
+	var picker := OptionButton.new()
+	picker.name = "Flags"
+	picker.visible = show
+	picker.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	picker.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	picker.offset_left = -192
+	picker.offset_right = -18
+	picker.offset_top = 16
+	picker.offset_bottom = 56
+	for title in Lang.NAMES:
+		picker.add_item(title)
+	picker.select(Lang.SUPPORTED.find(Lang.current()))
+	picker.item_selected.connect(func(i): _set_language(Lang.SUPPORTED[i]))
+	add_child(picker)
 
 
 func _set_language(code: String) -> void:

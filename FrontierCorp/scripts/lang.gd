@@ -4,7 +4,9 @@ extends Node
 ## name_en / desc_en / text_en у объектов и из «Тексты и языки» (@ключ с ru и en).
 ## Godot сам переводит надписи, кнопки и подсказки; строки с числами («Рюкзак: %d ячеек») узнаются по шаблону.
 
-const SUPPORTED := ["ru", "en"]
+const SUPPORTED := ["ru", "en", "es", "de", "fr"]
+const NAMES := ["Русский", "English", "Español", "Deutsch", "Français"]
+var _loaded := ""
 
 var tr_obj: DictTranslation = null
 
@@ -217,7 +219,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	# Release the scripted translator before Godot shuts down the script runtime.
-	if tr_obj != null and TranslationServer.get_translation_object("en") == tr_obj:
+	if tr_obj != null and TranslationServer.get_translation_object(tr_obj.locale) == tr_obj:
 		TranslationServer.remove_translation(tr_obj)
 
 
@@ -250,19 +252,24 @@ func rebuild() -> void:
 					var src = o[ks.substr(0, ks.length() - 3)]
 					if src is String and src != "":
 						d[src] = o[key]
-	tr_obj.setup(d)
-	apply_locale()
+	var locale := current()
+	if locale != "ru" and locale != "en":
+		d.merge(lang.get(locale, {}), true)
+	if TranslationServer.get_translation_object(tr_obj.locale) == tr_obj:
+		TranslationServer.remove_translation(tr_obj)
+	_loaded = locale
+	if locale != "ru":
+		tr_obj.locale = locale
+		tr_obj.setup(d)
+		TranslationServer.add_translation(tr_obj)
+	TranslationServer.set_locale(locale)
 
 
 func apply_locale() -> void:
-	# русский — исходный язык: перевод не подключён вовсе (иначе Godot берёт английский как запасной)
-	if tr_obj != null:
-		var has := TranslationServer.get_translation_object("en") == tr_obj
-		if current() == "en" and not has:
-			TranslationServer.add_translation(tr_obj)
-		elif current() != "en" and has:
-			TranslationServer.remove_translation(tr_obj)
-	TranslationServer.set_locale(current())
+	if current() != _loaded:
+		rebuild()
+	else:
+		TranslationServer.set_locale(current())
 
 
 ## Перевести текст вручную (для строк, которые рисуются не через надписи): Lang.t("Сдать").

@@ -113,6 +113,25 @@ static func _append_shape(st: SurfaceTool, shape: Mesh, xf: Transform3D, color: 
 
 
 func add_transport_lod() -> void:
+	# The overview uses selected structural parts and direction marks in one draw.
+	var model := ModelLib.model(model_id)
+	var overview := SurfaceTool.new()
+	var started := false
+	for part in model.get("parts", []):
+		if not part.get("overview", false): continue
+		if not started:
+			overview.begin(Mesh.PRIMITIVE_TRIANGLES)
+			started = true
+		var simple: Dictionary = part.duplicate()
+		if simple.has("seg"): simple.seg = mini(8, simple.seg)
+		_append_shape(overview, ModelLib.part_mesh(simple), ModelLib.part_xform(simple).scaled(Vector3.ONE * float(model.get("scale",1.0))), DB.color(simple.color))
+	if started:
+		overview.index()
+		var surface := StandardMaterial3D.new()
+		surface.vertex_color_use_as_albedo = true
+		surface.vertex_color_is_srgb = true
+		add_part(overview.commit(),surface,Transform3D.IDENTITY,Color.WHITE,false,false,"logistics_far")
+		return
 	if model_id not in ["merger","splitter","smart_merger","smart_splitter","mole_junction"]:
 		return
 	var src := ModelLib.parts_of(model_id,false)

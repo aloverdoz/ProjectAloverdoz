@@ -496,6 +496,7 @@ func drop_subs(h) -> void:
 		f.renderer(s.type).remove(s)
 		f.turrets.erase(s)
 		s.dead = true
+		s.host = null
 	hosts.erase(h)
 	_clear_deco(h)
 
@@ -547,6 +548,7 @@ func tick_power(dt: float) -> void:
 		for s in h.subs:
 			if s.beh == "generator":
 				has_gen = true
+				var before: float = supply
 				var pw: float = float(s.p("power", 0)) * s.mult * Factory.clock(s) * Tuning.k(s, "supply")   # 1.3: тонкая настройка и во встроенном
 				gcap += pw
 				var on := false
@@ -567,6 +569,7 @@ func tick_power(dt: float) -> void:
 						supply += pw
 						if need > 0.0 or grid_wants:
 							s.fuel_t = maxf(0.0, s.fuel_t - dt * s.mult * maxf(0.05, Factory.clock(s)))   # 1.1.15: уровень объединения и мощность — и расход
+				s.generated_power = supply - before
 				if on != s.active:
 					s.active = on
 					f.renderer(s.type).set_active(s, 1.0 if on else 0.0)
@@ -618,6 +621,7 @@ func grid_pre(day: float, wind: float, dt: float) -> void:
 		var cap := 0.0
 		for s in h.subs:
 			if s.beh == "generator":
+				var before: float = n.supply
 				var pw: float = float(s.p("power", 0)) * s.mult * Factory.clock(s) * Tuning.k(s, "supply")   # 1.3: тонкая настройка и во встроенном
 				n.gen_max += pw
 				var on := false
@@ -639,6 +643,7 @@ func grid_pre(day: float, wind: float, dt: float) -> void:
 						n.supply += pw
 						if n.demand > 0.0:
 							s.fuel_t = maxf(0.0, s.fuel_t - dt * s.mult * maxf(0.05, Factory.clock(s)))   # 1.1.15: уровень объединения и мощность — и расход
+				s.generated_power = n.supply - before
 				if on != s.active:
 					s.active = on
 					f.renderer(s.type).set_active(s, 1.0 if on else 0.0)

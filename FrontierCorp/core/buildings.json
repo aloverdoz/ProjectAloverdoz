@@ -368,7 +368,7 @@
    "circuit": 4,
    "gear": 6
   },
-  "model": "smart_merger",
+  "model": "bus_send",
   "hp": 220,
   "size": 1,
   "params": {
@@ -387,7 +387,7 @@
    "circuit": 4,
    "gear": 6
   },
-  "model": "smart_splitter",
+  "model": "bus_receive",
   "hp": 220,
   "size": 1,
   "params": {

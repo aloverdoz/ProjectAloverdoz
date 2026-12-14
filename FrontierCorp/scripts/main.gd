@@ -4034,11 +4034,47 @@ func placement_cost(t: String, up) -> Dictionary:
 	return cost
 
 
-func build_shortage() -> String:
-	if build_type == "" or flags.get("free_build", false): return ""
-	var up = factory.upgrade_target(build_type, hover_cell)
-	var cost := placement_cost(build_type, up)
-	return missing_text(cost, factory.build_available)
+func placement_requirements() -> Array:
+	var price := {}
+	var count := factory.build_available
+	var free: bool = flags.get("free_build", false)
+	if field_selection >= 0:
+		price = {"credits": world.order_price}
+	elif zone_pick and island != null:
+		if not moving_monument:
+			price = island.parcel_price(hover_cell, shore_span)
+			count = factory.available
+	elif free:
+		return []
+	elif zone_pick:
+		price = zone.patch_cost()
+		count = factory.available
+	elif blueprints.mode == "paste":
+		price = blueprints.total_cost(blueprints.cur)
+	elif wiring and wire_from != null:
+		var target = wire_pick()
+		if target != null and target != wire_from:
+			price = factory.wire_cost(wire_from, target)
+	elif build_type != "":
+		var crossing = factory.building_at(hover_cell) if lmb and drag_cross == hover_cell and _is_belt(build_type) else null
+		if crossing != null and crossing.beh == "belt":
+			price = _scaled_cost("mole_junction")
+			count = func(id): return factory.build_available(id) + int(crossing.paid.get(id, 0))
+		else:
+			price = placement_cost(build_type, factory.upgrade_target(build_type, hover_cell))
+	elif rmb and not demolish and player.alive and not hud.any_window_open():
+		var target := repair_target(hover_cell)
+		if not target.is_empty():
+			price = repair_cost(target)
+			count = factory.available
+	var rows := []
+	for id in price:
+		var need := int(price[id])
+		if need <= 0: continue
+		var have := int(credits if field_selection >= 0 else count.call(id))
+		var title := Lang.t("Кредиты" if field_selection >= 0 else DB.item_name(id))
+		rows.append([id, title, have, need])
+	return rows
 
 
 func belt_upgrade_cost(b) -> Dictionary:

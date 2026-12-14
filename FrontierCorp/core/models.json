@@ -1,4 +1,216 @@
 {
+ "bus_receive": {
+  "name": "Магистраль · приёмник",
+  "category": "Логистика",
+  "scale": 1.0,
+  "parts": [
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[0.729,0.12,0.0],"color":"#17212c","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[0.8,0.244,0.0],"color":"#0a121b","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.797,0.265,-0.321],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.87,0.42,-0.321],"color":"#6554ab","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.797,0.265,0.321],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.87,0.42,0.321],"color":"#6554ab","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.75,0.278,0.0],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.89,0.278,0.0],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[0.0,0.12,-0.729],"color":"#17212c","mat":"paint","surface":"none","rot":[0,90,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[0.0,0.244,-0.8],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.321,0.265,-0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.321,0.42,-0.87],"color":"#6554ab","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.321,0.265,-0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.321,0.42,-0.87],"color":"#6554ab","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.0,0.278,-0.75],"color":"#384961","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.0,0.278,-0.89],"color":"#384961","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[-0.729,0.12,-0.0],"color":"#17212c","mat":"paint","surface":"none","rot":[0,180,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[-0.8,0.244,-0.0],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.797,0.265,0.321],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.87,0.42,0.321],"color":"#6554ab","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.797,0.265,-0.321],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.87,0.42,-0.321],"color":"#6554ab","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.75,0.278,-0.0],"color":"#384961","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.89,0.278,-0.0],"color":"#384961","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[-0.0,0.12,0.729],"color":"#17212c","mat":"paint","surface":"none","rot":[0,270,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[-0.0,0.244,0.8],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.321,0.265,0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.321,0.42,0.87],"color":"#6554ab","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.321,0.265,0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.321,0.42,0.87],"color":"#6554ab","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.0,0.278,0.75],"color":"#384961","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.0,0.278,0.89],"color":"#384961","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"cylinder","size":[1.59,0.33,1.59],"pos":[0,0.205,0],"color":"#17212c","mat":"paint","surface":"none","seg":12,"top":0.88,"overview":true},
+   {"shape":"cylinder","size":[1.42,0.09,1.42],"pos":[0,0.414,0],"color":"#a7bbbf","mat":"paint","surface":"none","seg":12,"top":1},
+   {"shape":"cylinder","size":[1.39,0.11,1.39],"pos":[0,0.5,0],"color":"#6554ab","mat":"paint","surface":"none","seg":12,"top":0.9,"overview":true},
+   {"shape":"box","size":[0.56,0.71,0.2],"pos":[0,0.71,-0.534],"color":"#384961","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[0.34,0.66,0.08],"pos":[0,0.75,-0.668],"color":"#6554ab","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.046,0.34,0.036],"pos":[-0.12,0.82,-0.72],"color":"#d99bff","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.046,0.34,0.036],"pos":[0,0.82,-0.72],"color":"#d99bff","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.046,0.34,0.036],"pos":[0.12,0.82,-0.72],"color":"#d99bff","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.52,0.57,-0.075],"color":"#d99bff","mat":"glow","surface":"none","rot":[0,-42,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.52,0.57,0.075],"color":"#d99bff","mat":"glow","surface":"none","rot":[0,42,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.56,0.71,0.2],"pos":[0,0.71,0.534],"color":"#384961","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[0.34,0.66,0.08],"pos":[0,0.75,0.668],"color":"#6554ab","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.046,0.34,0.036],"pos":[-0.12,0.82,0.72],"color":"#d99bff","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.046,0.34,0.036],"pos":[0,0.82,0.72],"color":"#d99bff","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.046,0.34,0.036],"pos":[0.12,0.82,0.72],"color":"#d99bff","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.52,0.57,-0.075],"color":"#d99bff","mat":"glow","surface":"none","rot":[0,-42,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.52,0.57,0.075],"color":"#d99bff","mat":"glow","surface":"none","rot":[0,42,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,1.646,0.0],"color":"#f4ae54","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,1.62,0.0],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,1.62,0.0],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,1.537,0.0],"color":"#d99bff","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,1.5648,0.303],"color":"#6554ab","mat":"paint","surface":"none","rot":[30,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,1.5423,0.29],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[30,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,1.5423,0.29],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[30,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,1.4704,0.2485],"color":"#d99bff","mat":"glow","surface":"none","rot":[30,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,1.343,0.5248],"color":"#6554ab","mat":"paint","surface":"none","rot":[60,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,1.33,0.5023],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[60,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,1.33,0.5023],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[60,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,1.2885,0.4304],"color":"#d99bff","mat":"glow","surface":"none","rot":[60,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,1.04,0.606],"color":"#f4ae54","mat":"paint","surface":"none","rot":[90,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,1.04,0.58],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[90,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,1.04,0.58],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[90,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,1.04,0.497],"color":"#d99bff","mat":"glow","surface":"none","rot":[90,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,0.737,0.5248],"color":"#6554ab","mat":"paint","surface":"none","rot":[120,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,0.75,0.5023],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[120,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,0.75,0.5023],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[120,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,0.7915,0.4304],"color":"#d99bff","mat":"glow","surface":"none","rot":[120,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,0.5152,0.303],"color":"#6554ab","mat":"paint","surface":"none","rot":[150,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,0.5377,0.29],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[150,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,0.5377,0.29],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[150,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,0.6096,0.2485],"color":"#d99bff","mat":"glow","surface":"none","rot":[150,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,0.434,0.0],"color":"#f4ae54","mat":"paint","surface":"none","rot":[180,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,0.46,0.0],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[180,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,0.46,0.0],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[180,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,0.543,0.0],"color":"#d99bff","mat":"glow","surface":"none","rot":[180,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,0.5152,-0.303],"color":"#6554ab","mat":"paint","surface":"none","rot":[210,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,0.5377,-0.29],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[210,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,0.5377,-0.29],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[210,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,0.6096,-0.2485],"color":"#d99bff","mat":"glow","surface":"none","rot":[210,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,0.737,-0.5248],"color":"#6554ab","mat":"paint","surface":"none","rot":[240,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,0.75,-0.5023],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[240,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,0.75,-0.5023],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[240,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,0.7915,-0.4304],"color":"#d99bff","mat":"glow","surface":"none","rot":[240,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,1.04,-0.606],"color":"#f4ae54","mat":"paint","surface":"none","rot":[270,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,1.04,-0.58],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[270,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,1.04,-0.58],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[270,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,1.04,-0.497],"color":"#d99bff","mat":"glow","surface":"none","rot":[270,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,1.343,-0.5248],"color":"#6554ab","mat":"paint","surface":"none","rot":[300,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,1.33,-0.5023],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[300,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,1.33,-0.5023],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[300,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,1.2885,-0.4304],"color":"#d99bff","mat":"glow","surface":"none","rot":[300,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,1.5648,-0.303],"color":"#6554ab","mat":"paint","surface":"none","rot":[330,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,1.5423,-0.29],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[330,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,1.5423,-0.29],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[330,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,1.4704,-0.2485],"color":"#d99bff","mat":"glow","surface":"none","rot":[330,0,0],"emission":1.6},
+   {"shape":"cylinder","size":[0.45,0.38,0.45],"pos":[-0.19,1.04,0],"color":"#d99bff","mat":"glow","surface":"none","top":0.08,"seg":6,"rot":[0,0,90],"emission":1.6,"overview":true},
+   {"shape":"cylinder","size":[0.45,0.38,0.45],"pos":[0.19,1.04,0],"color":"#d99bff","mat":"glow","surface":"none","top":0.08,"seg":6,"rot":[0,0,-90],"emission":1.6,"overview":true}
+  ]
+ },
+ "bus_send": {
+  "name": "Магистраль · отправитель",
+  "category": "Логистика",
+  "scale": 1.0,
+  "parts": [
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[0.729,0.12,0.0],"color":"#17212c","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[0.8,0.244,0.0],"color":"#0a121b","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.797,0.265,-0.321],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.87,0.42,-0.321],"color":"#177d81","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.797,0.265,0.321],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.87,0.42,0.321],"color":"#177d81","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.75,0.278,0.0],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.89,0.278,0.0],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[0.0,0.12,-0.729],"color":"#17212c","mat":"paint","surface":"none","rot":[0,90,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[0.0,0.244,-0.8],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.321,0.265,-0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.321,0.42,-0.87],"color":"#177d81","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.321,0.265,-0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.321,0.42,-0.87],"color":"#177d81","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.0,0.278,-0.75],"color":"#384961","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.0,0.278,-0.89],"color":"#384961","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[-0.729,0.12,-0.0],"color":"#17212c","mat":"paint","surface":"none","rot":[0,180,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[-0.8,0.244,-0.0],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.797,0.265,0.321],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.87,0.42,0.321],"color":"#177d81","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.797,0.265,-0.321],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.87,0.42,-0.321],"color":"#177d81","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.75,0.278,-0.0],"color":"#384961","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.89,0.278,-0.0],"color":"#384961","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[-0.0,0.12,0.729],"color":"#17212c","mat":"paint","surface":"none","rot":[0,270,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[-0.0,0.244,0.8],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.321,0.265,0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.321,0.42,0.87],"color":"#177d81","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.321,0.265,0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.321,0.42,0.87],"color":"#177d81","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.0,0.278,0.75],"color":"#384961","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.0,0.278,0.89],"color":"#384961","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"cylinder","size":[1.59,0.33,1.59],"pos":[0,0.205,0],"color":"#17212c","mat":"paint","surface":"none","seg":12,"top":0.88,"overview":true},
+   {"shape":"cylinder","size":[1.42,0.09,1.42],"pos":[0,0.414,0],"color":"#a7bbbf","mat":"paint","surface":"none","seg":12,"top":1},
+   {"shape":"cylinder","size":[1.39,0.11,1.39],"pos":[0,0.5,0],"color":"#177d81","mat":"paint","surface":"none","seg":12,"top":0.9,"overview":true},
+   {"shape":"box","size":[0.56,0.71,0.2],"pos":[0,0.71,-0.534],"color":"#384961","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[0.34,0.66,0.08],"pos":[0,0.75,-0.668],"color":"#177d81","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.046,0.34,0.036],"pos":[-0.12,0.82,-0.72],"color":"#55ffca","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.046,0.34,0.036],"pos":[0,0.82,-0.72],"color":"#55ffca","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.046,0.34,0.036],"pos":[0.12,0.82,-0.72],"color":"#55ffca","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.52,0.57,-0.075],"color":"#55ffca","mat":"glow","surface":"none","rot":[0,-42,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.52,0.57,0.075],"color":"#55ffca","mat":"glow","surface":"none","rot":[0,42,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.56,0.71,0.2],"pos":[0,0.71,0.534],"color":"#384961","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[0.34,0.66,0.08],"pos":[0,0.75,0.668],"color":"#177d81","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.046,0.34,0.036],"pos":[-0.12,0.82,0.72],"color":"#55ffca","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.046,0.34,0.036],"pos":[0,0.82,0.72],"color":"#55ffca","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.046,0.34,0.036],"pos":[0.12,0.82,0.72],"color":"#55ffca","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.52,0.57,-0.075],"color":"#55ffca","mat":"glow","surface":"none","rot":[0,-42,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.52,0.57,0.075],"color":"#55ffca","mat":"glow","surface":"none","rot":[0,42,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,1.646,0.0],"color":"#f4ae54","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,1.62,0.0],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,1.62,0.0],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,1.537,0.0],"color":"#55ffca","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,1.5648,0.303],"color":"#177d81","mat":"paint","surface":"none","rot":[30,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,1.5423,0.29],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[30,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,1.5423,0.29],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[30,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,1.4704,0.2485],"color":"#55ffca","mat":"glow","surface":"none","rot":[30,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,1.343,0.5248],"color":"#177d81","mat":"paint","surface":"none","rot":[60,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,1.33,0.5023],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[60,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,1.33,0.5023],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[60,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,1.2885,0.4304],"color":"#55ffca","mat":"glow","surface":"none","rot":[60,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,1.04,0.606],"color":"#f4ae54","mat":"paint","surface":"none","rot":[90,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,1.04,0.58],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[90,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,1.04,0.58],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[90,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,1.04,0.497],"color":"#55ffca","mat":"glow","surface":"none","rot":[90,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,0.737,0.5248],"color":"#177d81","mat":"paint","surface":"none","rot":[120,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,0.75,0.5023],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[120,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,0.75,0.5023],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[120,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,0.7915,0.4304],"color":"#55ffca","mat":"glow","surface":"none","rot":[120,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,0.5152,0.303],"color":"#177d81","mat":"paint","surface":"none","rot":[150,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,0.5377,0.29],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[150,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,0.5377,0.29],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[150,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,0.6096,0.2485],"color":"#55ffca","mat":"glow","surface":"none","rot":[150,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,0.434,0.0],"color":"#f4ae54","mat":"paint","surface":"none","rot":[180,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,0.46,0.0],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[180,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,0.46,0.0],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[180,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,0.543,0.0],"color":"#55ffca","mat":"glow","surface":"none","rot":[180,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,0.5152,-0.303],"color":"#177d81","mat":"paint","surface":"none","rot":[210,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,0.5377,-0.29],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[210,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,0.5377,-0.29],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[210,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,0.6096,-0.2485],"color":"#55ffca","mat":"glow","surface":"none","rot":[210,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,0.737,-0.5248],"color":"#177d81","mat":"paint","surface":"none","rot":[240,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,0.75,-0.5023],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[240,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,0.75,-0.5023],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[240,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,0.7915,-0.4304],"color":"#55ffca","mat":"glow","surface":"none","rot":[240,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,1.04,-0.606],"color":"#f4ae54","mat":"paint","surface":"none","rot":[270,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,1.04,-0.58],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[270,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,1.04,-0.58],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[270,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,1.04,-0.497],"color":"#55ffca","mat":"glow","surface":"none","rot":[270,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,1.343,-0.5248],"color":"#177d81","mat":"paint","surface":"none","rot":[300,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,1.33,-0.5023],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[300,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,1.33,-0.5023],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[300,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,1.2885,-0.4304],"color":"#55ffca","mat":"glow","surface":"none","rot":[300,0,0],"emission":1.6},
+   {"shape":"box","size":[0.36,0.15,0.315],"pos":[0,1.5648,-0.303],"color":"#177d81","mat":"paint","surface":"none","rot":[330,0,0],"overview":true},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[-0.194,1.5423,-0.29],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[330,0,0]},
+   {"shape":"box","size":[0.045,0.063,0.315],"pos":[0.194,1.5423,-0.29],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[330,0,0]},
+   {"shape":"box","size":[0.3,0.063,0.25],"pos":[0,1.4704,-0.2485],"color":"#55ffca","mat":"glow","surface":"none","rot":[330,0,0],"emission":1.6},
+   {"shape":"cylinder","size":[0.45,0.38,0.45],"pos":[-0.19,1.04,0],"color":"#55ffca","mat":"glow","surface":"none","top":0.08,"seg":6,"rot":[0,0,90],"emission":1.6,"overview":true},
+   {"shape":"cylinder","size":[0.45,0.38,0.45],"pos":[0.19,1.04,0],"color":"#55ffca","mat":"glow","surface":"none","top":0.08,"seg":6,"rot":[0,0,-90],"emission":1.6,"overview":true}
+  ]
+ },
  "belt": {
   "name": "Конвейер",
   "category": "Логистика",
@@ -901,2523 +1113,299 @@
  "splitter": {
   "name": "Разделитель",
   "category": "Логистика",
+  "scale": 1.0,
   "parts": [
-   {
-    "anim": "pulse",
-    "color": "#ffc130",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/splitter/0.res",
-    "metallic": 0,
-    "pos": [
-     0.45,
-     0.95,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_001",
-    "color": "#ffc130",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/splitter/1.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0.95,
-     -0.45
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_002",
-    "color": "#ffc130",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/splitter/2.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0.95,
-     0.45
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_003",
-    "color": "#ffc130",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/splitter/3.res",
-    "metallic": 0,
-    "pos": [
-     -0.45,
-     0.95,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "blink",
-    "color": "#ffc130",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/splitter/4.res",
-    "metallic": 0,
-    "pos": [
-     -0.7,
-     0.466,
-     0.7
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/splitter/5.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/splitter/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/splitter/6.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/splitter/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/splitter/7.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/splitter/tex0.png"
-   },
-   {
-    "color": "#09090d",
-    "mat": "paint",
-    "mesh": "res://models20/splitter/8.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.85,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/splitter/9.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/splitter/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/splitter/10.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/splitter/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/splitter/11.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/splitter/tex0.png"
-   },
-   {
-    "color": "#ebe6d2",
-    "mat": "paint",
-    "mesh": "res://models20/splitter/12.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.5,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/splitter/13.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.06,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/splitter/tex0.png"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/splitter/14.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.06,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/splitter/tex0.png"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/splitter/15.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.06,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/splitter/tex0.png"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/splitter/16.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.06,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/splitter/tex0.png"
-   },
-   {
-    "anim": "blink",
-    "color": "#ffb430",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/splitter/17.res",
-    "metallic": 0,
-    "pos": [
-     0.28,
-     0.8,
-     0.64
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse",
-    "color": "#4bff66",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/splitter/18.res",
-    "metallic": 0,
-    "pos": [
-     0.2,
-     0.8,
-     0.64
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_001",
-    "color": "#4bc1ff",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/splitter/19.res",
-    "metallic": 0,
-    "pos": [
-     0.36,
-     0.8,
-     0.64
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "jitter",
-    "color": "#da1807",
-    "mat": "paint",
-    "mesh": "res://models20/splitter/20.res",
-    "metallic": 0,
-    "pos": [
-     -0.3,
-     0.77,
-     0.649
-    ],
-    "rot": [
-     90,
-     0,
-     0
-    ],
-    "roughness": 0.5,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   }
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[0.729,0.12,0.0],"color":"#17212c","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[0.8,0.244,0.0],"color":"#0a121b","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.797,0.265,-0.321],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.87,0.42,-0.321],"color":"#db6226","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.797,0.265,0.321],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.87,0.42,0.321],"color":"#db6226","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.75,0.278,0.0],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.89,0.278,0.0],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[0.0,0.12,-0.729],"color":"#17212c","mat":"paint","surface":"none","rot":[0,90,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[0.0,0.244,-0.8],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.321,0.265,-0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.321,0.42,-0.87],"color":"#db6226","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.321,0.265,-0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.321,0.42,-0.87],"color":"#db6226","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.0,0.278,-0.75],"color":"#384961","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.0,0.278,-0.89],"color":"#384961","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[-0.729,0.12,-0.0],"color":"#17212c","mat":"paint","surface":"none","rot":[0,180,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[-0.8,0.244,-0.0],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.797,0.265,0.321],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.87,0.42,0.321],"color":"#db6226","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.797,0.265,-0.321],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.87,0.42,-0.321],"color":"#db6226","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.75,0.278,-0.0],"color":"#384961","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.89,0.278,-0.0],"color":"#384961","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[-0.0,0.12,0.729],"color":"#17212c","mat":"paint","surface":"none","rot":[0,270,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[-0.0,0.244,0.8],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.321,0.265,0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.321,0.42,0.87],"color":"#db6226","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.321,0.265,0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.321,0.42,0.87],"color":"#db6226","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.0,0.278,0.75],"color":"#384961","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.0,0.278,0.89],"color":"#384961","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"cylinder","size":[1.61,0.39,1.61],"pos":[0,0.244,0],"color":"#17212c","mat":"paint","surface":"none","seg":12,"top":0.93,"overview":true},
+   {"shape":"cylinder","size":[1.51,0.059,1.51],"pos":[0,0.443,0],"color":"#a7bbbf","mat":"paint","surface":"none","seg":12,"top":1},
+   {"shape":"cylinder","size":[1.63,0.19,1.63],"pos":[0,0.556,0],"color":"#db6226","mat":"paint","surface":"none","seg":12,"top":0.94,"overview":true},
+   {"shape":"cylinder","size":[1.51,0.04,1.51],"pos":[0,0.667,0],"color":"#f4ae54","mat":"paint","surface":"none","seg":12,"top":1},
+   {"shape":"cylinder","size":[1.39,0.062,1.39],"pos":[0,0.709,0],"color":"#17212c","mat":"paint","surface":"none","seg":12,"top":1,"overview":true},
+   {"shape":"box","size":[0.17,0.23,0.4],"pos":[0.5303,0.53,-0.5303],"color":"#384961","mat":"paint","surface":"none","rot":[0,45,0]},
+   {"shape":"box","size":[0.104,0.034,0.31],"pos":[0.5247,0.668,-0.5247],"color":"#db6226","mat":"paint","surface":"none","rot":[0,45,0]},
+   {"shape":"box","size":[0.086,0.042,0.087],"pos":[0.4214,0.747,-0.4214],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,45,0]},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.486,0.754,-0.075],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,-42,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.486,0.754,0.075],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,42,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.035,0.056,0.302],"pos":[0.802,0.567,0.0],"color":"#ffdc70","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.17,0.23,0.4],"pos":[-0.5303,0.53,-0.5303],"color":"#384961","mat":"paint","surface":"none","rot":[0,135,0]},
+   {"shape":"box","size":[0.104,0.034,0.31],"pos":[-0.5247,0.668,-0.5247],"color":"#db6226","mat":"paint","surface":"none","rot":[0,135,0]},
+   {"shape":"box","size":[0.086,0.042,0.087],"pos":[-0.4214,0.747,-0.4214],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,135,0]},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.075,0.754,-0.486],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,48,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.075,0.754,-0.486],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,132,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.035,0.056,0.302],"pos":[0.0,0.567,-0.802],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,90,0],"emission":1.6},
+   {"shape":"box","size":[0.17,0.23,0.4],"pos":[-0.5303,0.53,0.5303],"color":"#384961","mat":"paint","surface":"none","rot":[0,225,0]},
+   {"shape":"box","size":[0.104,0.034,0.31],"pos":[-0.5247,0.668,0.5247],"color":"#db6226","mat":"paint","surface":"none","rot":[0,225,0]},
+   {"shape":"box","size":[0.086,0.042,0.087],"pos":[-0.4214,0.747,0.4214],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,225,0]},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.486,0.754,0.075],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,222,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.486,0.754,-0.075],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,138,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.035,0.056,0.302],"pos":[-0.802,0.567,-0.0],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,180,0],"emission":1.6},
+   {"shape":"box","size":[0.17,0.23,0.4],"pos":[0.5303,0.53,0.5303],"color":"#384961","mat":"paint","surface":"none","rot":[0,315,0]},
+   {"shape":"box","size":[0.104,0.034,0.31],"pos":[0.5247,0.668,0.5247],"color":"#db6226","mat":"paint","surface":"none","rot":[0,315,0]},
+   {"shape":"box","size":[0.086,0.042,0.087],"pos":[0.4214,0.747,0.4214],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,315,0]},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.075,0.754,0.486],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,228,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.075,0.754,0.486],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,312,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.035,0.056,0.302],"pos":[-0.0,0.567,0.802],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,270,0],"emission":1.6},
+   {"shape":"cylinder","size":[0.61,0.097,0.61],"pos":[0,0.786,0],"color":"#384961","mat":"paint","surface":"none","seg":8,"top":0.87,"overview":true},
+   {"shape":"cylinder","size":[0.432,0.045,0.432],"pos":[0,0.852,0],"color":"#ffdc70","mat":"glow","surface":"none","seg":8,"top":1,"emission":1.6},
+   {"shape":"cylinder","size":[0.32,0.058,0.32],"pos":[0,0.888,0],"color":"#db6226","mat":"paint","surface":"none","seg":8,"top":0.8},
+   {"shape":"box","size":[0.182,0.02,0.05],"pos":[0,0.92,0],"color":"#a7bbbf","mat":"paint","surface":"none"}
   ]
  },
  "merger": {
   "name": "Соединитель",
   "category": "Логистика",
+  "scale": 1.0,
   "parts": [
-   {
-    "anim": "pulse",
-    "color": "#4bdaff",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/merger/0.res",
-    "metallic": 0,
-    "pos": [
-     0.45,
-     0.95,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_001",
-    "color": "#4bdaff",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/merger/1.res",
-    "metallic": 0,
-    "pos": [
-     -0.45,
-     0.95,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_002",
-    "color": "#4bdaff",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/merger/2.res",
-    "metallic": 0,
-    "pos": [
-     -0.05,
-     0.95,
-     -0.45
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_003",
-    "color": "#4bdaff",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/merger/3.res",
-    "metallic": 0,
-    "pos": [
-     -0.05,
-     0.95,
-     0.45
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "blink",
-    "color": "#4bdaff",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/merger/4.res",
-    "metallic": 0,
-    "pos": [
-     -0.7,
-     0.466,
-     0.7
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/merger/5.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/merger/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/merger/6.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/merger/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/merger/7.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/merger/tex0.png"
-   },
-   {
-    "color": "#09090d",
-    "mat": "paint",
-    "mesh": "res://models20/merger/8.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.85,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/merger/9.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/merger/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/merger/10.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/merger/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/merger/11.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/merger/tex0.png"
-   },
-   {
-    "color": "#ebe6d2",
-    "mat": "paint",
-    "mesh": "res://models20/merger/12.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.5,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/merger/13.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.06,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/merger/tex0.png"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/merger/14.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.06,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/merger/tex0.png"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/merger/15.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.06,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/merger/tex0.png"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/merger/16.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.06,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/merger/tex0.png"
-   },
-   {
-    "anim": "blink",
-    "color": "#ffb430",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/merger/17.res",
-    "metallic": 0,
-    "pos": [
-     0.28,
-     0.8,
-     0.64
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse",
-    "color": "#4bff66",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/merger/18.res",
-    "metallic": 0,
-    "pos": [
-     0.2,
-     0.8,
-     0.64
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_001",
-    "color": "#4bc1ff",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/merger/19.res",
-    "metallic": 0,
-    "pos": [
-     0.36,
-     0.8,
-     0.64
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "jitter",
-    "color": "#da1807",
-    "mat": "paint",
-    "mesh": "res://models20/merger/20.res",
-    "metallic": 0,
-    "pos": [
-     -0.3,
-     0.77,
-     0.649
-    ],
-    "rot": [
-     90,
-     0,
-     0
-    ],
-    "roughness": 0.5,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   }
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[0.729,0.12,0.0],"color":"#17212c","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[0.8,0.244,0.0],"color":"#0a121b","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.797,0.265,-0.321],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.87,0.42,-0.321],"color":"#217395","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.797,0.265,0.321],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.87,0.42,0.321],"color":"#217395","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.75,0.278,0.0],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.89,0.278,0.0],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[0.0,0.12,-0.729],"color":"#17212c","mat":"paint","surface":"none","rot":[0,90,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[0.0,0.244,-0.8],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.321,0.265,-0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.321,0.42,-0.87],"color":"#217395","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.321,0.265,-0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.321,0.42,-0.87],"color":"#217395","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.0,0.278,-0.75],"color":"#384961","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.0,0.278,-0.89],"color":"#384961","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[-0.729,0.12,-0.0],"color":"#17212c","mat":"paint","surface":"none","rot":[0,180,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[-0.8,0.244,-0.0],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.797,0.265,0.321],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.87,0.42,0.321],"color":"#217395","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.797,0.265,-0.321],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.87,0.42,-0.321],"color":"#217395","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.75,0.278,-0.0],"color":"#384961","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.89,0.278,-0.0],"color":"#384961","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[-0.0,0.12,0.729],"color":"#17212c","mat":"paint","surface":"none","rot":[0,270,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[-0.0,0.244,0.8],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.321,0.265,0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.321,0.42,0.87],"color":"#217395","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.321,0.265,0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.321,0.42,0.87],"color":"#217395","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.0,0.278,0.75],"color":"#384961","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.0,0.278,0.89],"color":"#384961","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"cylinder","size":[1.61,0.39,1.61],"pos":[0,0.244,0],"color":"#17212c","mat":"paint","surface":"none","seg":12,"top":0.93,"overview":true},
+   {"shape":"cylinder","size":[1.51,0.059,1.51],"pos":[0,0.443,0],"color":"#a7bbbf","mat":"paint","surface":"none","seg":12,"top":1},
+   {"shape":"cylinder","size":[1.63,0.19,1.63],"pos":[0,0.556,0],"color":"#217395","mat":"paint","surface":"none","seg":12,"top":0.94,"overview":true},
+   {"shape":"cylinder","size":[1.51,0.04,1.51],"pos":[0,0.667,0],"color":"#a7bbbf","mat":"paint","surface":"none","seg":12,"top":1},
+   {"shape":"cylinder","size":[1.39,0.062,1.39],"pos":[0,0.709,0],"color":"#17212c","mat":"paint","surface":"none","seg":12,"top":1,"overview":true},
+   {"shape":"box","size":[0.17,0.23,0.4],"pos":[0.5303,0.53,-0.5303],"color":"#384961","mat":"paint","surface":"none","rot":[0,45,0]},
+   {"shape":"box","size":[0.104,0.034,0.31],"pos":[0.5247,0.668,-0.5247],"color":"#217395","mat":"paint","surface":"none","rot":[0,45,0]},
+   {"shape":"box","size":[0.086,0.042,0.087],"pos":[0.4214,0.747,-0.4214],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,45,0]},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.486,0.754,-0.075],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,-42,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.486,0.754,0.075],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,42,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.035,0.056,0.302],"pos":[0.802,0.567,0.0],"color":"#5bf5fa","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.17,0.23,0.4],"pos":[-0.5303,0.53,-0.5303],"color":"#384961","mat":"paint","surface":"none","rot":[0,135,0]},
+   {"shape":"box","size":[0.104,0.034,0.31],"pos":[-0.5247,0.668,-0.5247],"color":"#217395","mat":"paint","surface":"none","rot":[0,135,0]},
+   {"shape":"box","size":[0.086,0.042,0.087],"pos":[-0.4214,0.747,-0.4214],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,135,0]},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.075,0.754,-0.486],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,132,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.075,0.754,-0.486],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,48,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.035,0.056,0.302],"pos":[0.0,0.567,-0.802],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,90,0],"emission":1.6},
+   {"shape":"box","size":[0.17,0.23,0.4],"pos":[-0.5303,0.53,0.5303],"color":"#384961","mat":"paint","surface":"none","rot":[0,225,0]},
+   {"shape":"box","size":[0.104,0.034,0.31],"pos":[-0.5247,0.668,0.5247],"color":"#217395","mat":"paint","surface":"none","rot":[0,225,0]},
+   {"shape":"box","size":[0.086,0.042,0.087],"pos":[-0.4214,0.747,0.4214],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,225,0]},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.486,0.754,0.075],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,222,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.486,0.754,-0.075],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,138,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.035,0.056,0.302],"pos":[-0.802,0.567,-0.0],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,180,0],"emission":1.6},
+   {"shape":"box","size":[0.17,0.23,0.4],"pos":[0.5303,0.53,0.5303],"color":"#384961","mat":"paint","surface":"none","rot":[0,315,0]},
+   {"shape":"box","size":[0.104,0.034,0.31],"pos":[0.5247,0.668,0.5247],"color":"#217395","mat":"paint","surface":"none","rot":[0,315,0]},
+   {"shape":"box","size":[0.086,0.042,0.087],"pos":[0.4214,0.747,0.4214],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,315,0]},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.075,0.754,0.486],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,312,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.075,0.754,0.486],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,228,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.035,0.056,0.302],"pos":[-0.0,0.567,0.802],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,270,0],"emission":1.6},
+   {"shape":"cylinder","size":[0.61,0.097,0.61],"pos":[0,0.786,0],"color":"#384961","mat":"paint","surface":"none","seg":8,"top":0.87,"overview":true},
+   {"shape":"cylinder","size":[0.432,0.045,0.432],"pos":[0,0.852,0],"color":"#5bf5fa","mat":"glow","surface":"none","seg":8,"top":1,"emission":1.6},
+   {"shape":"cylinder","size":[0.32,0.058,0.32],"pos":[0,0.888,0],"color":"#217395","mat":"paint","surface":"none","seg":8,"top":0.8},
+   {"shape":"box","size":[0.182,0.02,0.05],"pos":[0,0.92,0],"color":"#a7bbbf","mat":"paint","surface":"none"}
   ]
  },
  "smart_splitter": {
   "name": "Умный разделитель",
   "category": "Логистика",
+  "scale": 1.0,
   "parts": [
-   {
-    "anim": "pulse",
-    "color": "#ffc130",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/smart_splitter/0.res",
-    "metallic": 0,
-    "pos": [
-     0.45,
-     0.95,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_001",
-    "color": "#ffc130",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/smart_splitter/1.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0.95,
-     -0.45
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_002",
-    "color": "#ffc130",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/smart_splitter/2.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0.95,
-     0.45
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_003",
-    "color": "#ffc130",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/smart_splitter/3.res",
-    "metallic": 0,
-    "pos": [
-     -0.45,
-     0.95,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "blink",
-    "color": "#ffc130",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/smart_splitter/4.res",
-    "metallic": 0,
-    "pos": [
-     -0.7,
-     0.466,
-     0.7
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_splitter/5.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_splitter/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_splitter/6.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_splitter/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_splitter/7.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_splitter/tex0.png"
-   },
-   {
-    "color": "#09090d",
-    "mat": "paint",
-    "mesh": "res://models20/smart_splitter/8.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.85,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_splitter/9.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_splitter/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_splitter/10.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_splitter/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_splitter/11.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_splitter/tex0.png"
-   },
-   {
-    "color": "#ebe6d2",
-    "mat": "paint",
-    "mesh": "res://models20/smart_splitter/12.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.5,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_splitter/13.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_splitter/tex0.png"
-   },
-   {
-    "color": "#214b9a",
-    "mat": "paint",
-    "mesh": "res://models20/smart_splitter/14.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.5,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_splitter/15.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.06,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_splitter/tex0.png"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_splitter/16.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.06,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_splitter/tex0.png"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_splitter/17.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.06,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_splitter/tex0.png"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_splitter/18.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.06,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_splitter/tex0.png"
-   },
-   {
-    "anim": "blink",
-    "color": "#80ff59",
-    "emission": 5,
-    "mat": "glow",
-    "mesh": "res://models20/smart_splitter/19.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.29,
-     -0.06
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse",
-    "color": "#ff3d30",
-    "emission": 3.5,
-    "mat": "glow",
-    "mesh": "res://models20/smart_splitter/20.res",
-    "metallic": 0,
-    "pos": [
-     -0.15,
-     0.36,
-     0.66
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_001",
-    "color": "#ffcd30",
-    "emission": 3.5,
-    "mat": "glow",
-    "mesh": "res://models20/smart_splitter/21.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0.36,
-     0.66
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_002",
-    "color": "#4bff66",
-    "emission": 3.5,
-    "mat": "glow",
-    "mesh": "res://models20/smart_splitter/22.res",
-    "metallic": 0,
-    "pos": [
-     0.15,
-     0.36,
-     0.66
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "blink",
-    "color": "#ffb430",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/smart_splitter/23.res",
-    "metallic": 0,
-    "pos": [
-     0.28,
-     0.8,
-     0.64
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse",
-    "color": "#4bff66",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/smart_splitter/24.res",
-    "metallic": 0,
-    "pos": [
-     0.2,
-     0.8,
-     0.64
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_001",
-    "color": "#4bc1ff",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/smart_splitter/25.res",
-    "metallic": 0,
-    "pos": [
-     0.36,
-     0.8,
-     0.64
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "jitter",
-    "color": "#da1807",
-    "mat": "paint",
-    "mesh": "res://models20/smart_splitter/26.res",
-    "metallic": 0,
-    "pos": [
-     -0.3,
-     0.77,
-     0.649
-    ],
-    "rot": [
-     90,
-     0,
-     0
-    ],
-    "roughness": 0.5,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "flicker_soft",
-    "color": "#80ff59",
-    "emission": 3.5,
-    "mat": "glow",
-    "mesh": "res://models20/smart_splitter/27.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0.54,
-     0.645
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   }
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[0.729,0.12,0.0],"color":"#17212c","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[0.8,0.244,0.0],"color":"#0a121b","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.797,0.265,-0.321],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.87,0.42,-0.321],"color":"#b04423","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.797,0.265,0.321],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.87,0.42,0.321],"color":"#b04423","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.75,0.278,0.0],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.89,0.278,0.0],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[0.0,0.12,-0.729],"color":"#17212c","mat":"paint","surface":"none","rot":[0,90,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[0.0,0.244,-0.8],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.321,0.265,-0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.321,0.42,-0.87],"color":"#b04423","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.321,0.265,-0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.321,0.42,-0.87],"color":"#b04423","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.0,0.278,-0.75],"color":"#384961","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.0,0.278,-0.89],"color":"#384961","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[-0.729,0.12,-0.0],"color":"#17212c","mat":"paint","surface":"none","rot":[0,180,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[-0.8,0.244,-0.0],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.797,0.265,0.321],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.87,0.42,0.321],"color":"#b04423","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.797,0.265,-0.321],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.87,0.42,-0.321],"color":"#b04423","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.75,0.278,-0.0],"color":"#384961","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.89,0.278,-0.0],"color":"#384961","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[-0.0,0.12,0.729],"color":"#17212c","mat":"paint","surface":"none","rot":[0,270,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[-0.0,0.244,0.8],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.321,0.265,0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.321,0.42,0.87],"color":"#b04423","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.321,0.265,0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.321,0.42,0.87],"color":"#b04423","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.0,0.278,0.75],"color":"#384961","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.0,0.278,0.89],"color":"#384961","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"cylinder","size":[1.61,0.39,1.61],"pos":[0,0.244,0],"color":"#17212c","mat":"paint","surface":"none","seg":12,"top":0.93,"overview":true},
+   {"shape":"cylinder","size":[1.51,0.059,1.51],"pos":[0,0.443,0],"color":"#a7bbbf","mat":"paint","surface":"none","seg":12,"top":1},
+   {"shape":"cylinder","size":[1.63,0.19,1.63],"pos":[0,0.556,0],"color":"#b04423","mat":"paint","surface":"none","seg":12,"top":0.94,"overview":true},
+   {"shape":"cylinder","size":[1.51,0.04,1.51],"pos":[0,0.667,0],"color":"#f4ae54","mat":"paint","surface":"none","seg":12,"top":1},
+   {"shape":"cylinder","size":[1.39,0.062,1.39],"pos":[0,0.709,0],"color":"#17212c","mat":"paint","surface":"none","seg":12,"top":1,"overview":true},
+   {"shape":"box","size":[0.17,0.23,0.4],"pos":[0.5303,0.53,-0.5303],"color":"#384961","mat":"paint","surface":"none","rot":[0,45,0]},
+   {"shape":"box","size":[0.104,0.034,0.31],"pos":[0.5247,0.668,-0.5247],"color":"#b04423","mat":"paint","surface":"none","rot":[0,45,0]},
+   {"shape":"box","size":[0.086,0.042,0.087],"pos":[0.4214,0.747,-0.4214],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,45,0]},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.486,0.754,-0.075],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,-42,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.486,0.754,0.075],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,42,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.035,0.056,0.302],"pos":[0.802,0.567,0.0],"color":"#ffdc70","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.17,0.23,0.4],"pos":[-0.5303,0.53,-0.5303],"color":"#384961","mat":"paint","surface":"none","rot":[0,135,0]},
+   {"shape":"box","size":[0.104,0.034,0.31],"pos":[-0.5247,0.668,-0.5247],"color":"#b04423","mat":"paint","surface":"none","rot":[0,135,0]},
+   {"shape":"box","size":[0.086,0.042,0.087],"pos":[-0.4214,0.747,-0.4214],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,135,0]},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.075,0.754,-0.486],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,48,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.075,0.754,-0.486],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,132,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.035,0.056,0.302],"pos":[0.0,0.567,-0.802],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,90,0],"emission":1.6},
+   {"shape":"box","size":[0.17,0.23,0.4],"pos":[-0.5303,0.53,0.5303],"color":"#384961","mat":"paint","surface":"none","rot":[0,225,0]},
+   {"shape":"box","size":[0.104,0.034,0.31],"pos":[-0.5247,0.668,0.5247],"color":"#b04423","mat":"paint","surface":"none","rot":[0,225,0]},
+   {"shape":"box","size":[0.086,0.042,0.087],"pos":[-0.4214,0.747,0.4214],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,225,0]},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.486,0.754,0.075],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,222,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.486,0.754,-0.075],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,138,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.035,0.056,0.302],"pos":[-0.802,0.567,-0.0],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,180,0],"emission":1.6},
+   {"shape":"box","size":[0.17,0.23,0.4],"pos":[0.5303,0.53,0.5303],"color":"#384961","mat":"paint","surface":"none","rot":[0,315,0]},
+   {"shape":"box","size":[0.104,0.034,0.31],"pos":[0.5247,0.668,0.5247],"color":"#b04423","mat":"paint","surface":"none","rot":[0,315,0]},
+   {"shape":"box","size":[0.086,0.042,0.087],"pos":[0.4214,0.747,0.4214],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,315,0]},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.075,0.754,0.486],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,228,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.075,0.754,0.486],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,312,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.035,0.056,0.302],"pos":[-0.0,0.567,0.802],"color":"#ffdc70","mat":"glow","surface":"none","rot":[0,270,0],"emission":1.6},
+   {"shape":"cylinder","size":[0.61,0.097,0.61],"pos":[0,0.786,0],"color":"#384961","mat":"paint","surface":"none","seg":8,"top":0.87,"overview":true},
+   {"shape":"cylinder","size":[0.432,0.045,0.432],"pos":[0,0.852,0],"color":"#ffdc70","mat":"glow","surface":"none","seg":8,"top":1,"emission":1.6},
+   {"shape":"cylinder","size":[0.36,0.215,0.36],"pos":[0,0.974,0],"color":"#8fd9c9","mat":"paint","surface":"none","seg":8,"top":0.83,"overview":true},
+   {"shape":"cylinder","size":[0.379,0.071,0.379],"pos":[0,1.109,0],"color":"#17212c","mat":"paint","surface":"none","seg":8,"top":0.85},
+   {"shape":"cylinder","size":[0.264,0.085,0.264],"pos":[0,1.17,0],"color":"#ffdc70","mat":"glow","surface":"none","seg":8,"top":0.58,"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.084,0.261,0.079],"pos":[0.1315,0.964,-0.1315],"color":"#f4ae54","mat":"paint","surface":"none","rot":[0,45,0]},
+   {"shape":"box","size":[0.084,0.261,0.079],"pos":[-0.1315,0.964,-0.1315],"color":"#f4ae54","mat":"paint","surface":"none","rot":[0,135,0]},
+   {"shape":"box","size":[0.084,0.261,0.079],"pos":[-0.1315,0.964,0.1315],"color":"#f4ae54","mat":"paint","surface":"none","rot":[0,225,0]},
+   {"shape":"box","size":[0.084,0.261,0.079],"pos":[0.1315,0.964,0.1315],"color":"#f4ae54","mat":"paint","surface":"none","rot":[0,315,0]}
   ]
  },
  "smart_merger": {
   "name": "Умный соединитель",
   "category": "Логистика",
+  "scale": 1.0,
   "parts": [
-   {
-    "anim": "pulse",
-    "color": "#4bdaff",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/smart_merger/0.res",
-    "metallic": 0,
-    "pos": [
-     0.45,
-     0.95,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_001",
-    "color": "#4bdaff",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/smart_merger/1.res",
-    "metallic": 0,
-    "pos": [
-     -0.45,
-     0.95,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_002",
-    "color": "#4bdaff",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/smart_merger/2.res",
-    "metallic": 0,
-    "pos": [
-     -0.05,
-     0.95,
-     -0.45
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_003",
-    "color": "#4bdaff",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/smart_merger/3.res",
-    "metallic": 0,
-    "pos": [
-     -0.05,
-     0.95,
-     0.45
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "blink",
-    "color": "#4bdaff",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/smart_merger/4.res",
-    "metallic": 0,
-    "pos": [
-     -0.7,
-     0.466,
-     0.7
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_merger/5.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_merger/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_merger/6.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_merger/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_merger/7.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_merger/tex0.png"
-   },
-   {
-    "color": "#09090d",
-    "mat": "paint",
-    "mesh": "res://models20/smart_merger/8.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.85,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_merger/9.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_merger/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_merger/10.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_merger/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_merger/11.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_merger/tex0.png"
-   },
-   {
-    "color": "#ebe6d2",
-    "mat": "paint",
-    "mesh": "res://models20/smart_merger/12.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.5,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_merger/13.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_merger/tex0.png"
-   },
-   {
-    "color": "#214b9a",
-    "mat": "paint",
-    "mesh": "res://models20/smart_merger/14.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.5,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_merger/15.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.06,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_merger/tex0.png"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_merger/16.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.06,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_merger/tex0.png"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_merger/17.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.06,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_merger/tex0.png"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/smart_merger/18.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.06,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/smart_merger/tex0.png"
-   },
-   {
-    "anim": "blink",
-    "color": "#80ff59",
-    "emission": 5,
-    "mat": "glow",
-    "mesh": "res://models20/smart_merger/19.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     1.29,
-     -0.06
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse",
-    "color": "#ff3d30",
-    "emission": 3.5,
-    "mat": "glow",
-    "mesh": "res://models20/smart_merger/20.res",
-    "metallic": 0,
-    "pos": [
-     -0.15,
-     0.36,
-     0.66
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_001",
-    "color": "#ffcd30",
-    "emission": 3.5,
-    "mat": "glow",
-    "mesh": "res://models20/smart_merger/21.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0.36,
-     0.66
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_002",
-    "color": "#4bff66",
-    "emission": 3.5,
-    "mat": "glow",
-    "mesh": "res://models20/smart_merger/22.res",
-    "metallic": 0,
-    "pos": [
-     0.15,
-     0.36,
-     0.66
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "blink",
-    "color": "#ffb430",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/smart_merger/23.res",
-    "metallic": 0,
-    "pos": [
-     0.28,
-     0.8,
-     0.64
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse",
-    "color": "#4bff66",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/smart_merger/24.res",
-    "metallic": 0,
-    "pos": [
-     0.2,
-     0.8,
-     0.64
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse_001",
-    "color": "#4bc1ff",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/smart_merger/25.res",
-    "metallic": 0,
-    "pos": [
-     0.36,
-     0.8,
-     0.64
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "jitter",
-    "color": "#da1807",
-    "mat": "paint",
-    "mesh": "res://models20/smart_merger/26.res",
-    "metallic": 0,
-    "pos": [
-     -0.3,
-     0.77,
-     0.649
-    ],
-    "rot": [
-     90,
-     0,
-     0
-    ],
-    "roughness": 0.5,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "flicker_soft",
-    "color": "#80ff59",
-    "emission": 3.5,
-    "mat": "glow",
-    "mesh": "res://models20/smart_merger/27.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0.54,
-     0.645
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   }
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[0.729,0.12,0.0],"color":"#17212c","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[0.8,0.244,0.0],"color":"#0a121b","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.797,0.265,-0.321],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.87,0.42,-0.321],"color":"#214d83","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.797,0.265,0.321],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.87,0.42,0.321],"color":"#214d83","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.75,0.278,0.0],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.89,0.278,0.0],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[0.0,0.12,-0.729],"color":"#17212c","mat":"paint","surface":"none","rot":[0,90,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[0.0,0.244,-0.8],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.321,0.265,-0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.321,0.42,-0.87],"color":"#214d83","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.321,0.265,-0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.321,0.42,-0.87],"color":"#214d83","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.0,0.278,-0.75],"color":"#384961","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.0,0.278,-0.89],"color":"#384961","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[-0.729,0.12,-0.0],"color":"#17212c","mat":"paint","surface":"none","rot":[0,180,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[-0.8,0.244,-0.0],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.797,0.265,0.321],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.87,0.42,0.321],"color":"#214d83","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.797,0.265,-0.321],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.87,0.42,-0.321],"color":"#214d83","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.75,0.278,-0.0],"color":"#384961","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.89,0.278,-0.0],"color":"#384961","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[-0.0,0.12,0.729],"color":"#17212c","mat":"paint","surface":"none","rot":[0,270,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[-0.0,0.244,0.8],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.321,0.265,0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.321,0.42,0.87],"color":"#214d83","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.321,0.265,0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.321,0.42,0.87],"color":"#214d83","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.0,0.278,0.75],"color":"#384961","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.0,0.278,0.89],"color":"#384961","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"cylinder","size":[1.61,0.39,1.61],"pos":[0,0.244,0],"color":"#17212c","mat":"paint","surface":"none","seg":12,"top":0.93,"overview":true},
+   {"shape":"cylinder","size":[1.51,0.059,1.51],"pos":[0,0.443,0],"color":"#a7bbbf","mat":"paint","surface":"none","seg":12,"top":1},
+   {"shape":"cylinder","size":[1.63,0.19,1.63],"pos":[0,0.556,0],"color":"#214d83","mat":"paint","surface":"none","seg":12,"top":0.94,"overview":true},
+   {"shape":"cylinder","size":[1.51,0.04,1.51],"pos":[0,0.667,0],"color":"#a7bbbf","mat":"paint","surface":"none","seg":12,"top":1},
+   {"shape":"cylinder","size":[1.39,0.062,1.39],"pos":[0,0.709,0],"color":"#17212c","mat":"paint","surface":"none","seg":12,"top":1,"overview":true},
+   {"shape":"box","size":[0.17,0.23,0.4],"pos":[0.5303,0.53,-0.5303],"color":"#384961","mat":"paint","surface":"none","rot":[0,45,0]},
+   {"shape":"box","size":[0.104,0.034,0.31],"pos":[0.5247,0.668,-0.5247],"color":"#214d83","mat":"paint","surface":"none","rot":[0,45,0]},
+   {"shape":"box","size":[0.086,0.042,0.087],"pos":[0.4214,0.747,-0.4214],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,45,0]},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.486,0.754,-0.075],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,-42,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.486,0.754,0.075],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,42,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.035,0.056,0.302],"pos":[0.802,0.567,0.0],"color":"#5bf5fa","mat":"glow","surface":"none","emission":1.6},
+   {"shape":"box","size":[0.17,0.23,0.4],"pos":[-0.5303,0.53,-0.5303],"color":"#384961","mat":"paint","surface":"none","rot":[0,135,0]},
+   {"shape":"box","size":[0.104,0.034,0.31],"pos":[-0.5247,0.668,-0.5247],"color":"#214d83","mat":"paint","surface":"none","rot":[0,135,0]},
+   {"shape":"box","size":[0.086,0.042,0.087],"pos":[-0.4214,0.747,-0.4214],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,135,0]},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.075,0.754,-0.486],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,132,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.075,0.754,-0.486],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,48,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.035,0.056,0.302],"pos":[0.0,0.567,-0.802],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,90,0],"emission":1.6},
+   {"shape":"box","size":[0.17,0.23,0.4],"pos":[-0.5303,0.53,0.5303],"color":"#384961","mat":"paint","surface":"none","rot":[0,225,0]},
+   {"shape":"box","size":[0.104,0.034,0.31],"pos":[-0.5247,0.668,0.5247],"color":"#214d83","mat":"paint","surface":"none","rot":[0,225,0]},
+   {"shape":"box","size":[0.086,0.042,0.087],"pos":[-0.4214,0.747,0.4214],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,225,0]},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.486,0.754,0.075],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,222,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.486,0.754,-0.075],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,138,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.035,0.056,0.302],"pos":[-0.802,0.567,-0.0],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,180,0],"emission":1.6},
+   {"shape":"box","size":[0.17,0.23,0.4],"pos":[0.5303,0.53,0.5303],"color":"#384961","mat":"paint","surface":"none","rot":[0,315,0]},
+   {"shape":"box","size":[0.104,0.034,0.31],"pos":[0.5247,0.668,0.5247],"color":"#214d83","mat":"paint","surface":"none","rot":[0,315,0]},
+   {"shape":"box","size":[0.086,0.042,0.087],"pos":[0.4214,0.747,0.4214],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,315,0]},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[0.075,0.754,0.486],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,312,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.235,0.035,0.075],"pos":[-0.075,0.754,0.486],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,228,0],"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.035,0.056,0.302],"pos":[-0.0,0.567,0.802],"color":"#5bf5fa","mat":"glow","surface":"none","rot":[0,270,0],"emission":1.6},
+   {"shape":"cylinder","size":[0.61,0.097,0.61],"pos":[0,0.786,0],"color":"#384961","mat":"paint","surface":"none","seg":8,"top":0.87,"overview":true},
+   {"shape":"cylinder","size":[0.432,0.045,0.432],"pos":[0,0.852,0],"color":"#5bf5fa","mat":"glow","surface":"none","seg":8,"top":1,"emission":1.6},
+   {"shape":"cylinder","size":[0.36,0.215,0.36],"pos":[0,0.974,0],"color":"#8fd9c9","mat":"paint","surface":"none","seg":8,"top":0.83,"overview":true},
+   {"shape":"cylinder","size":[0.379,0.071,0.379],"pos":[0,1.109,0],"color":"#17212c","mat":"paint","surface":"none","seg":8,"top":0.85},
+   {"shape":"cylinder","size":[0.264,0.085,0.264],"pos":[0,1.17,0],"color":"#5bf5fa","mat":"glow","surface":"none","seg":8,"top":0.58,"emission":1.6,"overview":true},
+   {"shape":"box","size":[0.084,0.261,0.079],"pos":[0.1315,0.964,-0.1315],"color":"#f4ae54","mat":"paint","surface":"none","rot":[0,45,0]},
+   {"shape":"box","size":[0.084,0.261,0.079],"pos":[-0.1315,0.964,-0.1315],"color":"#f4ae54","mat":"paint","surface":"none","rot":[0,135,0]},
+   {"shape":"box","size":[0.084,0.261,0.079],"pos":[-0.1315,0.964,0.1315],"color":"#f4ae54","mat":"paint","surface":"none","rot":[0,225,0]},
+   {"shape":"box","size":[0.084,0.261,0.079],"pos":[0.1315,0.964,0.1315],"color":"#f4ae54","mat":"paint","surface":"none","rot":[0,315,0]}
   ]
  },
  "miner": {
@@ -97950,739 +95938,74 @@
   ]
  },
  "mole_junction": {
-  "name": "mole_junction",
+  "name": "Кротовина",
   "category": "Логистика",
+  "scale": 1.0,
   "parts": [
-   {
-    "anim": "blink",
-    "color": "#ffa721",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/mole_junction/0.res",
-    "metallic": 0,
-    "pos": [
-     -0.86,
-     0.466,
-     0.86
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/1.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/2.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/3.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   },
-   {
-    "color": "#010101",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/4.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.9,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/5.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/6.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/7.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   },
-   {
-    "color": "#010101",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/8.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.2,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "color": "#f3f3f3",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/9.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.2,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "color": "#ebe1cd",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/10.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.4,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "color": "#dadada",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/11.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.5,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/12.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/13.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   },
-   {
-    "color": "#09090d",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/14.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.85,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/15.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   },
-   {
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/16.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   },
-   {
-    "color": "#183d80",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/17.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.5,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "blink",
-    "color": "#ffe68d",
-    "emission": 4.5,
-    "mat": "glow",
-    "mesh": "res://models20/mole_junction/18.res",
-    "metallic": 0,
-    "pos": [
-     0.32,
-     0.877,
-     0.13
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "blink_001",
-    "color": "#ffb430",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/mole_junction/19.res",
-    "metallic": 0,
-    "pos": [
-     0.49,
-     0.27,
-     0.715
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "pulse",
-    "color": "#4bff66",
-    "emission": 4,
-    "mat": "glow",
-    "mesh": "res://models20/mole_junction/20.res",
-    "metallic": 0,
-    "pos": [
-     0.4,
-     0.27,
-     0.715
-    ],
-    "rot": [
-     0,
-     0,
-     0
-    ],
-    "roughness": 0.3,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/21.res",
-    "metallic": 0,
-    "pos": [
-     -0.92,
-     0.16,
-     0
-    ],
-    "rot": [
-     -90,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   },
-   {
-    "anim": "spin",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/22.res",
-    "metallic": 0,
-    "pos": [
-     -0.92,
-     0.16,
-     0
-    ],
-    "rot": [
-     -90,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   },
-   {
-    "anim": "spin_001",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/23.res",
-    "metallic": 0,
-    "pos": [
-     0.92,
-     0.16,
-     0
-    ],
-    "rot": [
-     -90,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   },
-   {
-    "anim": "spin_001",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/24.res",
-    "metallic": 0,
-    "pos": [
-     0.92,
-     0.16,
-     0
-    ],
-    "rot": [
-     -90,
-     0,
-     0
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   },
-   {
-    "anim": "spin_002",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/25.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0.16,
-     0.92
-    ],
-    "rot": [
-     0,
-     0,
-     -90
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   },
-   {
-    "anim": "spin_002",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/26.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0.16,
-     0.92
-    ],
-    "rot": [
-     0,
-     0,
-     -90
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   },
-   {
-    "anim": "spin_003",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/27.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0.16,
-     -0.92
-    ],
-    "rot": [
-     0,
-     0,
-     -90
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   },
-   {
-    "anim": "spin_003",
-    "color": "#ffffff",
-    "mat": "paint",
-    "mesh": "res://models20/mole_junction/28.res",
-    "metallic": 0,
-    "pos": [
-     0,
-     0.16,
-     -0.92
-    ],
-    "rot": [
-     0,
-     0,
-     -90
-    ],
-    "roughness": 0.6,
-    "shape": "mesh",
-    "size": [
-     1,
-     1,
-     1
-    ],
-    "surface": "none",
-    "texture": "res://models20/mole_junction/tex0.png"
-   }
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[0.729,0.12,0.0],"color":"#17212c","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[0.8,0.244,0.0],"color":"#0a121b","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.797,0.265,-0.321],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.87,0.42,-0.321],"color":"#3064ac","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.797,0.265,0.321],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.87,0.42,0.321],"color":"#3064ac","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.75,0.278,0.0],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.89,0.278,0.0],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[0.0,0.12,-0.729],"color":"#17212c","mat":"paint","surface":"none","rot":[0,90,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[0.0,0.244,-0.8],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.321,0.265,-0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.321,0.42,-0.87],"color":"#3064ac","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.321,0.265,-0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.321,0.42,-0.87],"color":"#3064ac","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.0,0.278,-0.75],"color":"#384961","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[0.0,0.278,-0.89],"color":"#384961","mat":"paint","surface":"none","rot":[0,90,0]},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[-0.729,0.12,-0.0],"color":"#17212c","mat":"paint","surface":"none","rot":[0,180,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[-0.8,0.244,-0.0],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.797,0.265,0.321],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.87,0.42,0.321],"color":"#3064ac","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.797,0.265,-0.321],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.87,0.42,-0.321],"color":"#3064ac","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.75,0.278,-0.0],"color":"#384961","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.89,0.278,-0.0],"color":"#384961","mat":"paint","surface":"none","rot":[0,180,0]},
+   {"shape":"box","size":[0.53,0.22,0.69],"pos":[-0.0,0.12,0.729],"color":"#17212c","mat":"paint","surface":"none","rot":[0,270,0],"overview":true},
+   {"shape":"box","size":[0.39,0.05,0.52],"pos":[-0.0,0.244,0.8],"color":"#0a121b","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[0.321,0.265,0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[0.321,0.42,0.87],"color":"#3064ac","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.38,0.29,0.094],"pos":[-0.321,0.265,0.797],"color":"#a7bbbf","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.16,0.025,0.098],"pos":[-0.321,0.42,0.87],"color":"#3064ac","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.0,0.278,0.75],"color":"#384961","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[0.078,0.032,0.48],"pos":[-0.0,0.278,0.89],"color":"#384961","mat":"paint","surface":"none","rot":[0,270,0]},
+   {"shape":"box","size":[1.62,0.28,0.16],"pos":[0,0.47,-0.45],"color":"#17212c","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[1.22,0.19,0.2],"pos":[0,0.69,-0.45],"color":"#3064ac","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[0.86,0.035,0.074],"pos":[0,0.8,-0.45],"color":"#77eaff","mat":"glow","surface":"none","emission":1.6,"overview":true},
+   {"shape":"box","size":[0.44,0.15,0.23],"pos":[-0.642,0.56,-0.45],"color":"#f4ae54","mat":"paint","surface":"none","rot":[0,0,42]},
+   {"shape":"box","size":[0.19,0.38,0.2],"pos":[-0.566,0.24,-0.45],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"cylinder","size":[0.12,0.08,0.12],"pos":[-0.566,0.33,-0.558],"color":"#a7bbbf","mat":"paint","surface":"none","seg":6,"rot":[90,0,0]},
+   {"shape":"box","size":[0.44,0.15,0.23],"pos":[0.642,0.56,-0.45],"color":"#f4ae54","mat":"paint","surface":"none","rot":[0,0,-42]},
+   {"shape":"box","size":[0.19,0.38,0.2],"pos":[0.566,0.24,-0.45],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"cylinder","size":[0.12,0.08,0.12],"pos":[0.566,0.33,-0.558],"color":"#a7bbbf","mat":"paint","surface":"none","seg":6,"rot":[90,0,0]},
+   {"shape":"box","size":[1.62,0.28,0.16],"pos":[0,0.47,0.45],"color":"#17212c","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[1.22,0.19,0.2],"pos":[0,0.69,0.45],"color":"#3064ac","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[0.86,0.035,0.074],"pos":[0,0.8,0.45],"color":"#77eaff","mat":"glow","surface":"none","emission":1.6,"overview":true},
+   {"shape":"box","size":[0.44,0.15,0.23],"pos":[-0.642,0.56,0.45],"color":"#f4ae54","mat":"paint","surface":"none","rot":[0,0,42]},
+   {"shape":"box","size":[0.19,0.38,0.2],"pos":[-0.566,0.24,0.45],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"cylinder","size":[0.12,0.08,0.12],"pos":[-0.566,0.33,0.558],"color":"#a7bbbf","mat":"paint","surface":"none","seg":6,"rot":[90,0,0]},
+   {"shape":"box","size":[0.44,0.15,0.23],"pos":[0.642,0.56,0.45],"color":"#f4ae54","mat":"paint","surface":"none","rot":[0,0,-42]},
+   {"shape":"box","size":[0.19,0.38,0.2],"pos":[0.566,0.24,0.45],"color":"#384961","mat":"paint","surface":"none"},
+   {"shape":"cylinder","size":[0.12,0.08,0.12],"pos":[0.566,0.33,0.558],"color":"#a7bbbf","mat":"paint","surface":"none","seg":6,"rot":[90,0,0]},
+   {"shape":"box","size":[1.19,0.16,0.78],"pos":[0,0.55,0],"color":"#384961","mat":"paint","surface":"none","overview":true},
+   {"shape":"box","size":[0.59,0.115,0.72],"pos":[-0.726,0.41,0],"color":"#17212c","mat":"paint","surface":"none","rot":[0,0,32],"overview":true},
+   {"shape":"box","size":[0.59,0.115,0.72],"pos":[0.726,0.41,0],"color":"#17212c","mat":"paint","surface":"none","rot":[0,0,-32],"overview":true},
+   {"shape":"box","size":[0.105,0.098,0.68],"pos":[-0.516,0.647,0],"color":"#17212c","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.105,0.098,0.68],"pos":[-0.387,0.647,0],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.105,0.098,0.68],"pos":[-0.258,0.647,0],"color":"#17212c","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.105,0.098,0.68],"pos":[-0.129,0.647,0],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.105,0.098,0.68],"pos":[0.0,0.647,0],"color":"#17212c","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.105,0.098,0.68],"pos":[0.129,0.647,0],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.105,0.098,0.68],"pos":[0.258,0.647,0],"color":"#17212c","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.105,0.098,0.68],"pos":[0.387,0.647,0],"color":"#a7bbbf","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.105,0.098,0.68],"pos":[0.516,0.647,0],"color":"#17212c","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.045,0.02,0.67],"pos":[-0.35,0.7,0],"color":"#f4ae54","mat":"paint","surface":"none"},
+   {"shape":"box","size":[0.045,0.02,0.67],"pos":[0.35,0.7,0],"color":"#f4ae54","mat":"paint","surface":"none"}
   ]
  },
  "belt_rails": {

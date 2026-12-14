@@ -87,7 +87,7 @@ func _testing() -> bool:
 func _pick_language() -> void:
 	if Prefs.has("language") or not steam.has_method("getCurrentGameLanguage"):
 		return
-	var map := {"russian": "ru", "ukrainian": "ru", "english": "en"}
+	var map := {"russian": "ru", "ukrainian": "ru", "english": "en", "spanish": "es", "latam": "es", "french": "fr", "german": "de"}
 	var l := str(steam.call("getCurrentGameLanguage"))
 	if map.has(l):
 		Prefs.values["language"] = map[l]

@@ -736,7 +736,7 @@ func _focus(se: LineEdit) -> void:
 func _tab_world(body: Control) -> void:
 	if game.island != null:
 		body.add_child(UI.section("Остров · стоимость одной клетки"))
-		body.add_child(UI.small("Первый ряд стоит 50 камня за клетку. Выберите номер ряда, чтобы посмотреть или изменить цену. Ноль убирает материал из цены."))
+		body.add_child(UI.small("Выберите ряд для изменения цены. Ноль убирает материал из цены."))
 		var row := UI.hbox(8)
 		var ring := SpinBox.new()
 		ring.min_value = 1

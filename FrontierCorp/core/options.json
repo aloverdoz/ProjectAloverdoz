@@ -730,7 +730,10 @@
       [
        "en",
        "English"
-      ]
+      ],
+      ["es", "Español"],
+      ["de", "Deutsch"],
+      ["fr", "Français"]
      ]
     },
     {
@@ -820,7 +823,7 @@
     },
     {
      "key": "quips_on",
-     "name": "Шутки «Радио Aloverdoz» в сообщениях",
+     "name": "Шутки по радио и сообщения центра управления",
      "type": "check",
      "default": true
     }

@@ -8,7 +8,8 @@ const Strategy = preload("res://scripts/strategy.gd")
 var game
 var seat := 0             # 1.3: сплитскрин — чей это интерфейс (0 — первый игрок, 1 — второй)
 var depot_bar: VBoxContainer
-var depot_counts: RichTextLabel
+var depot_scroll: ScrollContainer
+var depot_counts: VBoxContainer
 var depot_button: Button
 var root: Control
 var panels := {}          # id -> Control (панели на экране)
@@ -87,7 +88,8 @@ var cargo_meter: ProgressBar
 var selected_recipe := ""
 var broadcast
 var shortage_panel: PanelContainer
-var shortage_label: Label
+var cost_box: VBoxContainer
+var cost_rows := []
 var field_dialog: ConfirmationDialog
 var settings_sec := "graphics"
 
@@ -1138,7 +1140,6 @@ func update(delta: float) -> void:
 		var r: Dictionary = DB.data.recipes.get(cq[0].rid, {})
 		craft_lbl.text = "Крафт: %s%s" % [r.get("name", cq[0].rid), (" (+%d в очереди)" % (cq.size() - 1)) if cq.size() > 1 else ""]
 		craft_bar.value = cq[0].t / max(0.01, float(r.get("time", 1))) * 100.0
-	if shortage_panel != null and game.build_type == "": shortage_panel.hide()
 	acc += delta
 	if acc < 0.25:
 		return
@@ -2151,8 +2152,16 @@ func _refresh_building() -> void:
 		st.text += "\n" + ("Костёр погас" if bld.bstate.get("extinguished",false) else "Огонь горит") + (" · под крышей" if game.island.sheltered(bld.center()) else " · под открытым небом")
 	st.text = Lang.t(st.text)
 	_steady(st)
-	if w.has_meta("tune_ui") and Tuning.kind_of(bld) != "":
-		(w.get_meta("tune_ui") as RichTextLabel).text = Tuning.info(bld)
+	for entry in w.get_meta("tune_ui", []):
+		var info: RichTextLabel = entry[1]
+		var text := Tuning.info(entry[0])
+		if text != info.text: info.text = text
+		_steady(info)
+	if w.has_meta("fuel_times"):
+		for entry in w.get_meta("fuel_times"):
+			var label: Label = entry[1]
+			var text := _burn_label(bld, entry[0])
+			if text != label.text: label.text = text
 	if w.has_meta("ufo_ui") and Starworks.is_pad(bld):
 		(w.get_meta("ufo_ui") as Label).text = game.star.eta_text(bld) + " · на счету у НЛО: %d" % int(Starworks.st(bld).balance)
 	if w.has_meta("mega_ui") and Starworks.is_mega(bld):
@@ -2444,8 +2453,9 @@ func _build_building_body(w: Win) -> void:
 			holder.add_child(sc)
 		else:
 			holder.add_child(g)
+	if w.has_meta("fuel_times"): w.remove_meta("fuel_times")
 	if bld.beh == "generator" and bld.fuel != null:
-		_fuel_table(w.body, bld)
+		_fuel_table(w, bld)
 	if game.factory.is_electric(bld):
 		_power_panel(w)
 	if bld.p("quantum_portal", false) and game.quantum != null:
@@ -2587,7 +2597,14 @@ func _recipe_preview(w: Win) -> void:
 
 
 ## Сколько секунд горит каждое топливо в этом здании (с иконками, лучшее — первым).
-func _fuel_table(body: Control, b) -> void:
+func _burn_label(b, id: String) -> String:
+	return "%s %.1f %s" % [DB.item_name(id), game.factory.burn_time(b, id) / maxf(0.05, b.mult), Lang.t("с")]
+
+
+func _fuel_table(w: Win, b) -> void:
+	var body := w.body
+	var times := []
+	w.set_meta("fuel_times", times)
 	var list: Array = []
 	var fl = b.p("fuels", [])
 	var ids: Array = fl if fl is Array and not fl.is_empty() else DB.data.items.keys()
@@ -2597,14 +2614,15 @@ func _fuel_table(body: Control, b) -> void:
 	if list.is_empty():
 		return
 	list.sort_custom(func(x, y): return game.factory.burn_time(b, x) > game.factory.burn_time(b, y))
-	body.add_child(UI.small("Сколько горит одна штука (электричество: %d)" % int(b.p("power", 0))))
+	body.add_child(UI.small(Lang.t("Время горения при полной нагрузке")))
 	var f := HFlowContainer.new()
 	f.add_theme_constant_override("h_separation", 12)
 	for id in list:
 		var chip := UI.hbox(4)
 		chip.add_child(UI.item_icon(id, 22))
 		var have: int = game.player.inv.count(id)
-		var l := UI.label("%s %d с" % [DB.item_name(id), int(game.factory.burn_time(b, id))], 13, UI.TEXT if have > 0 else UI.DIM)
+		var l := UI.label(_burn_label(b,id), 13, UI.TEXT if have > 0 else UI.DIM)
+		times.append([id,l])
 		chip.add_child(l)
 		chip.tooltip_text = "%s\nВ рюкзаке: %d" % [UI.item_tip(id), have]
 		chip.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -4826,15 +4844,14 @@ func _tuning_panel(w: Win) -> void:
 		return
 	# 1.3: у составного здания — ручка у каждой встроенной машины со своей настройкой (ветряк, печь…)
 	var list := [bld] + (bld.subs if bld.subs is Array else [])
-	var first := true
+	w.set_meta("tune_ui", [])
 	for b in list:
 		if Tuning.kind_of(b) == "":
 			continue
-		_tuning_one(w, b, first, b != bld)
-		first = false
+		_tuning_one(w, b, b != bld)
 
 
-func _tuning_one(w: Win, b, first: bool, sub: bool) -> void:
+func _tuning_one(w: Win, b, sub: bool) -> void:
 	var kid := Tuning.kind_of(b)
 	var kd := Tuning.kind(kid)
 	var v := UI.vbox(4)
@@ -4848,15 +4865,15 @@ func _tuning_one(w: Win, b, first: bool, sub: bool) -> void:
 	var sl := HSlider.new()
 	sl.min_value = 0
 	sl.max_value = 100
-	sl.step = 1
+	sl.step = 0.01
 	sl.value = Tuning.value(b)
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sl.custom_minimum_size = Vector2(UI.ws(240), 0)
 	sl.tooltip_text = str(kd.get("knob", "Настройка"))
 	r.add_child(sl)
 	r.add_child(UI.label(str(kd.get("hi", "")), 12, UI.DIM))
-	var vl := UI.label("%d" % int(sl.value), 14)
-	vl.custom_minimum_size = Vector2(36, 0)
+	var vl := UI.label("%.2f" % sl.value, 14)
+	vl.custom_minimum_size = Vector2(UI.ws(62), 0)
 	r.add_child(vl)
 	v.add_child(r)
 	var info := UI.rich(Tuning.info(b), 13)
@@ -4865,7 +4882,7 @@ func _tuning_one(w: Win, b, first: bool, sub: bool) -> void:
 		var nc: Dictionary = b.cfg.duplicate(true)
 		nc["tune"] = x
 		game.cmd("bcfg", {"b": b, "cfg": nc})
-		vl.text = "%d" % int(x)
+		vl.text = "%.2f" % x
 		info.text = Tuning.info(b))
 	if game.tech.done.has("calibration_" + str(b.type)):
 		v.add_child(UI.small("Заводская калибровка изучена для этого типа"))
@@ -4880,8 +4897,7 @@ func _tuning_one(w: Win, b, first: bool, sub: bool) -> void:
 		study.tooltip_text = "Новые здания этого типа начинают работу в золотой зоне"
 		v.add_child(study)
 	v.add_child(info)
-	if first and not sub:
-		w.set_meta("tune_ui", info)
+	w.get_meta("tune_ui").append([b, info])
 	w.body.add_child(v)
 
 
@@ -4997,7 +5013,7 @@ func _clock_panel(w: Win) -> void:
 		open_building(b), "Выключенное здание не ест энергию и не работает")
 	r.add_child(ob)
 	v.add_child(r)
-	var hint := "Выключено: не работает и не ест энергию." if off else ("Даёт %s ед. энергии." % Fusion._num(snappedf(float(b.p("power", 0)) * b.mult * Factory.clock(b), 0.1)) if gen else (_eat_text(b) % Fusion._num(snappedf(float(b.p("power", 0)) * Fusion.power_k(b) * Factory.clock(b), 0.1))))
+	var hint := "Выключено: не работает и не ест энергию." if off else (Lang.t("Предел мощности") + " · %d%%" % roundi(Factory.clock(b)*100) if gen else (_eat_text(b) % Fusion._num(snappedf(float(b.p("power", 0)) * Fusion.power_k(b) * Factory.clock(b), 0.1))))
 	var hl := UI.small(hint)
 	v.add_child(hl)
 	sl.value_changed.connect(func(x):
@@ -5005,7 +5021,9 @@ func _clock_panel(w: Win) -> void:
 		nc["clock"] = x
 		game.cmd("bcfg", {"b": b, "cfg": nc})
 		vl.text = "%d%%" % int(x)
-		if not gen:
+		if gen:
+			hl.text = Lang.t("Предел мощности") + " · %d%%" % int(x)
+		else:
 			hl.text = _eat_text(b) % Fusion._num(snappedf(float(b.p("power", 0)) * Fusion.power_k(b) * x / 100.0, 0.1)))
 	w.body.add_child(v)
 
@@ -5401,21 +5419,51 @@ static func _wrap(l: Label) -> Label:
 	return l
 
 func _update_shortage() -> void:
-	var missing: String = "" if game.photo_mode else game.build_shortage()
-	if missing.is_empty():
+	var rows: Array = [] if game.photo_mode else game.placement_requirements()
+	if rows.is_empty():
 		if shortage_panel != null: shortage_panel.hide()
 		return
 	if shortage_panel == null:
 		shortage_panel = UI.panel(0.94)
-		shortage_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		shortage_label = UI.label("", 18, Color("#ffad75"))
-		shortage_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		shortage_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		shortage_label.custom_minimum_size.x = UI.ws(272)
-		shortage_panel.add_child(shortage_label)
+		cost_box = UI.vbox(6)
+		cost_box.add_child(UI.label("РЕСУРСЫ · ЕСТЬ / НУЖНО", 13, Color("#ffd58a")))
+		shortage_panel.add_child(cost_box)
+		cost_box.minimum_size_changed.connect(shortage_panel.reset_size, CONNECT_DEFERRED)
 		root.add_child(shortage_panel)
+	cost_box.custom_minimum_size.x = clampf(root.size.x * 0.32, 235, UI.ws(335))
+	if rows != cost_rows:
+		var rebuild := rows.size() != cost_rows.size()
+		if not rebuild:
+			for i in rows.size():
+				if rows[i][0] != cost_rows[i][0]: rebuild = true
+		if rebuild:
+			for i in cost_rows.size():
+				var old := cost_box.get_child(1)
+				cost_box.remove_child(old)
+				old.queue_free()
+			for entry in rows:
+				var row := UI.hbox(7)
+				var icon := UI.item_icon(entry[0],26) if entry[0] != "credits" else UI.label("¤",18,UI.ACCENT)
+				row.add_child(icon)
+				var title := UI.label("",14)
+				title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				row.add_child(title)
+				row.add_child(UI.label("",15))
+				cost_box.add_child(row)
+			shortage_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			for c in shortage_panel.find_children("*","Control",true,false):
+				c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for i in rows.size():
+			var entry: Array = rows[i]
+			var row := cost_box.get_child(i+1)
+			var enough: bool = entry[2] >= entry[3]
+			var color := Color("#80e99f" if enough else "#ff8075")
+			row.get_child(1).text = entry[1]
+			row.get_child(2).text = "%s  %d / %d" % ["✓" if enough else "!", entry[2], entry[3]]
+			for idx in [1,2]: row.get_child(idx).add_theme_color_override("font_color",color)
+		cost_rows = rows
 	shortage_panel.position = Vector2(14, maxf(164,root.size.y*.23))
-	shortage_label.text = Lang.t("НЕ ХВАТАЕТ ДЛЯ СТРОИТЕЛЬСТВА") + "\n" + missing.replace(", ", "\n")
 	shortage_panel.reset_size()
 	shortage_panel.show()
 
@@ -5477,34 +5525,126 @@ func _update_depot_bar() -> void:
 		depot_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 		depot_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		depot_bar.size.x = 288
-		depot_counts = _stock_label()
-		depot_counts.fit_content = false
-		depot_counts.scroll_active = true
-		depot_counts.mouse_filter = Control.MOUSE_FILTER_PASS
-		depot_counts.add_theme_color_override("font_outline_color", Color.BLACK)
-		depot_counts.add_theme_constant_override("outline_size", 4)
-		depot_bar.add_child(depot_counts)
+		depot_scroll = ScrollContainer.new()
+		depot_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		depot_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+		depot_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+		depot_counts = UI.vbox(1)
+		depot_counts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		depot_scroll.add_child(depot_counts)
+		depot_bar.add_child(depot_scroll)
 		depot_button = UI.button("Все запасы",_open_stock)
 		depot_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		depot_bar.add_child(depot_button)
 	var quests: Control = panels.get("quests")
 	var top := quests.position.y + quests.size.y * quests.scale.y + 12 if quests and quests.visible else 245.0
-	var bottom := root.size.y - 190.0
+	var bottom := maxf(root.size.y - 190.0, minf(root.size.y - 12, top + 134))
 	depot_bar.visible = not any_window_open() and not game.photo_mode
 	depot_bar.position = Vector2(root.size.x - 304, maxf(top, root.size.y * .45))
 	var totals: Dictionary = game.factory.hq.inv.totals()
 	var pins: Array = Prefs.get_value("depot_pins",["stone","iron_ingot"])
-	if Prefs.get_value("depot_show_all",true): pins = _stock_ids(totals)
-	var room := maxf(0, bottom - depot_bar.position.y - 44)
-	depot_counts.custom_minimum_size.y = minf(room, minf(240, pins.size() * 27))
-	var content := "[right]" + _stock_text(pins,totals,"\n") + "[/right]"
-	if content != depot_counts.text: depot_counts.text = content
-	depot_counts.visible = not pins.is_empty() and room >= 26
+	if Prefs.get_value("depot_show_all",true):
+		var hidden: Array = Prefs.get_value("depot_hidden",[])
+		pins = _stock_ids(totals).filter(func(id): return id not in hidden)
 	depot_button.visible = Prefs.get_value("depot_shortcut",true)
+	var room := maxf(0, bottom - depot_bar.position.y - (44 if depot_button.visible else 0))
+	depot_scroll.custom_minimum_size.y = minf(room, minf(240, pins.size() * 29))
+	depot_scroll.visible = not pins.is_empty() and room >= 28
+	_sync_stock_rows(depot_counts,pins,totals,true)
 	if is_open("stock"):
 		var body: Control = windows.stock.body
 		var ids := _filtered_stock(totals,body.get_node("Search").text)
-		body.get_node("Resources").text = _stock_text(ids,totals,"\n") if not ids.is_empty() else ("Монумент пуст" if totals.is_empty() else "Ничего не найдено")
+		_sync_stock_rows(body.get_node("Resources"),ids,totals,false)
+		var empty: Label = body.get_node("Empty")
+		empty.visible = ids.is_empty()
+		empty.text = "Монумент пуст" if totals.is_empty() else "Ничего не найдено"
+
+
+func _stock_shown(id: String) -> bool:
+	if Prefs.get_value("depot_show_all",true):
+		return id not in Prefs.get_value("depot_hidden",[])
+	return id in Prefs.get_value("depot_pins",["stone","iron_ingot"])
+
+
+func _set_stock_shown(id: String, on: bool) -> void:
+	if id.is_empty() or on == _stock_shown(id): return
+	# Keep automatic discovery and the manual selection independent.
+	var auto: bool = Prefs.get_value("depot_show_all",true)
+	var key := "depot_hidden" if auto else "depot_pins"
+	var ids: Array = Prefs.get_value(key,[] if auto else ["stone","iron_ingot"]).duplicate()
+	if on != auto: ids.append(id)
+	else: ids.erase(id)
+	Prefs.set_value(key,ids)
+	_update_depot_bar()
+	if on:
+		var index: int = depot_counts.get_meta("ids",[]).find(id)
+		if index >= 0:
+			depot_scroll.set_deferred("scroll_vertical",index*29)
+
+
+func _stock_row(id: String, sidebar: bool) -> HBoxContainer:
+	var row := UI.hbox(6)
+	var title := UI.label("",15)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if sidebar else HORIZONTAL_ALIGNMENT_LEFT
+	title.add_theme_color_override("font_color",Color("#ffd38c"))
+	var count := UI.label("",15)
+	for label in [title,count]:
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if sidebar:
+			label.add_theme_color_override("font_outline_color",Color.BLACK)
+			label.add_theme_constant_override("outline_size",4)
+		row.add_child(label)
+	var action := UI.button("×",func(): _set_stock_shown(id,false if sidebar else not _stock_shown(id)))
+	if sidebar:
+		# Reserve the hit area so neither the text nor the scrollbar shifts on hover.
+		action.flat = true
+		action.mouse_filter = Control.MOUSE_FILTER_PASS
+		action.custom_minimum_size = Vector2(28,28)
+		action.add_theme_font_size_override("font_size",20)
+		for state in ["normal","hover","pressed","focus"]:
+			action.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+		action.add_theme_color_override("font_color",Color("#ffb092"))
+		action.add_theme_color_override("font_outline_color",Color.BLACK)
+		action.add_theme_constant_override("outline_size",4)
+		action.tooltip_text = "Убрать с экрана"
+		action.modulate.a = 0.0
+		row.mouse_entered.connect(func(): action.modulate.a = 1.0)
+		row.mouse_exited.connect(func(): action.modulate.a = 0.0)
+	else:
+		action.custom_minimum_size.x = 112
+	row.add_child(action)
+	return row
+
+
+func _sync_stock_rows(list: VBoxContainer, ids: Array, totals: Dictionary, sidebar: bool) -> void:
+	# Production changes amounts frequently. Reuse controls and preserve scroll and focus.
+	if list.get_meta("ids",[]) != ids:
+		UI.clear(list)
+		list.set_meta("ids",ids.duplicate())
+		for id in ids:
+			list.add_child(_stock_row(id,sidebar))
+	var cap: int = game.factory.hq.inv.per_item_cap
+	for i in ids.size():
+		var id: String = ids[i]
+		var row := list.get_child(i)
+		var title: Label = row.get_child(0)
+		var count: Label = row.get_child(1)
+		var amount := int(totals.get(id,0))
+		var name_text := Lang.t(DB.item_name(id))
+		if title.text != name_text: title.text = name_text
+		if count.text != str(amount) or count.get_meta("limit",-1) != cap:
+			count.text = str(amount)
+			count.set_meta("limit",cap)
+			count.add_theme_color_override("font_color",Color("#ff796e" if amount>=cap else "#86dd98"))
+		if not sidebar:
+			var action: Button = row.get_child(2)
+			var on := _stock_shown(id)
+			action.text = "Убрать" if on else "Показать"
+			action.tooltip_text = "Убрать с экрана" if on else "Показать на экране"
+			action.modulate = Color("#a5e9bd") if on else Color.WHITE
+
 
 func _filtered_stock(totals: Dictionary, text: String) -> Array:
 	var query := text.strip_edges().to_lower()
@@ -5541,7 +5681,10 @@ func _open_stock() -> void:
 		search.placeholder_text = "Поиск по ресурсам"
 		search.clear_button_enabled = true
 		window.body.add_child(search)
-		var resources := _stock_label()
+		var empty := UI.label("",15)
+		empty.name = "Empty"
+		window.body.add_child(empty)
+		var resources := UI.vbox(3)
 		resources.name = "Resources"
 		window.body.add_child(resources)
 		search.text_changed.connect(func(_value): _update_depot_bar())
@@ -5565,7 +5708,11 @@ func _depot_controls(w: Win) -> void:
 		var check := CheckBox.new()
 		check.text = option[1]
 		check.button_pressed = Prefs.get_value(option[0],true)
-		check.toggled.connect(func(on): Prefs.set_value(option[0],on); _update_depot_bar())
+		check.toggled.connect(func(on):
+			if option[0] == "depot_show_all" and on: Prefs.set_value("depot_hidden",[])
+			Prefs.set_value(option[0],on)
+			_update_depot_bar()
+			_refresh_depot(w))
 		w.body.add_child(check)
 	var search := LineEdit.new()
 	search.placeholder_text = "Поиск по ресурсам"
@@ -5580,13 +5727,10 @@ func _depot_controls(w: Win) -> void:
 	var take := UI.button("Взять",func(): game.cmd("depot_take",{"id":picker.get_item_metadata(picker.selected),"n":int(amount.value)}))
 	row.add_child(take)
 	var pin := UI.button("",func():
-		var id = picker.get_item_metadata(picker.selected)
-		var pins: Array = Prefs.get_value("depot_pins",["stone","iron_ingot"]).duplicate()
-		if id in pins: pins.erase(id)
-		else: pins.append(id)
-		Prefs.set_value("depot_pins",pins)
-		_refresh_depot(w)
-		_update_depot_bar())
+		if picker.selected < 0: return
+		var id := str(picker.get_item_metadata(picker.selected))
+		_set_stock_shown(id,not _stock_shown(id))
+		_refresh_depot(w))
 	row.add_child(pin)
 	w.body.add_child(row)
 	var status := _stock_label()
@@ -5614,7 +5758,7 @@ func _refresh_depot(w: Win) -> void:
 	id = str(picker.get_item_metadata(picker.selected)) if picker.selected >= 0 else ""
 	controls[1].disabled = id == ""
 	controls[5].disabled = id == ""
-	controls[1].text = "Убрать с экрана" if id in Prefs.get_value("depot_pins",["stone","iron_ingot"]) else "Показать на экране"
+	controls[1].text = "Убрать с экрана" if _stock_shown(id) else "Показать на экране"
 	controls[2].text = Lang.t("Уровень %d · Лимит %d · ") % [game.island.depot_level,bld.inv.per_item_cap] + (_stock_text([id],totals,"") if id != "" else Lang.t("Нет ресурсов по запросу"))
 	var price: Dictionary = game.island.depot_price()
 	var parts := PackedStringArray()
@@ -5645,10 +5789,32 @@ func toggle_flows() -> void:
 class FlowView extends Control:
 	var game
 	var sample := {}
+	var flags := {}
 	var rates := {}
 	var start := -1.0
 	var refresh := 0.0
-	var en := false
+
+	func _ready() -> void:
+		if Net.is_client(): Net.watch_flows(true)
+
+	func _exit_tree() -> void:
+		if Net.is_client(): Net.watch_flows(false)
+
+	func _remote_sample(f: Factory) -> void:
+		if Net.flow_time<=start: return
+		var data: PackedInt32Array = Net.flow_data
+		var next := {}
+		rates.clear()
+		flags.clear()
+		for i in range(0,data.size(),4):
+			var b: Factory.B = f.grid.get(Vector2i(data[i],data[i+1]))
+			if b == null or b.beh not in ["belt","merger","splitter","junction"]: continue
+			next[b] = data[i+2]
+			flags[b] = data[i+3]
+			if sample.has(b) and data[i+2]>=int(sample[b]):
+				rates[b] = roundi(60.0*(data[i+2]-int(sample[b]))/(Net.flow_time-start))
+		sample = next
+		start = Net.flow_time
 
 	func _process(delta: float) -> void:
 		visible = not game.hud.any_window_open()
@@ -5656,7 +5822,8 @@ class FlowView extends Control:
 		if refresh > 0: return
 		refresh = .12
 		var f: Factory = game.factory
-		if start < 0 or f.sim_time-start >= 1.0:
+		if Net.is_client(): _remote_sample(f)
+		elif start < 0 or f.sim_time-start >= 1.0:
 			var next := {}
 			rates.clear()
 			for b: Factory.B in f.all:
@@ -5666,7 +5833,6 @@ class FlowView extends Control:
 					rates[b] = roundi(60.0*(b.passed-int(sample[b]))/(f.sim_time-start))
 			sample = next
 			start = f.sim_time
-		en = Prefs.get_value("language","ru") == "en"
 		queue_redraw()
 
 	func _draw() -> void:
@@ -5683,12 +5849,13 @@ class FlowView extends Control:
 		for b: Factory.B in sample:
 			if b.dead: continue
 			var stop: bool = b.beh in ["merger","belt"] and (b.next == null or b.next.next == b)
-			var jam: bool = not stop and b.item != "" and rates.get(b,-1)==0
+			var state := int(flags.get(b,(b.last_route+1)*2+int(b.item!="")))
+			var jam: bool = not stop and (state & 1)!=0 and rates.get(b,-1)==0
 			if b.beh == "splitter":
 				stop = true
 				for rel in Factory.OUT_RELS:
 					var dest = b.adjacent[rel]
-					if dest != null and dest.next != b and f.out_mode(b,rel).get("mode","any")!="none" and f.takes_belt(dest) and (dest.beh!="belt" or f._belt_starts_at(dest,b)):
+					if f.connected_output(b,dest) and f.out_mode(b,rel).get("mode","any")!="none":
 						stop = false
 						break
 				if stop: jam = false
@@ -5699,7 +5866,7 @@ class FlowView extends Control:
 			var p: Vector2 = inverse*cam.unproject_position(pos)
 			if not Rect2(Vector2.ZERO,size).has_point(p): continue
 			var col := Color("ff635a") if stop else (Color("ffc35e") if jam else Color("75efcf"))
-			var d: Vector2i = Factory.DIRS[(b.dir+maxi(0,b.last_route))%4]
+			var d: Vector2i = Factory.DIRS[(b.dir+maxi(0,(state >> 1)-1))%4]
 			var v: Vector2 = inverse*cam.unproject_position(pos+Vector3(d.x,0,d.y)*Factory.C)-p
 			var u := v.normalized()
 			var r := clampf(v.length()*.22,3,12)
@@ -5714,12 +5881,12 @@ class FlowView extends Control:
 					draw_line(p+u*r,p+u.orthogonal()*r*.65*sign_dir,col,2)
 			var rate := str(rates.get(b,"…"))
 			if b == hover:
-				info = "   %s   %s / %d %s" % [b.cell,rate,roundi(60/b.period)*(2 if b.beh=="junction" else 1),("items/min" if en else "ед./мин")]
+				info = "   %s   %s / %d %s" % [b.cell,rate,roundi(60/b.period)*(2 if b.beh=="junction" else 1),Lang.t("ед./мин")]
 			if v.length()>=56 or b==hover:
 				var tp := p+Vector2(-19,-r-3)
 				draw_string_outline(font,tp,rate,HORIZONTAL_ALIGNMENT_LEFT,-1,13,4,Color.BLACK)
 				draw_string(font,tp,rate,HORIZONTAL_ALIGNMENT_LEFT,-1,13,col)
-		var label := ("F4   FLOW    ○ dead ends %d    • stalled %d" if en else "F4   ПОТОКИ    ○ тупики %d    • заторы %d") % [dead_ends,stalls] + info
+		var label := Lang.t("F4   ПОТОКИ    ○ тупики %d    • заторы %d") % [dead_ends,stalls] + info
 		var width := font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+30
 		var origin := Vector2(maxf(2,(size.x-width)/2),size.y*.29)
 		draw_rect(Rect2(origin,Vector2(width,32)),Color(.04,.06,.09,.93))

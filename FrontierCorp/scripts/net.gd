@@ -310,6 +310,7 @@ func leave() -> void:
 
 
 func _reset() -> void:
+	_reset_flows()
 	_pend.clear()
 	if multiplayer.multiplayer_peer != null and mode != "":
 		multiplayer.multiplayer_peer = null
@@ -375,6 +376,7 @@ func _on_peer_connected(id: int) -> void:
 
 
 func _on_peer_disconnected(id: int) -> void:
+	_flow_watchers.erase(id)
 	if not peers.has(id):
 		return
 	var nm: String = peers[id].nick
@@ -820,6 +822,7 @@ func _replay_pend(q: Array) -> void:
 
 
 func detach() -> void:
+	_reset_flows()
 	game = null
 	_pend.clear()
 	for id in puppets:
@@ -1905,6 +1908,63 @@ func world_tick(day_t: float, day_n: int, credits: int, prices: Dictionary, tech
 
 
 ## Содержимое и прочность зданий: у каждого завод считается сам, а хозяин поправляет расхождения.
+# F4 uses the host clock and counters. Idle clients pay no sampling or bandwidth cost.
+var _flow_watchers := {}
+var _flow_at := -1.0
+var flow_time := -1.0
+var flow_data := PackedInt32Array()
+
+
+func _reset_flows() -> void:
+	_flow_watchers.clear()
+	_flow_at = -1.0
+	flow_time = -1.0
+	flow_data = PackedInt32Array()
+	_bld_sig.clear()
+
+
+func watch_flows(enabled: bool) -> void:
+	flow_time = -1.0
+	flow_data = PackedInt32Array()
+	if mode == "client" and multiplayer.has_multiplayer_peer() and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		rpc_id(1,"flow_request",enabled)
+
+
+@rpc("any_peer","call_remote","reliable")
+func flow_request(enabled: bool) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if mode != "host" or not peers.has(id): return
+	if enabled: _flow_watchers[id] = true
+	else: _flow_watchers.erase(id)
+
+
+func _send_flows() -> void:
+	var f: Factory = game.factory
+	if f.sim_time < _flow_at: return
+	_flow_at = f.sim_time + 1.0
+	var values := PackedInt32Array()
+	for b: Factory.B in f.all:
+		if b.beh not in ["belt","splitter","merger","junction"]: continue
+		values.append(b.cell.x)
+		values.append(b.cell.y)
+		values.append(b.passed)
+		values.append((b.last_route+1)*2 + int(b.item!=""))
+	if values.is_empty(): return
+	var bytes := values.to_byte_array()
+	var packed := bytes.compress(FileAccess.COMPRESSION_ZSTD)
+	for id in _flow_watchers:
+		if peers.has(id): rpc_id(id,"flow_snapshot",f.sim_time,packed,bytes.size())
+
+
+@rpc("authority","call_remote","reliable")
+func flow_snapshot(stamp: float, packed: PackedByteArray, length: int) -> void:
+	if mode!="client" or game==null or stamp<=flow_time or length<=0 or length>16777216 or length%16!=0: return
+	var bytes := packed.decompress(length,FileAccess.COMPRESSION_ZSTD)
+	if bytes.size()!=length: return
+	flow_data = bytes.to_int32_array()
+	flow_time = stamp
+
+
 func _send_buildings() -> void:
 	# 1.1.11: только изменившиеся здания (раньше каждые 3 с уходили все — на большой базе это сотни КБ и рывки
 	# у хозяина и гостей); раз в 15 с — все целиком, на случай потерь
@@ -2123,6 +2183,7 @@ func _process(delta: float) -> void:
 	if mode == "client" and (not multiplayer.has_multiplayer_peer() or multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED):
 		return
 	if mode == "host":
+		if not _flow_watchers.is_empty(): _send_flows()
 		_acc_stats += delta
 		if _acc_stats >= 2.0:
 			_acc_stats = 0.0
@@ -2458,6 +2519,7 @@ func _client_test() -> void:
 		g.cmd("bcfg", {"b": pad, "cfg": nc})
 	for i in 240:
 		await tree.process_frame
+	if not is_instance_valid(g) or game != g: return
 	# 16: правила комнаты, чужой ящик, рынок хозяина, перевод, фишки, таблица игроков
 	var host_chest = null
 	var mk = null
@@ -2563,6 +2625,7 @@ func _client_test() -> void:
 
 
 func _send_chat_text(t: String) -> void:
+	if not multiplayer.has_multiplayer_peer() or mode == "": return
 	rpc("chat_msg", nick, color, t)
 
 
@@ -3244,9 +3307,11 @@ func _find_test() -> void:
 	var t_end := Time.get_ticks_msec() + 120000
 	while Time.get_ticks_msec() < t_end:
 		await tree.process_frame
-		if not lan_rooms.is_empty():
-			d = lan_rooms.values()[0]
-			break
+		for candidate in lan_rooms.values():
+			if candidate.get("name","") == "Проверка" and candidate.get("pass",false) and int(candidate.get("port",PORT)) == default_port():
+				d = candidate
+				break
+		if not d.is_empty(): break
 	var found := not d.is_empty() and str(d.get("name", "")) == "Проверка" and bool(d.get("pass", false))
 	var addr: String = str(d.get("code", "")) if str(d.get("code", "")) != "" else str(d.get("ip", "127.0.0.1"))
 	if d.is_empty():

@@ -114,7 +114,7 @@ func power(b, dt: float, off: bool) -> float:
 	s.cool = cool
 	# выгорание ТВЭЛов → отработанные
 	if n > 0 and free > 0.0:
-		s.burn = float(s.burn) + n * free * dt
+		s.burn = float(s.burn) + n * free * dt / maxf(0.01, Tuning.k(b, "fuel"))
 		var life := float(DB.item(_fuel_id(b)).get("fuel", c("rod_life", 600.0)))
 		while float(s.burn) >= life and rods_in(b) > 0:
 			s.burn = float(s.burn) - life
@@ -206,7 +206,7 @@ static func info(b) -> String:
 	var T := float(s.T)
 	var col := "#7dff7a" if T < float(c("warn_t", 500.0)) else ("#ffcc44" if T < float(c("crit_t", 800.0)) else "#ff5544")
 	var t := "[color=%s]Температура: %d°[/color] (опасно с %d°, авария при %d°)\n" % [col, int(T), int(c("crit_t", 800.0)), int(c("melt_t", 1100.0))]
-	t += "Тепло %d · охлаждение %d · энергия %d из %d\n" % [int(s.heat), int(s.cool), int(s.out_pw), int(b.p("power", 1500) * b.mult)]
+	t += "Тепло %d · охлаждение %d · энергия %d из %d\n" % [int(s.heat), int(s.cool), int(s.out_pw), int(b.p("power", 1500) * b.mult * Tuning.k(b, "supply") * Factory.clock(b))]
 	t += "ТВЭЛов внутри: %d, в зоне: %d · стержни опущены на %d%%\n" % [rods_in(b), active_rods(b), roundi(float(s.rods) * 100.0)]
 	t += "Вода в контуре: %d / %d" % [int(s.water), int(water_buf())]
 	if s.scram:

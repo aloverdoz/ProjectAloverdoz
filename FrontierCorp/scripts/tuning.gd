@@ -114,28 +114,38 @@ static func hinted() -> bool:
 ## Текст для окна здания.
 static func info(b) -> String:
 	var id := kind_of(b)
-	var kd := kind(id)
+
 	var q := quality(b)
-	var best := 1.0
-	for e in ["speed", "supply", "damage", "fuel"]:
-		var v := k(b, e)
-		if absf(v - 1.0) > absf(best - 1.0):
-			best = v
-	var t := "Эффективность: [b]%+d%%[/b]" % roundi((best - 1.0) * 100.0)
-	if extra_chance(b) > 0.001:
-		t += " · лишний предмет: %d%%" % roundi(extra_chance(b) * 100.0)
+	var rows := PackedStringArray()
+	var effects: Dictionary = kind(id).get("effects", {})
+	if b.beh == "generator":
+		var base: float = float(b.p("power", 0)) * b.mult * Factory.clock(b)
+		var gain := k(b, "supply")
+		rows.append("%s [b]%.1f → %.1f[/b] (%+.1f%%) · %s %.1f" % [Lang.t("Мощность до"), base, base * gain, (gain-1)*100, Lang.t("Сейчас"), b.generated_power])
+	elif b.beh in ["crafter","miner"]:
+		rows.append("%s [b]%+.1f%%[/b]" % [Lang.t("Скорость цикла"), (k(b,"speed")-1)*100])
+		if effects.has("output"):
+			rows[-1] += " · %s %.1f%%" % [Lang.t("Шанс +1 за цикл"), extra_chance(b)*100]
+		if _game != null:
+			var f = _game.factory
+			var rate: float = f.rate_max(b)
+			rows.append(Lang.t("Расчётный выпуск в минуту") + ("  %.1f → %.1f" % [f.rate_max(b,"",false),rate] if rate > 0 else "  —"))
+	elif b.beh == "turret":
+		rows.append("%s %+.1f%%" % [Lang.t("Урон"), (k(b,"damage")-1)*100])
+	if effects.has("fuel"):
+		rows.append("%s [b]%+.1f%%[/b]" % [Lang.t("Срок службы стержня" if b.p("reactor",false) else "Время горения следующей порции"), (k(b,"fuel")-1)*100])
+	var status := Lang.t("Вне зоны")
 	if danger(b):
-		t += "\n[color=#ff8844]%s: здание изнашивается![/color]" % str(kd.get("hi", "Перегрев"))
+		status = "[color=#ff8844]" + Lang.t("Перегрев · износ") + "[/color]"
 	elif too_low(b):
-		t += "\n[color=#88aaff]%s: работает медленнее.[/color]" % str(kd.get("lo", "Мало"))
+		status = "[color=#88aaff]" + Lang.t("Слишком низко") + "[/color]"
 	elif q > 0.85:
-		t += "\n[color=#ffd36a]Золотая зона![/color]"
+		status = "[color=#ffd36a]" + Lang.t("Золотая зона!") + "[/color]"
 	elif q > 0.0:
-		t += "\n[color=#a0e080]Тепло… почти в зоне.[/color]"
+		status = "[color=#a0e080]" + Lang.t("Тепло… почти в зоне.") + "[/color]"
 	if hinted():
-		var c := center(id)
-		var w := float(cfg().get("width", 12.0))
-		t += "\nЗолотая зона: %d–%d" % [int(c - w * 0.5), int(c + w * 0.5)]
+		status += " · %s %.2f" % [Lang.t("Оптимум"),center(id)]
 	else:
-		t += "\n[color=#8899aa]Зону ищите сами — или откройте «Тонкая настройка».[/color]"
-	return t
+		status += " · " + Lang.t("Откройте «Тонкую настройку»")
+	rows.append(status)
+	return "\n".join(rows)
