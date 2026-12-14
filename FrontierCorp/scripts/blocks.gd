@@ -185,7 +185,7 @@ static func accept(b, item: String, f = null) -> bool:
 					return true
 			"sink":
 				var sits: Array = bl.get("items", [])
-				if (sits.is_empty() or item in sits) and item != "sink_coupon" and not bool(DB.item(item).get("no_sink", false)) and b.inv != null and b.inv.can_add(item, 1):
+				if (sits.is_empty() or item in sits) and (item == "sink_coupon" or not bool(DB.item(item).get("no_sink", false))) and b.inv != null and b.inv.can_add(item, 1):
 					b.inv.add(item, 1)
 					return true
 			"bmarket":
@@ -577,6 +577,7 @@ static var _shop_cap := {}
 static var _shop_rev := -1
 
 static func sink_points(id: String, coupon_pts: float) -> float:
+	if id == "sink_coupon": return 0.0
 	var it: Dictionary = DB.item(id)
 	var v := float(it.get("sink", it.get("price", 1)))
 	_shop_build()

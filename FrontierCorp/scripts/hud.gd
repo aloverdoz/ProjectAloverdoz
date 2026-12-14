@@ -2046,7 +2046,7 @@ func _refresh_build() -> void:
 		var ores := OptionButton.new()
 		for i in game.world.deposits.size():
 			if not game.world.deposit_hidden(i):
-				ores.add_item(DB.item_name(str(game.world.deposits[i].item)), i)
+				UI.item_option(ores,str(game.world.deposits[i].item),i)
 		order.add_child(ores)
 		var commit := UI.button("Заказать месторождение · %d кр." % game.world.order_price, func():
 			if ores.selected >= 0:
@@ -2430,7 +2430,7 @@ func _cargo_controls(w: Win) -> void:
 	filter.set_item_metadata(0, "")
 	for key in DB.data.items:
 		if not DB.is_fluid(key):
-			filter.add_item(DB.item_name(key))
+			UI.item_option(filter,key)
 			filter.set_item_metadata(filter.item_count - 1, key)
 			if key == bld.cfg.get("cargo_filter", ""):
 				filter.select(filter.item_count - 1)
@@ -2673,23 +2673,8 @@ func _build_building_body(w: Win) -> void:
 	if bld.beh == "hq" and game.zone and game.zone.on():
 		w.body.add_child(_zone_panel(w))
 	if bld.beh == "crafter":
-		var row := UI.hbox()
-		row.add_child(UI.label("Рецепт:", 14))
-		var ob := OptionButton.new()
-		ob.focus_mode = Control.FOCUS_NONE
-		ob.add_item("Авто (по входящему сырью)")
-		ob.set_item_metadata(0, "")
-		w.body.add_child(UI.small("Новые рецепты открываются в дереве исследований [J]. Сырьё кладите на вход, готовый продукт забирайте с выхода."))
-		var ids := DB.recipes_for(bld.p("station", ""))
-		for i in ids.size():
-			ob.add_item(_recipe_line(ids[i]))
-			ob.set_item_metadata(i + 1, ids[i])
-			if ids[i] == bld.recipe:
-				ob.select(i + 1)
-		ob.item_selected.connect(func(i): game.cmd("recipe", {"b": bld, "rid": ob.get_item_metadata(i)}))
-		ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(ob)
-		w.body.add_child(row)
+		w.body.add_child(UI.section("Рецепт"))
+		w.body.add_child(_recipe_palette(bld))
 		var rb := UI.hbox(8)
 		var preview := ScrollContainer.new()
 		preview.custom_minimum_size.y = 90
@@ -2700,6 +2685,7 @@ func _build_building_body(w: Win) -> void:
 		w.body.add_child(preview)
 		w.set_meta("recipe_box", rb)
 		w.set_meta("recipe_sig", "")
+	if bld.type=="sink":w.body.add_child(UI.small("Лишние купоны можно утилизировать без начисления очков."))
 	if bld.type in ["bus_send","bus_receive"]:
 		w.body.add_child(UI.small(DB.building(bld.type).desc))
 	elif bld.p("smart", false) and bld.beh == "splitter":
@@ -3063,12 +3049,17 @@ func _smart_splitter_ui(body: VBoxContainer) -> void:
 			if DB.item_name(id).to_lower().contains(q):
 				n += 1
 				var id2: String = id
-				found.add_child(UI.button(DB.item_name(id2), func():
+				var result:=UI.button("",func():
 					if not id2 in shown:
 						shown.append(id2)
 					le.text = ""
 					UI.clear(found)
-					rd[0].call())))
+					rd[0].call())
+				result.icon=UI.item_texture(id2)
+				result.add_theme_constant_override("icon_max_width",28)
+				result.tooltip_text=DB.item_name(id2)
+				if result.icon==null:result.text=DB.item_name(id2)
+				found.add_child(result))
 	# выходы целиком: открыт / только лишнее / закрыт
 	var orow := UI.hbox(6)
 	for rel in [3, 0, 1]:
@@ -3130,15 +3121,98 @@ func _smart_merger_ui(body: VBoxContainer) -> void:
 	body.add_child(UI.small("Главный вход всегда пропускается первым, остальные — когда на нём пусто."))
 
 
-func _recipe_line(rid: String) -> String:
-	var r: Dictionary = DB.data.recipes.get(rid, {})
-	var ins := []
-	for k in r.get("in", {}):
-		ins.append("%d %s" % [int(r["in"][k]), Lang.t(DB.item_name(k))])
-	var outs := []
-	for k in r.get("out", {}):
-		outs.append("%d %s" % [int(r["out"][k]), Lang.t(DB.item_name(k))])
-	return "%s  (%s → %s)" % [Lang.t(str(r.get("name", rid))), ", ".join(ins), ", ".join(outs)]   # A-5 r4: имена переводим до склейки
+var recipe_tip:PanelContainer
+var recipe_owner:Control
+
+func _dismiss_recipe(owner:Control):
+	if recipe_owner!=owner:return
+	recipe_owner=null
+	if is_instance_valid(recipe_tip):
+		recipe_tip.hide()
+		recipe_tip.queue_free()
+	recipe_tip=null
+
+func _pass_mouse(node:Control):
+	node.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	for child in node.get_children():
+		if child is Control:_pass_mouse(child)
+
+func _show_recipe(owner:Control,rid:String):
+	if not owner.is_visible_in_tree() or not DB.data.recipes.has(rid):return
+	_dismiss_recipe(recipe_owner)
+	recipe_owner=owner
+	var r:Dictionary=DB.data.recipes[rid]
+	var card:=UI.panel()
+	recipe_tip=card
+	card.theme=UI.theme()
+	card.z_index=2000
+	var box:=UI.vbox(5)
+	card.add_child(box)
+	box.add_child(UI.label(Lang.t(str(r.get("name",rid))),16,UI.ACCENT))
+	for key in ["in","out"]:
+		box.add_child(UI.section("Нужно" if key=="in" else "Получится"))
+		var goods:Dictionary=r.get(key,{})
+		if goods.is_empty():box.add_child(UI.small("—"))
+		for k in goods:
+			var line:=UI.hbox(8)
+			box.add_child(line)
+			line.add_child(UI.item_icon(k,26))
+			var title:=UI.label(Lang.t(DB.item_name(k)),14)
+			title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			line.add_child(title)
+			line.add_child(UI.label("×%s"%int(goods[k]),15,UI.GOOD if key=="out" else UI.TEXT))
+	box.add_child(UI.small("⏱ %.1f %s"%[float(r.get("time",1)),Lang.t("с")]))
+	_pass_mouse(card)
+	add_child(card)
+	card.reset_size()
+	var rect:=owner.get_global_rect()
+	var screen:=get_viewport().get_visible_rect().size
+	var pos:=Vector2(rect.end.x+10,rect.position.y)
+	if pos.x+card.size.x>screen.x-6:pos.x=rect.position.x-card.size.x-10
+	card.position=pos.clamp(Vector2(6,6),(screen-card.size-Vector2(6,6)).max(Vector2(6,6)))
+
+func _recipe_hover(control:Control,rid:String):
+	control.mouse_filter=Control.MOUSE_FILTER_STOP
+	control.mouse_entered.connect(_show_recipe.bind(control,rid))
+	control.mouse_exited.connect(_dismiss_recipe.bind(control))
+	control.tree_exiting.connect(_dismiss_recipe.bind(control))
+	control.visibility_changed.connect(func():
+		if not control.is_visible_in_tree():_dismiss_recipe(control))
+
+func _recipe_palette(machine)->Control:
+	var grid:=HFlowContainer.new()
+	grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var group:=ButtonGroup.new()
+	var ids:=DB.recipes_for(machine.p("station",""))
+	for rid in [""]+ids:
+		var btn:=UI.button("Авто" if rid=="" else "",func():
+			if not machine.dead and machine.recipe!=rid:game.cmd("recipe",{"b":machine,"rid":rid}))
+		btn.toggle_mode=true
+		btn.button_group=group
+		btn.button_pressed=rid==machine.recipe
+		btn.custom_minimum_size=Vector2(74 if rid=="" else 54,50)
+		grid.add_child(btn)
+		if rid=="":
+			btn.tooltip_text=Lang.t("Авто (по входящему сырью)")
+			continue
+		var products:Dictionary=DB.data.recipes[rid].get("out",{})
+		if products.is_empty():
+			btn.text=Lang.t(str(DB.data.recipes[rid].get("name",rid)))
+		else:
+			var item:String=products.keys()[0]
+			var center:=CenterContainer.new()
+			btn.add_child(center)
+			center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			center.add_child(UI.item_icon(item,42))
+			_pass_mouse(center)
+			var qty:=UI.label("×%d"%int(products[item]),12,UI.TEXT)
+			qty.add_theme_color_override("font_outline_color",Color.BLACK)
+			qty.add_theme_constant_override("outline_size",4)
+			qty.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			btn.add_child(qty)
+			qty.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT,Control.PRESET_MODE_MINSIZE,3)
+		_recipe_hover(btn,rid)
+	return grid
 
 
 func _building_status(b) -> String:
@@ -3352,7 +3426,12 @@ func _refresh_craft() -> void:
 		list.add_child(em)
 	for rid in rlist:
 		var r: Dictionary = DB.data.recipes[rid]
-		var choose := UI.button(str(r.get("name",rid)),func(): selected_recipe = rid; _refresh_craft())
+		var choose := UI.button(Lang.t(str(r.get("name",rid))),func(): selected_recipe = rid; _refresh_craft())
+		if not r.get("out",{}).is_empty():
+			choose.icon=UI.item_texture(r["out"].keys()[0])
+			choose.add_theme_constant_override("icon_max_width",32)
+		choose.custom_minimum_size.y=42
+		_recipe_hover(choose,rid)
 		choose.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		choose.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		list.add_child(choose)
@@ -3360,7 +3439,9 @@ func _refresh_craft() -> void:
 			continue
 		choose.add_theme_color_override("font_color",UI.ACCENT)
 		var out_id: String = r.get("out", {}).keys()[0] if not r.get("out", {}).is_empty() else ""
-		detail.add_child(UI.item_icon(out_id,68))
+		var large_icon:=UI.item_icon(out_id,68)
+		detail.add_child(large_icon)
+		_recipe_hover(large_icon,rid)
 		detail.add_child(UI.section("Рецептура"))
 		var row := UI.vbox(10)
 		detail.add_child(row)
@@ -3371,7 +3452,7 @@ func _refresh_craft() -> void:
 		c.set_meta("rin", r.get("in", {}))
 		c.add_child(UI.label("⏱ %.1f с" % float(r.get("time", 1)), 13, UI.DIM))
 		v.add_child(c)
-		detail.tooltip_text = UI.item_tip(out_id)
+		large_icon.tooltip_text = ""
 		row.add_child(v)
 		var quantities := HFlowContainer.new()
 		row.add_child(quantities)
@@ -4314,7 +4395,7 @@ func _refresh_orders() -> void:
 				ids.append(id)
 		ids.sort_custom(func(a, b): return DB.item_name(a) < DB.item_name(b))
 		for id in ids:
-			item.add_item(DB.item_name(id))
+			UI.item_option(item,id)
 			item.set_item_metadata(item.item_count - 1, id)
 		item.custom_minimum_size = Vector2(200, 0)
 		row.add_child(item)
@@ -5270,19 +5351,7 @@ func _fusion_panel(w: Win) -> void:
 			cv.add_child(nr)
 			cv.add_child(UI.small(Fusion.module_hint(s)))
 			if s.beh == "crafter":
-				var ob := OptionButton.new()
-				ob.focus_mode = Control.FOCUS_NONE
-				ob.add_item("Авто (по входящему сырью)")
-				ob.set_item_metadata(0, "")
-				var ids := DB.recipes_for(s.p("station", ""))
-				for i in ids.size():
-					ob.add_item(_recipe_line(ids[i]))
-					ob.set_item_metadata(i + 1, ids[i])
-					if ids[i] == s.recipe:
-						ob.select(i + 1)
-				var sub = s
-				ob.item_selected.connect(func(i): game.cmd("recipe", {"b": sub, "rid": ob.get_item_metadata(i)}))
-				cv.add_child(ob)
+				cv.add_child(_recipe_palette(s))
 			# 1.1.20: встроенный ящик — все ячейки (раньше видно было только 8 из 20, и казалось, что в ящике мало)
 			var sl = HFlowContainer.new() if s.beh == "storage" else UI.hbox(4)
 			if sl is HFlowContainer:
@@ -5513,6 +5582,8 @@ func _link_panel(w: Win) -> void:
 				nc["items"] = arr
 				game.cmd("bcfg", {"b": b, "cfg": nc})
 				_build_building_body(w), "Убрать из списка")
+			cb.icon=UI.item_texture(str(it))
+			cb.add_theme_constant_override("icon_max_width",24)
 			chips.add_child(cb)
 		if items.is_empty():
 			chips.add_child(UI.small("Выберите, что забирать из штаба:"))
@@ -5525,7 +5596,7 @@ func _link_panel(w: Win) -> void:
 			ids.sort_custom(func(a1, b1): return DB.item_name(a1) < DB.item_name(b1))
 			for id in ids:
 				if not id in items:
-					ob.add_item("%s (%d)" % [DB.item_name(id), home.count(id)])
+					UI.item_option(ob,id,-1,"%s (%d)" % [DB.item_name(id), home.count(id)])
 					ob.set_item_metadata(ob.item_count - 1, id)
 			ob.item_selected.connect(func(i):
 				if i <= 0:
@@ -5617,8 +5688,15 @@ func _ufo_panel(w: Win) -> void:
 	for id in Starworks.goods():
 		var q: Array = sw.quote(id)
 		var y: Array = sw.quote(id, maxi(1, sw.day() - 1))
-		grid.add_child(UI.label(DB.item_name(id), 14))
-		grid.add_child(UI.label("= %d %s" % [int(q[1]), DB.item_name(str(q[0]))], 14))
+		var give:=UI.hbox(5)
+		give.add_child(UI.item_icon(id,24))
+		give.add_child(UI.label(DB.item_name(id),14))
+		grid.add_child(give)
+		var receive:=UI.hbox(5)
+		receive.add_child(UI.label("= %d"%int(q[1]),14,UI.GOOD))
+		receive.add_child(UI.item_icon(str(q[0]),24))
+		receive.add_child(UI.label(DB.item_name(str(q[0])),14))
+		grid.add_child(receive)
 		var tr := "▲" if int(q[1]) > int(y[1]) else ("▼" if int(q[1]) < int(y[1]) else "•")
 		grid.add_child(UI.label(tr, 14, Color(1, 0.5, 0.4) if tr == "▲" else (Color(0.5, 1, 0.5) if tr == "▼" else UI.DIM)))
 	v.add_child(grid)
@@ -5631,7 +5709,7 @@ func _ufo_panel(w: Win) -> void:
 		var r := UI.hbox(6)
 		var ob := OptionButton.new()
 		for gi in ids.size():
-			ob.add_item(DB.item_name(ids[gi]), gi)
+			UI.item_option(ob,ids[gi], gi)
 		ob.selected = maxi(0, ids.find(str(o.get("id", ""))))
 		ob.item_selected.connect(func(ix):
 			o["id"] = ids[ix]
@@ -5700,7 +5778,7 @@ func _pattern_panel(w: Win) -> void:
 		var ob := OptionButton.new()
 		ob.add_item("—", 0)
 		for j in ids.size():
-			ob.add_item(DB.item_name(ids[j]), j + 1)
+			UI.item_option(ob,ids[j], j + 1)
 		ob.selected = ids.find(str(cells[i])) + 1
 		ob.custom_minimum_size = Vector2(UI.ws(120), 0)
 		ob.clip_text = true
@@ -5935,7 +6013,7 @@ func _drone_panel(w: Win) -> void:
 		if cur != "" and not cur in cand:
 			cand.insert(0, cur)
 		for id in cand:
-			ob.add_item(DB.item_name(id))
+			UI.item_option(ob,id)
 			ob.set_item_metadata(ob.item_count - 1, id)
 			if id == cur:
 				ob.select(ob.item_count - 1)
@@ -6325,7 +6403,7 @@ func _refresh_depot(w: Win) -> void:
 	if ids != picker.get_meta("ids",[]):
 		picker.clear()
 		for k in ids:
-			picker.add_item(Lang.t(DB.item_name(k)))
+			UI.item_option(picker,k,-1,Lang.t(DB.item_name(k)))
 			picker.set_item_metadata(picker.item_count-1,k)
 		if not ids.is_empty(): picker.select(maxi(0,ids.find(id)))
 		picker.set_meta("ids",ids)

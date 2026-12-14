@@ -3524,7 +3524,7 @@
   "Нужна технология «%s» (дерево открытий, J)": "Requires the \"%s\" technology (tech tree, J)",
   "Нужна энергия": "Needs power",
   "Нужна, когда две ленты должны пересечься. Поставьте кротовину на клетку пересечения: предмет, пришедший с одной стороны, ныряет под землю и выходит строго с противоположной. Поэтому две ленты крест-накрест идут сквозь неё и не смешиваются. Поворачивать не нужно. Кротовины можно ставить подряд. Если тянуть ленту поперёк прямой ленты, кротовина встанет сама.": "Use it when two belts must cross. Put the wormhole on the crossing cell: an item coming from one side dives underground and comes out exactly on the opposite side, so two crossing belts pass through without mixing. No rotation needed. Wormholes can be placed in a row. If you drag a belt across a straight belt, a wormhole is placed automatically.",
-  "Нужно": "Need",
+  "Нужно": "Required",
   "Нужно выполнить задание станции «%s»": "Complete the station task \"%s\"",
   "Нужно для пары крыльев: оба машут одновременно": "Needed for a pair of wings: both flap at once",
   "Нужно железо": "Iron needed",
@@ -7484,7 +7484,10 @@
   "Правила мира применены": "World rules applied",
   "На мирной сложности волны выключены. Уже появившиеся враги остаются. После применения сохраните мир.": "Peaceful disables waves. Existing enemies remain. Save the world after applying.",
   "Стальной топор лесоруба": "Steel logging axe",
-  "За взмах рубит до четырёх деревьев в пределах двух клеток от цели. Расходует одну единицу прочности. {key:rotate} — режим пней.": "Chops up to four trees within two tiles of the target for one durability per swing. {key:rotate} — stump mode."
+  "За взмах рубит до четырёх деревьев в пределах двух клеток от цели. Расходует одну единицу прочности. {key:rotate} — режим пней.": "Chops up to four trees within two tiles of the target for one durability per swing. {key:rotate} — stump mode.",
+  "Рецепт": "Recipe",
+  "Получится": "Output",
+  "Лишние купоны можно утилизировать без начисления очков.": "Recycle surplus coupons for zero points."
  },
  "es": {
   "РЕСУРСЫ · ЕСТЬ / НУЖНО": "RECURSOS · HAY / COSTE",
@@ -11011,7 +11014,7 @@
   "Нужна технология «%s» (дерево открытий, J)": "Requiere el \"%s\"tecnología (técnica, J)",
   "Нужна энергия": "Necesita poder",
   "Нужна, когда две ленты должны пересечься. Поставьте кротовину на клетку пересечения: предмет, пришедший с одной стороны, ныряет под землю и выходит строго с противоположной. Поэтому две ленты крест-накрест идут сквозь неё и не смешиваются. Поворачивать не нужно. Кротовины можно ставить подряд. Если тянуть ленту поперёк прямой ленты, кротовина встанет сама.": "Úsalo cuando dos cinturones deben cruzar. Ponga el agujero de gusano en la celda de cruce: un artículo que viene de un lado se sumerge y sale exactamente en el lado opuesto, por lo que dos cinturones cruzados pasan sin mezclar. No es necesario rotación. Los agujeros de gusano se pueden colocar en una fila. Si arrastra un transportador a través de un transportador recto, se coloca automáticamente un agujero de gusano.",
-  "Нужно": "Necesidad",
+  "Нужно": "Necesitas",
   "Нужно выполнить задание станции «%s»": "Completa la tarea de la estación \"%s\"",
   "Нужно для пары крыльев: оба машут одновременно": "Necesitaba un par de alas: ambos aplaudan a la vez",
   "Нужно железо": "Hierro necesitaba",
@@ -14971,7 +14974,10 @@
   "Правила мира применены": "Reglas aplicadas",
   "На мирной сложности волны выключены. Уже появившиеся враги остаются. После применения сохраните мир.": "En modo pacífico no hay oleadas. Los enemigos presentes se quedan. Guarda el mundo tras aplicar.",
   "Стальной топор лесоруба": "Hacha de acero de leñador",
-  "За взмах рубит до четырёх деревьев в пределах двух клеток от цели. Расходует одну единицу прочности. {key:rotate} — режим пней.": "Tala hasta cuatro árboles a dos casillas del objetivo. Gasta un punto por golpe. {key:rotate} — tocones."
+  "За взмах рубит до четырёх деревьев в пределах двух клеток от цели. Расходует одну единицу прочности. {key:rotate} — режим пней.": "Tala hasta cuatro árboles a dos casillas del objetivo. Gasta un punto por golpe. {key:rotate} — tocones.",
+  "Рецепт": "Receta",
+  "Получится": "Resultado",
+  "Лишние купоны можно утилизировать без начисления очков.": "Recicla cupones sobrantes sin ganar puntos."
  },
  "fr": {
   "РЕСУРСЫ · ЕСТЬ / НУЖНО": "STOCK / COÛT",
@@ -15644,7 +15650,7 @@
   "Аванпост": "Poste",
   "Аванпост (склад своей базы)": "Poste (votre propre stockage de base)",
   "Авария сразу при, °": "Fusion instantanée à, °",
-  "Авто": "Automatique",
+  "Авто": "Auto",
   "Авто (%s)": "Automatique (%s)",
   "Авто (по входящему сырью)": "Auto (par les matières premières entrantes)",
   "Автозащита включена у новых": "Auto-protection sur les nouveaux",
@@ -18498,7 +18504,7 @@
   "Нужна технология «%s» (дерево открытий, J)": "Exige que \"%s\" technologie (arbre technologique, J)",
   "Нужна энергия": "Besoin de puissance",
   "Нужна, когда две ленты должны пересечься. Поставьте кротовину на клетку пересечения: предмет, пришедший с одной стороны, ныряет под землю и выходит строго с противоположной. Поэтому две ленты крест-накрест идут сквозь неё и не смешиваются. Поворачивать не нужно. Кротовины можно ставить подряд. Если тянуть ленту поперёк прямой ленты, кротовина встанет сама.": "Utilisez-le lorsque deux bandes doivent traverser. Placez le vortex sur la cellule de croisement : un objet venant d'un côté plonge sous terre et sort exactement du côté opposé, donc deux bandes de croisement passent à travers sans mélange. Aucune rotation nécessaire. Les vortex peuvent être placés en rangée. Si vous faites glisser une bande sur une bande droite, un vortex est placé automatiquement.",
-  "Нужно": "Besoin",
+  "Нужно": "Ingrédients",
   "Нужно выполнить задание станции «%s»": "Achèvement de la tâche de station \"%s\"",
   "Нужно для пары крыльев: оба машут одновременно": "Besoin d'une paire d'ailes : les deux volets à la fois",
   "Нужно железо": "Fer nécessaire",
@@ -22458,7 +22464,10 @@
   "Правила мира применены": "Règles appliquées",
   "На мирной сложности волны выключены. Уже появившиеся враги остаются. После применения сохраните мир.": "En mode paisible, les vagues sont désactivées. Les ennemis présents restent. Sauvegardez après modification.",
   "Стальной топор лесоруба": "Hache de bûcheron en acier",
-  "За взмах рубит до четырёх деревьев в пределах двух клеток от цели. Расходует одну единицу прочности. {key:rotate} — режим пней.": "Coupe jusqu’à quatre arbres à deux cases de la cible. Un point de durabilité par coup. {key:rotate} — souches."
+  "За взмах рубит до четырёх деревьев в пределах двух клеток от цели. Расходует одну единицу прочности. {key:rotate} — режим пней.": "Coupe jusqu’à quatre arbres à deux cases de la cible. Un point de durabilité par coup. {key:rotate} — souches.",
+  "Рецепт": "Recette",
+  "Получится": "Résultat",
+  "Лишние купоны можно утилизировать без начисления очков.": "Recyclez les coupons en trop sans gagner de points."
  },
  "de": {
   "РЕСУРСЫ · ЕСТЬ / НУЖНО": "VORRAT / BEDARF",
@@ -25985,7 +25994,7 @@
   "Нужна технология «%s» (дерево открытий, J)": "Erfordert die \"%s\" Technologie (Tech Tree, J)",
   "Нужна энергия": "Benötigt Strom",
   "Нужна, когда две ленты должны пересечься. Поставьте кротовину на клетку пересечения: предмет, пришедший с одной стороны, ныряет под землю и выходит строго с противоположной. Поэтому две ленты крест-накрест идут сквозь неё и не смешиваются. Поворачивать не нужно. Кротовины можно ставить подряд. Если тянуть ленту поперёк прямой ленты, кротовина встанет сама.": "Wenn zwei Förderband sich kreuzen müssen, legen Sie das Wurmloch auf die sich kreuzende Zelle: Ein Gegenstand, der von einer Seite kommt, taucht unter die Erde und kommt genau auf der gegenüberliegenden Seite heraus, so dass zwei sich kreuzende Förderband ohne Mischung hindurchgehen. Keine Rotation erforderlich. Wurmlöcher können in einer Reihe platziert werden. Wenn Sie einen Förderband über einen geraden Förderband ziehen, wird ein Wurmloch automatisch platziert.",
-  "Нужно": "Bedarf",
+  "Нужно": "Benötigt",
   "Нужно выполнить задание станции «%s»": "Beende die Stationsaufgabe%s\"",
   "Нужно для пары крыльев: оба машут одновременно": "Benötigt für ein Paar Flügel: beide Klappen gleichzeitig",
   "Нужно железо": "Eisen braucht",
@@ -29945,6 +29954,9 @@
   "Правила мира применены": "Weltregeln übernommen",
   "На мирной сложности волны выключены. Уже появившиеся враги остаются. После применения сохраните мир.": "Im friedlichen Modus gibt es keine Wellen. Vorhandene Gegner bleiben. Speichere die Welt nach der Änderung.",
   "Стальной топор лесоруба": "Stahlfällaxt",
-  "За взмах рубит до четырёх деревьев в пределах двух клеток от цели. Расходует одну единицу прочности. {key:rotate} — режим пней.": "Fällt bis zu vier Bäume im Umkreis von zwei Feldern um das Ziel. Ein Haltbarkeitspunkt pro Schlag. {key:rotate} — Stümpfe."
+  "За взмах рубит до четырёх деревьев в пределах двух клеток от цели. Расходует одну единицу прочности. {key:rotate} — режим пней.": "Fällt bis zu vier Bäume im Umkreis von zwei Feldern um das Ziel. Ein Haltbarkeitspunkt pro Schlag. {key:rotate} — Stümpfe.",
+  "Рецепт": "Rezept",
+  "Получится": "Ergebnis",
+  "Лишние купоны можно утилизировать без начисления очков.": "Überschüssige Coupons können ohne Punkte recycelt werden."
  }
 }

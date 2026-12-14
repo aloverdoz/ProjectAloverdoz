@@ -2388,8 +2388,7 @@
   "stack": 500,
   "price": 0,
   "model": "drop_box",
-  "scan": 0,
-  "no_sink": true
+  "scan": 0
  },
  "magma": {
   "name": "Магма",

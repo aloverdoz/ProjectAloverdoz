@@ -502,6 +502,22 @@ static func clear(n: Node) -> void:
 
 
 ## Цветная иконка предмета: картинка (если есть) или кружок цвета предмета.
+static func item_texture(id:String) -> Texture2D:
+	if id=="" or not DB.is_known(id):return null
+	var tex:=ModelLib.item_icon(id)
+	return tex if tex!=null else Icons.get_icon("item:"+id)
+
+
+static func item_option(menu:OptionButton,id:String,index:=-1,caption:=""):
+	menu.add_item(DB.item_name(id) if caption=="" else caption,index)
+	var tex:=item_texture(id)
+	if tex==null:return
+	var i:=menu.item_count-1
+	menu.set_item_icon(i,tex)
+	menu.get_popup().set_item_icon_max_width(i,24)
+	menu.add_theme_constant_override("icon_max_width",24)
+
+
 static func item_icon(id: String, size := 36) -> Control:
 	if not DB.is_known(id):
 		# ещё не найденный ресурс — знак вопроса
@@ -524,9 +540,7 @@ static func item_icon(id: String, size := 36) -> Control:
 		qc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		qc.add_child(q)
 		return qc
-	var tex: Texture2D = ModelLib.item_icon(id)
-	if tex == null:
-		tex = Icons.get_icon("item:" + id)
+	var tex:=item_texture(id)
 	if tex:
 		var r := TextureRect.new()
 		r.texture = tex

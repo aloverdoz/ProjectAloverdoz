@@ -287,7 +287,7 @@ func setup_batch(tools):
 		var items:Array=DB.data.items.keys()
 		items.sort_custom(func(a,b):return DB.item_name(a)<DB.item_name(b))
 		var watch:=OptionButton.new()
-		for k in items:watch.add_item(DB.item_name(k))
+		for k in items:UI.item_option(watch,k)
 		watch.select(items.find(item))
 		watch.item_selected.connect(func(i):item=items[i];quote())
 		tools.add_child(watch)
