@@ -8,6 +8,8 @@ const C := World.C
 var island
 var world: World
 var factory: Factory
+var brood = preload("res://scripts/brood.gd").new(self)
+var field_admin := ""
 var enemies: Enemies
 var fx: Fx
 var player: Player
@@ -2190,6 +2192,7 @@ func _process(delta: float) -> void:
 	_check_victory(delta)
 	if prof_on: _prof("_check_victory", _t_43)
 	var _t_46 := Time.get_ticks_usec() if prof_on else 0
+	brood.update(delta)
 	world.update_nests(Time.get_ticks_msec() * 0.001)
 	if prof_on: _prof("world.update_nests", _t_46)
 	var _t_49 := Time.get_ticks_usec() if prof_on else 0
@@ -2427,6 +2430,13 @@ func _update_hover() -> void:
 				hp = o + n * t
 			hover_point = hp
 	hover_cell = World.world_to_cell(hover_point)
+	if build_type=="" and not (zone_pick or demolish or wiring) and field_selection<0:
+		for hive in world.nests:
+			if hive.closed or World.dist(hive.pos,hover_point)>6:continue
+			var h:=2.0 if hive.alive else .76
+			if AABB(hive.pos-Vector3(.85,0,.85),Vector3(1.7,h,1.7)).intersects_ray(o,n)!=null:
+				hover_cell=hive.cell
+				break
 	# The cursor can hit the top of the pile while the ground ray lands behind it.
 	if island != null and island.cache_site != null and not island.cache_site.dead and build_type == "" and not (demolish or zone_pick or wiring) and field_selection < 0 and not blueprints.active():
 		var site = island.cache_site
@@ -2891,6 +2901,7 @@ func cancel_build() -> void:
 	demolish_land = false
 	moving_monument = false
 	field_selection = -1
+	field_admin=""
 	build_type = ""
 	demolish = false
 	wiring = false
@@ -2950,6 +2961,7 @@ func mode_info() -> Dictionary:
 
 func mode_text() -> String:
 	if field_selection >= 0:
+		if field_admin!="":return "Админ · %s · %s"%[world.purity_def(field_admin).name,world.order_issue(field_selection,hover_cell,true)]
 		return "Месторождение · %d кредитов · %s" % [world.order_price, world.order_issue(field_selection, hover_cell)]
 	if zone_pick and island != null:
 		if moving_monument: return "Перенос · "+island.move_issue(hover_cell)
@@ -3229,6 +3241,10 @@ func _click_world() -> void:
 		return
 	if field_selection >= 0:
 		lmb = false
+		if field_admin!="":
+			admin.act("field_admin",{"idx":field_selection,"x":hover_cell.x,"z":hover_cell.y,"purity":field_admin})
+			cancel_build()
+			return
 		if (cmd("shore_field", {"idx":field_selection,"cell":hover_cell}) if island != null else world.order_field(field_selection, hover_cell)):
 			cancel_build()
 		return
@@ -3271,6 +3287,9 @@ func _click_world() -> void:
 	if island != null and not strategy and player.selected_item() == "salvage_rod" and not demolish and build_type == "":
 		lmb = false
 		island.fishing.click(player,hover_point)
+		return
+	if not demolish and build_type=="" and not zone_pick and not wiring and brood.click():
+		lmb=false
 		return
 	if strategy and not demolish and build_type == "":
 		# 1.1.15: стратегия — щелчок по зданию открывает его окно (по камню и дереву — добыча, в _primary_action)
@@ -3399,6 +3418,7 @@ func _guest_rotate(dir: int) -> void:
 
 
 func _interact(from_click := false) -> void:
+	if world.nest_cells.has(hover_cell) and not world.nests[world.nest_cells[hover_cell]].alive and brood.click():return
 	if vehicles.driving != "" and vehicles.is_driver(player):   # A-1 r6: выходит только водитель
 		vehicles.leave()
 		return
@@ -3498,6 +3518,7 @@ func cmd(name: String, a: Dictionary):
 
 
 func _cmd_impl(name: String, a: Dictionary):
+	if name in ["hive_hit","hive_cover","buy_point"]:return brood.command(name,a)
 	match name:
 		"field_remove":
 			return a.get("cell") is Vector2i and world.remove_field(a.cell)
@@ -4042,6 +4063,7 @@ func placement_requirements() -> Array:
 	var count := factory.build_available
 	var free: bool = flags.get("free_build", false)
 	if field_selection >= 0:
+		if field_admin!="":return []
 		price = {"credits": world.order_price}
 	elif zone_pick and island != null:
 		if not moving_monument:
@@ -4466,6 +4488,9 @@ func _do_repair(c: Vector2i):
 # ---------------------------------------------------------------- подсказка под курсором
 
 func info_text() -> String:
+	if world.nest_cells.has(hover_cell):
+		var hive=world.nests[world.nest_cells[hover_cell]]
+		return "Главная личинка · %d / %d"%[hive.hp,hive.max] if hive.alive else "Логово · ЛКМ — саркофаг"
 	if hud.any_window_open():
 		return ""
 	var b = factory.building_at(hover_cell)
@@ -4836,25 +4861,15 @@ func ui_values() -> Dictionary:
 # ---------------------------------------------------------------- гнёзда, победа, поражение
 
 func damage_nest(n: Dictionary, d: float) -> void:
-	n.hp -= d
-	n.core.scale = Vector3.ONE * 1.35
-	if n.hp <= 0.0 and n.alive:
-		n.alive = false
-		fx.explosion(n.pos + Vector3(0, 2, 0), 4.0, Color(0.9, 0.3, 1.0))
-		fx.goo(n.pos + Vector3(0, 2, 0), 4.0)
-		sfx.play("boom", n.pos)
-		n.core.visible = false
-		n.light.visible = false
-		n.node.scale = Vector3(1.0, 0.35, 1.0)
-		var idx := world.nests.find(n)
-		for c in world.nest_cells.keys():
-			if world.nest_cells[c] == idx:
-				world.nest_cells.erase(c)
-		add_credits(int(DB.data.world.get("nests", {}).get("reward", 400)))
-		add_xp(50)
-		notify("Гнездо уничтожено!", Color(0.8, 0.5, 1))
-		if world.nest_alive_count() == 0 and victory_mode() == "nests":
-			win()
+	if not n.alive:return
+	if Net.is_client():
+		Net._self().rpc_id(1,"strike_queen",n.cell,clampf(d,0,500))
+		return
+	n.angered=true
+	n.hp=maxf(0,n.hp-d)
+	if n.hp<=0:
+		fx.goo(n.pos+Vector3.UP,2.0)
+		brood.down(n)
 
 
 func on_hq_destroyed() -> void:
@@ -5074,7 +5089,7 @@ func quest_progress(q: Dictionary) -> Array:
 		"waves":
 			cur = enemies.waves_survived
 		"nests":
-			cur = world.nests.size() - world.nest_alive_count()
+			cur = world.nests.filter(func(n):return n.closed).size()
 		"victory":
 			return [1 if victory else 0, 1]
 		"level":
@@ -5305,7 +5320,7 @@ func save_dict() -> Dictionary:
 		"respawns": world.respawns.map(func(r): return [r.res, r.cell.x, r.cell.y, r.t] + ([r.over] if r.has("over") else [])),
 		"drops": drops.list.map(func(d): return [d.id, d.n, d.pos.x, d.pos.y, d.pos.z] + ([d.slot] if not d.slot.is_empty() else [])),   # A-12 r5: износ/свежесть
 		"nests_dead": world.nests.filter(func(n): return not n.alive).map(func(n): return world.nests.find(n)),
-		"nest_guards": _nest_guards_save()}
+		"brood":brood.save(),"nest_guards": _nest_guards_save()}
 	if island != null:
 		data["ocean_island"] = island.state().merged({"drift":island.fishing.records(),"next_drift":island.fishing.spawn_timer,"cache_left":island.cache_left()})
 	if Net.is_host():
@@ -5568,6 +5583,7 @@ func load_game(data: Dictionary) -> void:
 		for k in ng:
 			if int(k) >= 0 and int(k) < world.nests.size() and ng[k] is Array:
 				world.nests[int(k)]["left"] = ng[k]
+	brood.restore(data.get("brood",{}))
 	_migrate_turrets_115(str(data.get("version", "")))
 
 
@@ -5803,7 +5819,7 @@ func _update_wire_hl(delta: float) -> void:
 				marks.append([fb, Color(0.4, 1.0, 0.5, 0.55 * wire_flash / 0.6), 3.2])
 	if field_selection >= 0 and not _ui_hovered():
 		var span := maxi(1, world.dep_fp(world.deposits[field_selection]))
-		var good := world.order_issue(field_selection, hover_cell) == ""
+		var good := world.order_issue(field_selection, hover_cell, field_admin!="") == ""
 		for cell in world.field_cells(hover_cell, span):
 			var mi := _hl_box(n)
 			n += 1

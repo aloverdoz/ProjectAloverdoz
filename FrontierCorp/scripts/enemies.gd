@@ -30,6 +30,7 @@ class E:
 	var retarget := 0.0
 	var alive := true
 	var flash := 0.0
+	var brood := false
 	var guard := false
 	var home := Vector3.ZERO
 	var reward := 3
@@ -159,7 +160,7 @@ func _update_rush(delta: float) -> void:
 	rush_timer = maxf(10.0, float(r.get("every_min", 1.0)) * 60.0)
 	var alive := 0
 	for e in list:
-		if not e.guard and not e.roam and e.npc == "":
+		if not e.brood and not e.guard and not e.roam and e.npc == "":
 			alive += 1
 	var count := int(float(r.get("base_count", 5)) + float(r.get("count_growth", 2)) * rush_n)
 	count = mini(count, int(r.get("max_count", 120)))
@@ -383,7 +384,13 @@ func spawn(type: String, pos: Vector3, guard := false, from_net := false) -> E:
 func _xf(e: E) -> Transform3D:
 	var s := float(DB.data.enemies.get(e.type, {}).get("scale", 1.0))
 	var fwd := Vector3(cos(e.yaw), 0, -sin(e.yaw))
-	return Transform3D(Basis(Vector3.UP, e.yaw).scaled(Vector3.ONE * s), e.pos + fwd * e.lunge)
+	var pose:=Basis(Vector3.UP,e.yaw)
+	var origin:=e.pos+fwd*e.lunge
+	if e.moving and str(DB.data.enemies.get(e.type,{}).get("model","")).begins_with("brood_"):
+		var stride:=Time.get_ticks_msec()*.018+e.think_slot
+		origin.y+=absf(sin(stride))*.075*s
+		pose=pose*Basis(Vector3.RIGHT,sin(stride)*.093)
+	return Transform3D(pose.scaled(Vector3.ONE*s),origin)
 
 
 func is_alive(e) -> bool:
@@ -1110,7 +1117,7 @@ func update(delta: float) -> void:
 				continue
 			delta = e.skip_dt
 		e.skip_dt = 0.0
-		if not e.guard and not e.roam and e.npc == "":
+		if not e.brood and not e.guard and not e.roam and e.npc == "":
 			any_wave += 1
 		# в сетевой игре монстр выбирает ближайшего героя (своего или чужого)
 		if game.strategy and e.target is Player:

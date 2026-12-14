@@ -1175,7 +1175,7 @@ func _pick_purity(c: Vector2i, d: Dictionary, near: bool) -> String:
 
 
 static func next_order_price(current: int) -> int:
-	return mini(250000, 25 * ((current * 3 + 49) / 50))
+	return mini(250000, 25 * ceili(current * 4.0 / 75.0))
 
 
 func field_cells(origin: Vector2i, span: int) -> Array:
@@ -1186,10 +1186,10 @@ func field_cells(origin: Vector2i, span: int) -> Array:
 	return cells
 
 
-func order_issue(idx: int, origin: Vector2i) -> String:
-	if idx < 0 or idx >= deposits.size() or deposit_hidden(idx):
+func order_issue(idx: int, origin: Vector2i, admin := false) -> String:
+	if idx < 0 or idx >= deposits.size() or (not admin and deposit_hidden(idx)):
 		return "Тип месторождения ещё не открыт"
-	if game == null or game.credits < order_price:
+	if game == null or (not admin and game.credits < order_price):
 		return "Недостаточно кредитов"
 	var span := maxi(1, dep_fp(deposits[idx]))
 	var cells := field_cells(origin, span)
@@ -1208,24 +1208,26 @@ func order_issue(idx: int, origin: Vector2i) -> String:
 	return "Слишком большой перепад высот" if bounds.y - bounds.x > 0.4 else ""
 
 
-func order_field(idx: int, origin: Vector2i) -> bool:
+func order_field(idx: int, origin: Vector2i, forced := "") -> bool:
 	origin = wc(origin)
-	var issue := order_issue(idx, origin)
+	if forced!="" and purity_def(forced).is_empty():return false
+	var issue := order_issue(idx, origin,forced!="")
 	if issue != "":
 		game.notify(issue, Color.ORANGE)
 		return false
 	var span := maxi(1, dep_fp(deposits[idx]))
-	var quality := _pick_purity(Vector2i(randi(), randi()), deposits[idx], false)
+	var quality := forced if forced!="" else _pick_purity(Vector2i(randi(), randi()), deposits[idx], false)
 	for c in field_cells(origin, span):
 		set_deposit(c, idx)
 		set_purity(c, quality)
 	ordered_fields[origin] = [idx, span, quality]
-	game.credits -= order_price
-	order_price = next_order_price(order_price)
-	orders_placed += 1
+	if forced=="":
+		game.credits -= order_price
+		order_price = next_order_price(order_price)
+		orders_placed += 1
 	var point := cell_to_world(origin) + Vector3(span - 1, 0, span - 1)
 	point.y = height_at(point)
-	if ocean and Net.is_host():
+	if Net.is_host():
 		Net._self().rpc("shore_field",origin,idx,span,quality,order_price,orders_placed)
 	var token := orders_placed
 	pending_strikes[origin] = token
@@ -1437,20 +1439,18 @@ func _make_nests(nd: Dictionary) -> void:
 
 
 func add_nest(c: Vector2i) -> void:
-	var nd: Dictionary = DB.data.world.get("nests", {})
-	for dx in range(-3, 4):
-		for dz in range(-3, 4):
-			var q := wc(c + Vector2i(dx, dz))
-			nest_cells[q] = nests.size()
-			if in_bounds(q):
-				water.set_pixelv(wc(q), Color(0, 0, 0))
+	for n in nests:
+		if not n.closed and dist(n.pos,cell_to_world(c))<30*C:return
+	nest_cells[c]=nests.size()
 	var node := _nest_node()
 	node.position = cell_to_world(c)
 	node.position.y = height_at(node.position)
 	add_child(node)
-	var hp := float(nd.get("hp", 1500))
+	var hp := float(DB.data.enemies.get("boss_titan",{}).get("hp",6000))
 	nests.append({"cell": c, "pos": node.position, "hp": hp, "max": hp, "node": node,
-		"core": node.get_meta("core"), "light": node.get_meta("light"), "alive": true, "guards": false})
+		"core": node.get_meta("core"), "light": node.get_meta("light"), "alive": true, "guards": true,"seal":node.get_meta("seal"),
+		"span":1 if ocean else 2,"strength":0.0,"material":"","age":0.0,"closed":false,"cool":0.0,
+		"angered":false,"batch":0,"warned":false,"rewarded":false,"reserve":0})
 
 
 ## Редактор карты: убрать гнездо.
@@ -1463,9 +1463,7 @@ func remove_nest(i: int) -> void:
 	nests.remove_at(i)
 	nest_cells.clear()
 	for k in nests.size():
-		for dx in range(-3, 4):
-			for dz in range(-3, 4):
-				nest_cells[wc(nests[k].cell + Vector2i(dx, dz))] = k
+		if not nests[k].closed:nest_cells[nests[k].cell]=k
 
 
 ## Пустая карта: только трава.
@@ -1481,44 +1479,20 @@ func make_empty(size: int, wrap_on: bool) -> void:
 
 func _nest_node() -> Node3D:
 	var root := Node3D.new()
-	var flesh := StandardMaterial3D.new()
-	flesh.albedo_color = Color(0.2, 0.07, 0.24)
-	flesh.roughness = 0.3
-	var mound := MeshInstance3D.new()
-	mound.mesh = ModelLib.unit_mesh("sphere", 1.0, 16)
-	mound.scale = Vector3(9.0, 4.0, 9.0)
-	mound.material_override = flesh
+	var mound:=ModelLib.make_node("brood_nest",false,true)
+	var core:=ModelLib.make_node("brood_queen",false,true)
+	var seal:=ModelLib.make_node("brood_seal",false,true)
 	root.add_child(mound)
-	var spike_mat := StandardMaterial3D.new()
-	spike_mat.albedo_color = Color(0.35, 0.1, 0.4)
-	spike_mat.emission_enabled = true
-	spike_mat.emission = Color(0.7, 0.1, 1.0)
-	spike_mat.emission_energy_multiplier = 0.6
-	for k in 7:
-		var s := MeshInstance3D.new()
-		var h := rng.randf_range(3.0, 7.0)
-		s.mesh = ModelLib.unit_mesh("cone", 1.0, 6)
-		var a := float(k) / 7.0 * TAU
-		var rr := rng.randf_range(1.5, 3.2)
-		s.position = Vector3(cos(a) * rr, h * 0.45, sin(a) * rr)
-		s.rotation = Vector3(sin(a) * 0.35, 0, -cos(a) * 0.35)
-		s.scale = Vector3(1.4, h, 1.4)
-		s.material_override = spike_mat
-		root.add_child(s)
-	var core_mat := StandardMaterial3D.new()
-	core_mat.albedo_color = Color(1.0, 0.2, 0.9)
-	core_mat.emission_enabled = true
-	core_mat.emission = Color(1.0, 0.15, 0.85)
-	core_mat.emission_energy_multiplier = 4.0
-	var core := MeshInstance3D.new()
-	core.mesh = ModelLib.unit_mesh("sphere", 1.0, 16)
-	core.scale = Vector3.ONE * 2.6
-	core.position = Vector3(0, 2.2, 0)
-	core.material_override = core_mat
 	root.add_child(core)
+	root.add_child(seal)
+	seal.hide()
+	root.set_meta("seal",seal)
+	if not ocean:
+		mound.scale=Vector3.ONE*1.6
+		seal.scale=Vector3.ONE*1.6
 	var light := OmniLight3D.new()
 	light.light_color = Color(0.9, 0.2, 1.0)
-	light.omni_range = 16.0
+	light.omni_range = 5.0
 	light.light_energy = 3.0
 	light.position = Vector3(0, 3.5, 0)
 	root.add_child(light)
@@ -2518,7 +2492,7 @@ func update_nests(t: float) -> void:
 		if not n.alive:
 			continue
 		var p := 1.0 + 0.12 * sin(t * 2.5 + n.pos.x)
-		n.core.scale = Vector3.ONE * 2.6 * p
+		n.core.scale = Vector3(1,p,1)*(1.0 if ocean else 1.5)
 		n.light.light_energy = 2.0 + 1.5 * sin(t * 2.5 + n.pos.x)
 
 

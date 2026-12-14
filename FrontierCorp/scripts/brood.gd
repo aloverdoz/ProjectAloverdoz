@@ -1,0 +1,469 @@
+extends RefCounted
+
+const FIRST := [0,5,15,50]
+const BURST := [0,1,4,10]
+const TYPES := ["crawler","crawler","runner","crawler","spitter","crawler","drone"]
+const DAYS := {"stone":5.0,"concrete":10.0}
+const DIR := [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]
+const SIDE := ["восток","юг","запад","север"]
+const FIELDS := ["hp","alive","span","strength","material","age","closed","cool","angered","batch","warned","rewarded","reserve"]
+var g
+var w
+var ships := []
+var initialized := false
+var clock := -1.0
+var tick := 0.0
+var repl := 0.0
+var chosen := -1
+var next_hit := {}
+var coast_count:=-1
+var last_count:=0
+var last_fleet := ""
+var last_alarm := ""
+var next_launch := -1.0
+
+func _init(game):
+	g=game
+
+func now() -> float:
+	return g.day_n+g.day_t
+
+func active() -> bool:
+	return g.module("monsters") and not g.enemies.peaceful()
+
+func save() -> Dictionary:
+	var data:=packet()
+	data["swarm"]=[]
+	for e in g.enemies.list:
+		if e.alive and e.brood:
+			data.swarm.append([e.type,e.pos.x,e.pos.z,e.hp,e.maxhp])
+	return data
+
+func packet() -> Dictionary:
+	var fleet := []
+	for a in ships:
+		fleet.append([a.c.x,a.c.y,a.s,a.dir,a.next,a.waiting,a.remaining])
+	var nests := []
+	for n in g.world.nests:
+		var record := {"x":n.cell.x,"z":n.cell.y}
+		for k in FIELDS:record[k]=n.get(k)
+		nests.append(record)
+	return {"ships":fleet,"nests":nests,"stamp":clock,"init":initialized,"retry":next_launch}
+
+func restore(data: Dictionary):
+	w=g.world
+	if data.is_empty():return
+	if not Net.is_client() and active():
+		for rec in data.get("swarm",[]):
+			var e=g.enemies.spawn(str(rec[0]),Vector3(rec[1],0,rec[2]))
+			if e:
+				e.hp=float(rec[3])
+				e.maxhp=float(rec[4])
+				e.brood=true
+	initialized=bool(data.init)
+	clock=float(data.stamp)
+	next_launch=float(data.get("retry",-1))
+	for rec in data.nests:
+		var c := Vector2i(int(rec.x),int(rec.z))
+		var idx: int=w.nests.find_custom(func(n):return n.cell==c)
+		if idx<0:
+			idx=w.nests.size()
+			w.add_nest(c)
+			if idx>=w.nests.size():continue
+		var n: Dictionary=w.nests[idx]
+		for k in FIELDS:
+			if rec.get(k)!=null:n[k]=rec[k]
+		n.span=int(n.span)
+		n.batch=int(n.batch)
+		n.reserve=int(n.reserve)
+		draw_nest(n,idx)
+	var sig := str(data.ships)
+	if sig!=last_fleet:
+		last_fleet=sig
+		for a in ships:a.node.queue_free()
+		ships.clear()
+		for r in data.ships:
+			var a := {"c":Vector2i(int(r[0]),int(r[1])),"s":int(r[2]),"dir":int(r[3]),"next":float(r[4]),"waiting":bool(r[5]),"remaining":int(r[6])}
+			ships.append(a)
+			draw_ship(a)
+		if not ships.is_empty():warning()
+
+func sync(force:=false):
+	if not Net.is_host():return
+	var d:=packet()
+	if force or d.nests.size() or d.ships.size(): Net._self().rpc("brood_state",d)
+
+func clear_site(c: Vector2i,ignore=null) -> bool:
+	for n in w.nests:
+		if n.cell==c:return false
+		if not n.closed and World.dist(n.pos,World.cell_to_world(c))<30*World.C:return false
+	for b in ships:
+		if b!=ignore and b.c.distance_squared_to(c)<900:return false
+	return true
+
+func seed_land():
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=w.used_seed+2689
+	for i in 450:
+		if w.nests.size()>=clampi(w.W/32,2,24):break
+		var c:=Vector2i(rng.randi_range(5,w.W-6),rng.randi_range(5,w.W-6))
+		if c.distance_to(w.center)<30 or not clear_site(c):continue
+		var ok:=true
+		for q in w.field_cells(c-Vector2i.ONE,3):
+			if w.water_at(q) or w.nodes.has(q) or w.deposit.has(q) or g.factory.grid.has(q):
+				ok=false
+				break
+		if ok:w.add_nest(c)
+
+func draw_ship(a: Dictionary):
+	var node:=Node3D.new()
+	w.add_child(node)
+	a.node=node
+	var rock:=MeshInstance3D.new()
+	rock.mesh=ModelLib.unit_mesh("box",1,0,.16)
+	rock.scale=Vector3(a.s*World.C,1.18,a.s*World.C)
+	rock.position.y=-.61
+	var mat:=StandardMaterial3D.new()
+	mat.albedo_color=Color("#654039")
+	rock.material_override=mat
+	node.add_child(rock)
+	var pit:=ModelLib.make_node("brood_nest",false,true)
+	var queen:=ModelLib.make_node("brood_queen",false,true)
+	node.add_child(pit)
+	node.add_child(queen)
+	queen.scale=Vector3.ONE*.65
+	pit.scale=Vector3.ONE*.74
+	for i in FIRST[a.s]:
+		var beetle:=ModelLib.make_node("brood_worker",false,true)
+		var angle:float=i*2.39996
+		var radius:float=.61+(a.s-.65)*sqrt((i+.5)/FIRST[a.s])
+		beetle.position=Vector3(cos(angle),0,sin(angle))*radius
+		beetle.rotation.y=-angle
+		beetle.scale=Vector3.ONE*.22
+		node.add_child(beetle)
+	var sign:=label(node,2.4)
+	a.sign=sign
+	position_ship(a)
+
+func label(parent:Node3D,y:float) -> Label3D:
+	var l:=Label3D.new()
+	parent.add_child(l)
+	l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	l.position.y=y
+	l.font_size=32
+	l.pixel_size=.012
+	l.outline_size=8
+	l.modulate=Color("#ffb261")
+	return l
+
+func position_ship(a:Dictionary):
+	a.node.position=World.cell_to_world(a.c)+Vector3.UP*.76+Vector3(1,0,1)*(a.s-1)*World.C*.5
+	a.sign.text="Рой %d×%d · %d жуков\n%s"%[a.s,a.s,FIRST[a.s],"Ждёт места" if a.waiting else "До берега: %d"%a.remaining]
+
+func launch():
+	var dirs:=DIR.duplicate()
+	dirs.shuffle()
+	for a in ships:dirs.erase(DIR[a.dir])
+	for d in dirs:
+		var s:=1 if g.day_n<50 else (2 if g.day_n<150 else randi_range(1,3))
+		var coast:Array=g.island.shore.duplicate()
+		if coast.is_empty():return
+		coast.shuffle()
+		var edge:int=coast.map(func(c):return c.x*d.x+c.y*d.y).max()
+		for p in coast:
+			if p.x*d.x+p.y*d.y!=edge:continue
+			var c:Vector2i=p+d*21+Vector2i(mini(d.x,0),mini(d.y,0))*(s-1)
+			if not clear_site(c):continue
+			var a:={"c":c,"s":s,"dir":DIR.find(d),"next":now()+1,"waiting":false,"remaining":20}
+			ships.append(a)
+			draw_ship(a)
+			return
+
+func warning():
+	var threats:=[]
+	for a in ships:threats.append("%s %d×%d · %d кл."%[SIDE[a.dir],a.s,a.s,a.remaining])
+	var msg:="Острова роя: "+", ".join(threats)
+	if threats.size() and msg!=last_alarm:
+		g.notify(msg,Color.ORANGE)
+		last_alarm=msg
+
+func goal(a:Dictionary) -> Vector2i:
+	var best:=2147483647
+	var offset:=Vector2i.ZERO
+	for p in g.island.shore:
+		var t:Vector2i=p-a.c
+		var v:=t-t.clamp(Vector2i.ZERO,Vector2i.ONE*(a.s-1))
+		var dist:=absi(v.x)+absi(v.y)
+		if dist<best:
+			best=dist
+			offset=v
+	a.remaining=maxi(0,best-1)
+	return offset
+
+func move_ships():
+	var arrived:=false
+	var changed:bool=coast_count!=w.island_cells.size()
+	coast_count=w.island_cells.size()
+	for a in ships.duplicate():
+		var due:bool=now()+.000001>=a.next
+		if not due and not changed:continue
+		if due:a.next+=1
+		if a.next<now():a.next=now()+1
+		var v:=goal(a)
+		if not due and a.remaining>0:
+			position_ship(a)
+			continue
+		var dx:=Vector2i(signi(v.x),0)
+		var dy:=Vector2i(0,signi(v.y))
+		var steps:=[dx,dy] if abs(v.x)>=abs(v.y) else [dy,dx]
+		var moved:=false
+		if a.remaining>0:
+			for step in steps:
+				if step==Vector2i.ZERO or not clear_site(a.c+step,a):continue
+				a.c+=step
+				moved=true
+				break
+		goal(a)
+		if a.remaining==0 and clear_site(a.c,a):
+			var land:Array=w.field_cells(a.c,a.s)
+			if land.all(func(c):return w.water_at(c) and not g.factory.grid.has(c) and not g.factory.found.has(c)):
+				g.island.change_land(land,[])
+				g.island.sync(land,[])
+				w.add_nest(a.c)
+				var n:Dictionary=w.nests.back()
+				n.span=a.s
+				n.cool=2.0
+				n["fresh"]=true
+				hatch(n,FIRST[a.s])
+				a.node.queue_free()
+				ships.erase(a)
+				arrived=true
+				g.notify("Рой высадился! +%d клеток. Уничтожьте главную личинку."%land.size(),Color.CORAL)
+				continue
+		if not moved and not a.waiting:g.notify("Рой ждёт у берега. Освободите место для логова или запечатайте старое.",Color.ORANGE)
+		a.waiting=not moved
+		position_ship(a)
+		if a.remaining in [5,1]:warning()
+	if g.day_n>=150 and last_count<150 and not ships.is_empty() and last_count>0:
+		for j in maxi(0,randi_range(1,3)-ships.size()):launch()
+		warning()
+	last_count=g.day_n
+	if ships.is_empty() and now()>=next_launch:
+		for i in (randi_range(1,3) if g.day_n>=150 else 1):launch()
+		next_launch=now()+1
+		warning()
+	elif arrived:
+		var refill:=mini(3-ships.size(),randi_range(1,3)) if g.day_n>=150 else 1
+		for j in refill:launch()
+		warning()
+
+func hatch(n:Dictionary,amount:int):
+	var left:=mini(amount,240-g.enemies.list.size())
+	for i in maxi(left,0):
+		var pos:Vector3=n.pos+Vector3.RIGHT.rotated(Vector3.UP,randf()*TAU)*randf_range(.15,.83)
+		var e=g.enemies.spawn(TYPES.pick_random(),pos)
+		if e:e.brood=true
+	if left<amount:n.batch=mini(50,n.batch+amount-maxi(0,left))
+
+func draw_nest(n:Dictionary,idx:int):
+	if n.closed:
+		if not n.node.visible:return
+		n.node.hide()
+		for c in w.nest_cells.keys():
+			if w.nest_cells[c]==idx:w.nest_cells.erase(c)
+		return
+	w.nest_cells[n.cell]=idx
+	n.node.show()
+	n.node.scale=Vector3.ONE
+	n.core.visible=n.alive
+	n.light.visible=n.alive
+	n.seal.visible=n.strength>0
+	if not n.has("sign"):n.sign=label(n.node,2.6 if w.ocean else 3.8)
+	n.sign.text=("Личинка · %d / %d"%[ceili(n.hp),n.max] if n.alive else ("Саркофаг · %d%% · %.1f/20 д."%[ceili(n.strength*100),n.age] if n.strength>0 else "Логово · закрыть"))
+	n.sign.modulate=Color.SALMON if n.alive or n.strength<=.5 else Color.AQUAMARINE
+
+func down(n:Dictionary):
+	w=g.world
+	n.alive=false
+	n.hp=0
+	n.cool=2
+	n.batch=0
+	n.angered=true
+	n.reserve=0
+	if not n.rewarded:
+		n.rewarded=true
+		g.add_credits(400)
+		g.add_xp(50)
+	g.notify("Личинка погибла. Нажмите на логово и установите саркофаг.",Color.GOLD)
+	draw_nest(n,w.nests.find(n))
+	sync(true)
+
+func advance(n:Dictionary,days:float,seconds:float):
+	if n.closed:return
+	if n.get("fresh",false):
+		n.erase("fresh")
+		return
+	if n.strength>0:
+		var duration:float=DAYS[n.material]
+		var worn:float=days/duration
+		var spent:=mini(n.reserve,floori(worn*1000+.00001))
+		n.reserve-=spent
+		n.strength-=worn-spent*.001
+		if n.reserve>0:
+			var top:=mini(n.reserve,floori((1.0-n.strength)*1000+.00001))
+			n.strength+=top*.001
+			n.reserve-=top
+		n.age+=days
+		if n.strength<=.500001 and not n.warned:
+			g.notify("Саркофаг повреждён. Жуки прорываются!",Color.SALMON)
+			n.warned=true
+		if n.strength<=.000001:
+			n.strength=0.0
+			n.age=0.0
+			n.alive=true
+			n.hp=n.max
+			n.warned=false
+			g.notify("Саркофаг разрушен! Личинка возродилась.",Color.SALMON)
+	var near:bool=w.ocean or n.angered or (not g.strategy and g.near_any_hero(n.pos)<World.C*15)
+	if not near and g.strategy:near=World.dist(n.pos,g.hover_point)<World.C*12
+	if not near and n.get("factory_rev",-1)!=g.factory.rev:
+		n["factory_rev"]=g.factory.rev
+		for building in g.factory.all:
+			if World.dist(n.pos,building.center())<World.C*12:
+				n.angered=true
+				break
+	if n.strength<=.500001 and (near or n.angered or not n.alive):
+		n.cool-=seconds
+		if n.cool<=.000001:
+			n.cool=maxf(-.19,n.cool)+(2.0 if n.alive else (12.0 if n.strength>0 else 6.0))
+			var count:int=n.batch
+			n.batch=0
+			hatch(n,count+(BURST[n.span] if n.alive else 1))
+	if n.strength>.500001:n.warned=false
+
+func update(dt:float):
+	w=g.world
+	if Net.is_client():return
+	if not active():
+		clock=now()
+		return
+	tick+=dt
+	if tick<.2:return
+	var elapsed:=tick
+	tick=0
+	var days:=maxf(0,now()-clock) if clock>=0 else 0.0
+	clock=now()
+	if not initialized:
+		initialized=true
+		if not w.ocean and w.nests.is_empty():seed_land()
+	if w.ocean:move_ships()
+	for i in w.nests.size():
+		var n:Dictionary=w.nests[i]
+		advance(n,days,elapsed)
+		if not n.closed:draw_nest(n,i)
+	repl+=elapsed
+	if repl>=1:
+		repl=0
+		sync()
+
+func click() -> bool:
+	w=g.world
+	var c:Vector2i=g.hover_cell
+	var index:int=w.nest_cells.get(c,-1)
+	if index>=0 and not w.nests[index].alive:
+		if not g.strategy and World.dist(g.player.position,w.nests[index].pos)>12:
+			g.notify("Подойдите к логову.",Color.ORANGE)
+			return true
+		chosen=index
+		if not g.hud.windows.has("brood"):g.hud._win("brood","Логово роя",524,panel)
+		g.hud.open("brood")
+		return true
+	if g.strategy:
+		if index>=0:
+			g.cmd("hive_hit",{"cell":c})
+			return true
+		var e=g.enemies.nearest(g.hover_point,1.55)
+		if e:
+			g.cmd("hive_hit",{"cell":World.world_to_cell(e.pos),"mob":true,"x":e.pos.x,"z":e.pos.z})
+			return true
+	return false
+
+func command(action:String,a:Dictionary):
+	w=g.world
+	if action=="buy_point":
+		if g.credits<50000 or not g.factory.all.any(func(x):return x.type=="research_lab" and not x.dead):return false
+		g.credits-=50000
+		g.tech.research+=1
+		return true
+	var i:int=w.nest_cells.get(a.get("cell"),-1)
+	if action=="hive_hit":
+		if not g.strategy:return false
+		var peer:int=Net._self().actor if Net.active() else 0
+		var ms:=Time.get_ticks_msec()
+		if next_hit.get(peer,0)>ms:return false
+		next_hit[peer]=ms+125
+		if a.get("mob",false):
+			var e=g.enemies.nearest(Vector3(float(a.x),0,float(a.z)),2.5)
+			if not e:return false
+			g.enemies.hit(e,35,true)
+			return true
+		if i<0 or not w.nests[i].alive:return false
+		g.damage_nest(w.nests[i],65)
+		return true
+	if i<0:return false
+	var n:Dictionary=w.nests[i]
+	if n.alive or n.closed or (not g.strategy and World.dist(g.player.position,n.pos)>12):return false
+	var m:=str(a.get("material",""))
+	if m=="close":
+		if n.age<19.999999 or n.strength<=0:return false
+		n.closed=true
+		if n.reserve>0:g.factory.refund({n.material:n.reserve})
+		n.reserve=0
+		g.notify("Логово запечатано навсегда.",Color.AQUAMARINE)
+		if g.victory_mode()=="nests" and w.nests.all(func(x):return x.closed):g.win()
+	elif m in DAYS:
+		if n.strength>0 and n.material!=m:return false
+		var amount:=1000
+		if n.strength>0:
+			amount=mini(1000-n.reserve+ceili((1.0-n.strength)*1000),mini(1000,g.factory.available(m)))
+		if amount<=0 or g.factory.available(m)<amount:
+			g.notify("Нужно 1 000 ед. материала из рюкзака и штаба.",Color.ORANGE)
+			return false
+		g.factory.pay({m:amount})
+		n.material=m
+		var repair:=mini(amount,ceili(1000*(1.0-n.strength)))
+		n.strength=minf(1.0,n.strength+repair*.001)
+		n.reserve+=amount-repair
+	else:return false
+	draw_nest(n,i)
+	sync(true)
+	return true
+
+func panel():
+	var window=g.hud.windows.brood
+	if chosen<0 or chosen>=w.nests.size() or w.nests[chosen].alive or w.nests[chosen].closed:
+		g.hud.close("brood")
+		return
+	var n:Dictionary=w.nests[chosen]
+	var key:=str([chosen,n.material,n.strength>0])
+	if window.get_meta("brood_key","")!=key:
+		window.set_meta("brood_key",key)
+		var v=window.body
+		UI.clear(v)
+		v.add_child(UI.section("Саркофаг"))
+		window.set_meta("meter",UI.bar(v,UI.GOOD,14))
+		var details:=UI.label("",15)
+		v.add_child(details)
+		window.set_meta("details",details)
+		v.add_child(UI.small("При 50% прочности и ниже вырываются жуки. При разрушении возвращается личинка. Запас расходуется на автоматический ремонт."))
+		var site:Vector2i=n.cell
+		for mat in DAYS:
+			if n.strength>0 and n.material!=mat:continue
+			var text:=DB.item_name(mat)+" · "+("Установить за 1 000 · %d д."%DAYS[mat] if n.strength<=0 else "Ремонт и запас · до 1 000")
+			v.add_child(UI.button(text,func():g.cmd("hive_cover",{"cell":site,"material":mat})))
+		var close:=UI.button("Запечатать навсегда · после 20 суток",func():g.cmd("hive_cover",{"cell":site,"material":"close"}))
+		window.set_meta("seal",close)
+		v.add_child(close)
+	window.get_meta("seal").disabled=n.age<19.999999
+	window.get_meta("meter").value=100*n.strength
+	window.get_meta("details").text="Прочность %.1f%%   ·   Резерв %d   ·   %.2f / 20 д.\nКамень %d   ·   Бетон %d"%[100*n.strength,n.reserve,n.age,g.factory.available("stone"),g.factory.available("concrete")]

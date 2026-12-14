@@ -44,6 +44,7 @@ var rad_bar: ProgressBar
 var clothes_lbl: Label
 var surv_box: Control
 var hp_lbl: Label
+var raid_lbl: Label
 var wave_lbl: Label
 var clock_lbl: Label
 var toast_box: VBoxContainer
@@ -460,6 +461,11 @@ func _build_panels() -> void:
 	clock_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
 	clock_lbl.add_theme_constant_override("outline_size", 5)
 	top.add_child(clock_lbl)
+	raid_lbl=UI.label("",14,Color("#ffb166"))
+	raid_lbl.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	raid_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	raid_lbl.add_theme_constant_override("outline_size",5)
+	top.add_child(raid_lbl)
 	# осада: полоска здоровья босса и предупреждение
 	boss_box = UI.vbox(2)
 	boss_lbl = UI.label("", 17, Color(1.0, 0.55, 0.4))
@@ -1244,6 +1250,12 @@ func update(delta: float) -> void:
 	clock_lbl.text = game.clock_text()
 	_update_boss()
 	alert_lbl.text = "МОНСТРЫ НАСТУПАЮТ!" if w.wave_alert > 0.0 and int(w.wave_alert * 3.0) % 2 == 0 else ""
+	raid_lbl.visible=not game.brood.ships.is_empty()
+	if raid_lbl.visible:
+		var radar:=[]
+		for ship in game.brood.ships:
+			radar.append("%s %d×%d · %s"%[game.brood.SIDE[ship.dir],ship.s,ship.s,"ждёт" if ship.waiting else str(ship.remaining)])
+		raid_lbl.text="Рой · "+"   ".join(radar)
 	pause_lbl.visible = game.paused and not modal_open()
 	death_box.visible = not p.alive and not end_win.visible
 	if death_box.visible:
@@ -2646,6 +2658,9 @@ func _build_building_body(w: Win) -> void:
 	if bld.type == "ruin_arch" and bld.bstate.has("cave_type") and DB.setting("cave_expeditions_enabled", false):
 		w.body.add_child(UI.button("Войти в пещеру", func(): game.enter_cave(bld)))
 	if bld.type == "research_lab":
+		w.body.add_child(UI.button("Купить 1 очко исследований · 50 000 кр",func():
+			if game.credits<50000:game.notify("Нужно 50 000 кредитов",Color.ORANGE)
+			else:game.cmd("buy_point",{})))
 		w.body.add_child(UI.button("Открыть исследования", func():
 			tech_tab = 2
 			open("tech")))

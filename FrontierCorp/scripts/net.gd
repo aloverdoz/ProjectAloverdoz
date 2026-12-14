@@ -21,7 +21,7 @@ const REPLICATED := ["field_remove","shore_move","place", "fuse", "detach", "dem
 ## 1.7: эти рассылаются остальным, только если у хозяина получилось (иначе у всех всплывает «нельзя»).
 const MUST_SUCCEED := ["field_remove","shore_move","place", "fuse", "detach", "junction_at", "repair", "zone_expand", "zone_patch"]   # 1.1.15: зона — тоже
 ## Команды с рюкзаком игрока: хозяин выполняет от его лица и возвращает рюкзак.
-const ACTOR := ["depot_craft_order","depot_upgrade","depot_take","sort_hq","shore_gather","shore_salvage","shore_excavate","shore_expand","shore_offer","shore_relight","shore_field","use_item", "take", "take_ready", "put", "put_all", "mv", "xmv", "take_slots", "btrash", "bag_up", "store_hq", "stash", "donate", "c_deliver", "sell", "buy", "pattern", "mbuy", "msell", "pay", "gift", "order_deal", "npc_trade"]
+const ACTOR := ["hive_hit","hive_cover","buy_point","depot_craft_order","depot_upgrade","depot_take","sort_hq","shore_gather","shore_salvage","shore_excavate","shore_expand","shore_offer","shore_relight","shore_field","use_item", "take", "take_ready", "put", "put_all", "mv", "xmv", "take_slots", "btrash", "bag_up", "store_hq", "stash", "donate", "c_deliver", "sell", "buy", "pattern", "mbuy", "msell", "pay", "gift", "order_deal", "npc_trade"]
 ## 16: что нельзя делать с чужим зданием (правило комнаты «Чужие постройки»).
 const OWN_CMDS := ["sort_hq","take", "take_ready", "take_slots", "xmv", "btrash", "drain", "demolish", "rotate", "rotate_to", "junction_at", "bcfg", "bstate", "recipe", "wire", "unwire", "reset_net", "fuse", "detach"]
 const PUT_CMDS := ["put", "put_all"]
@@ -3380,7 +3380,6 @@ func shore_field(cell: Vector2i, idx: int, span: int, quality: String, next_pric
 	if game == null:
 		_hold("shore_field", [cell, idx, span, quality, next_price, count])
 		return
-	if game.island == null: return
 	var w = game.world
 	for c in w.field_cells(cell,span):
 		w.set_deposit(c,idx)
@@ -3396,3 +3395,21 @@ func shore_cache_spawn(cell: Vector2i) -> void:
 		return
 	if game.island!=null and not game.factory.grid.has(cell):
 		game.island.cache_site=game.factory.place("shore_cache",cell,0)
+
+@rpc("authority","call_remote","reliable")
+func brood_state(d: Dictionary):
+	if game==null:
+		_hold("brood_state",[d])
+		return
+	game.brood.restore(d)
+
+@rpc("any_peer","call_remote","reliable")
+func strike_queen(c:Vector2i,damage:float):
+	if not _authed() or not game or mode!="host" or game.strategy or not is_finite(damage):return
+	var id:=multiplayer.get_remote_sender_id()
+	if not puppets.has(id) or not game.world.nest_cells.has(c):return
+	if World.dist(puppets[id].position,World.cell_to_world(c))>40:return
+	var ms:=Time.get_ticks_msec()
+	if game.brood.next_hit.get(id,0)>ms:return
+	game.brood.next_hit[id]=ms+125
+	game.damage_nest(game.world.nests[game.world.nest_cells[c]],clampf(damage,0,500))

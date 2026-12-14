@@ -308,7 +308,7 @@ func deadline() -> void:
 	while game.day_n >= due and not game.game_over:
 		var lost := []
 		if not complete():
-			lost = shore.duplicate()
+			lost = shore.filter(func(cell):return not game.world.nest_cells.has(cell))
 			change_land([], lost)
 			game.notify("Прилив смыл береговых клеток: %d" % lost.size(), Color.CORAL)
 		due += int(rule("quest_period"))

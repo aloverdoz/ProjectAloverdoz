@@ -162,6 +162,10 @@ func host_act(name: String, d: Dictionary, sid: int) -> String:
 	if online() and n.server != null:
 		n.server.log_line("Админ %s: %s %s" % [_nick_of(sid), name, d])
 	match name:
+		"field_admin":
+			var quality:=str(d.get("purity",""))
+			if quality=="" or game.world.purity_def(quality).is_empty():return "Выберите качество"
+			return "Месторождение создано" if game.world.order_field(int(d.idx),Vector2i(int(d.x),int(d.z)),quality) else "Проверьте площадку"
 		"shore_rule":
 			return game.island.update_rule(str(d.get("key","")),d.get("value")) if game.island!=null else "Нужен островной мир"
 		"shore_price":
@@ -734,6 +738,22 @@ func _focus(se: LineEdit) -> void:
 
 
 func _tab_world(body: Control) -> void:
+	body.add_child(UI.section("Месторождение · бесплатное размещение"))
+	var picker:=UI.hbox(8)
+	var ore:=OptionButton.new()
+	var grade:=OptionButton.new()
+	for dep in game.world.deposits:ore.add_item(DB.item_name(dep.item))
+	for level in game.world.purity_levels():grade.add_item(level.name)
+	body.add_child(picker)
+	picker.add_child(ore)
+	picker.add_child(grade)
+	grade.select(1)
+	picker.add_child(UI.button("Выбрать участок",func():
+		if grade.selected<0 or ore.selected<0:return
+		game.hud.close_all()
+		game.cancel_build()
+		game.field_selection=ore.selected
+		game.field_admin=game.world.purity_levels()[grade.selected].id))
 	if game.island != null:
 		body.add_child(UI.section("Остров · стоимость одной клетки"))
 		body.add_child(UI.small("Выберите ряд для изменения цены. Ноль убирает материал из цены."))

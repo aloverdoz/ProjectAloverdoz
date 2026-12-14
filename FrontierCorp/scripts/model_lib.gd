@@ -472,6 +472,7 @@ static func material(p: Dictionary, fov := true, outline := false, toon := false
 
 
 static func model(id: String) -> Dictionary:
+	if id.begins_with("brood_"): return preload("res://scripts/brood_art.gd").model(id)
 	var m: Dictionary = DB.model_def(id)
 	return m if not m.is_empty() else {"parts": [{"shape": "box", "size": [1, 1, 1], "pos": [0, 0.5, 0], "color": "#ff00ff"}]}
 

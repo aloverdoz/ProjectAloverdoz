@@ -766,7 +766,7 @@ func _pests(dt: float) -> void:
 		for m in spawned[id]:
 			if not m.alive or not m.has_meta("pest"):
 				continue
-			var b = m.target if (m.target != null and m.target != game.player and "inv" in m.target and m.target.inv != null and not m.target.dead) else _food_store(m.pos)
+			var b = m.target if (is_instance_valid(m.target) and m.target is Factory.B and m.target.inv != null and not m.target.dead) else _food_store(m.pos)
 			if b == null:
 				continue
 			m.target = b
