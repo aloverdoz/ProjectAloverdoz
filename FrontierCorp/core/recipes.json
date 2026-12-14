@@ -3222,5 +3222,20 @@
   "out": {
    "salvage_rod": 1
   }
+ },
+ "steel_axe": {
+  "name": "Стальной топор лесоруба",
+  "in": {
+   "rope": 1,
+   "plank": 100,
+   "steel": 100
+  },
+  "out": {
+   "steel_axe": 1
+  },
+  "time": 3.0,
+  "stations": [
+   "workbench"
+  ]
  }
 }

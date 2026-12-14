@@ -30,8 +30,8 @@ const MATS := {
 ## Рисунок поверхности (без картинок). У каждого материала свой; деталь может выбрать другой.
 const SURFACES := ["none", "wood", "stone", "metal", "concrete", "leaf", "paint", "cloth"]
 const SURFACE_NAMES := ["гладкая", "дерево", "камень", "металл", "бетон", "листва", "краска", "ткань"]
-const MERGE_ANIMS := ["none", "pulse", "flicker", "sway", "bob", "jitter"]
-const ANIM_TYPES := ["none", "spin", "pulse", "flicker", "sway", "wave", "bob", "legs", "breathe", "swing", "jitter", "step", "knee"]
+const MERGE_ANIMS := ["none", "pulse", "flicker", "sway", "bob", "jitter", "tripod"]
+const ANIM_TYPES := ["none", "spin", "pulse", "flicker", "sway", "wave", "bob", "legs", "breathe", "swing", "jitter", "step", "knee", "tripod"]
 const ANIM_TYPE_NAMES := ["нет", "вращение", "пульсация свечения", "огонь", "ветер", "флаг", "покачивание", "ноги", "дыхание", "маятник", "тряска", "шаг (нога от бедра)", "колено (сгиб назад)"]
 
 static var _meshes := {}

@@ -1250,12 +1250,12 @@ func update(delta: float) -> void:
 	clock_lbl.text = game.clock_text()
 	_update_boss()
 	alert_lbl.text = "МОНСТРЫ НАСТУПАЮТ!" if w.wave_alert > 0.0 and int(w.wave_alert * 3.0) % 2 == 0 else ""
-	raid_lbl.visible=not game.brood.ships.is_empty()
+	raid_lbl.visible=not game.brood.ships.is_empty() and game.brood.active()
 	if raid_lbl.visible:
 		var radar:=[]
 		for ship in game.brood.ships:
-			radar.append("%s %d×%d · %s"%[game.brood.SIDE[ship.dir],ship.s,ship.s,"ждёт" if ship.waiting else str(ship.remaining)])
-		raid_lbl.text="Рой · "+"   ".join(radar)
+			radar.append("%s %d×%d · %s"%[Lang.t(game.brood.SIDE[ship.dir]),ship.s,ship.s,Lang.t("ждёт") if ship.waiting else str(ship.remaining)])
+		raid_lbl.text=Lang.t("Рой")+" · "+"   ".join(radar)
 	pause_lbl.visible = game.paused and not modal_open()
 	death_box.visible = not p.alive and not end_win.visible
 	if death_box.visible:
@@ -2826,29 +2826,37 @@ func _build_building_body(w: Win) -> void:
 	if bld.hp < bld.maxhp:
 		row2.add_child(UI.small(tr("ПКМ (держать %d с) по зданию или развалинам — ремонт за полцены") % int(round(float(DB.setting("repair111", {}).get("time", 5.0))))))   # 1.1.20 A14-5
 	row2.visible = row2.get_child_count() > 0
-	if secondary != null:
-		var primary := _collect_controls(w,0)
-		var tabs := UI.hbox(6)
-		var group := ButtonGroup.new()
-		var depot: bool = bld.type == "tide_slab"
-		var key := "stock_tab" if depot else "settings_tab"
-		var alt := bool(w.get_meta(key,false))
+	var hq:bool=bld.beh=="hq" or bld.type=="tide_slab"
+	if secondary!=null or hq:
+		var primary:=_collect_controls(w,0)
+		var tabs:=UI.hbox(6)
+		var group:=ButtonGroup.new()
+		var depot:bool=bld.type=="tide_slab"
+		var key:="stock_tab" if depot else ("hq_tab" if hq else "settings_tab")
+		var pages:=[primary]
+		var titles:=["Доставка" if depot else "Обзор"]
+		if secondary!=null:
+			pages.append(secondary)
+			titles.append("Запасы монумента" if depot else "Настройка")
+		if hq:
+			pages.append(UI.vbox(6))
+			titles.append("Правила мира")
+		var current:=clampi(int(w.get_meta(key,0)),0,pages.size()-1)
 		w.body.add_child(tabs)
-		w.body.add_child(primary)
-		w.body.add_child(secondary)
-		secondary.visible = alt
-		primary.visible = not alt
-		for i in 2:
-			var title: String = (["Доставка","Запасы монумента"] if depot else ["Обзор","Настройка"])[i]
-			var tab := UI.button(title,func():
-				primary.visible = i == 0
-				secondary.visible = i == 1
-				w.set_meta(key,i == 1)
-				w.scroll.scroll_vertical = 0)
-			tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			tab.toggle_mode = true
-			tab.button_group = group
-			tab.button_pressed = (i == int(alt))
+		for i in pages.size():
+			w.body.add_child(pages[i])
+			pages[i].visible=i==current
+			var rules:bool=hq and i==pages.size()-1
+			if rules and current==i:game.live_rules.panel(pages[i])
+			var tab:=UI.button(titles[i],func():
+				for j in pages.size():pages[j].visible=i==j
+				if rules:game.live_rules.panel(pages[i])
+				w.set_meta(key,i)
+				w.scroll.scroll_vertical=0)
+			tab.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			tab.toggle_mode=true
+			tab.button_group=group
+			tab.button_pressed=i==current
 			tabs.add_child(tab)
 	w.reset_size()
 
@@ -4608,6 +4616,7 @@ func _refresh_pause() -> void:
 		if not cb.is_valid():
 			continue
 		if id == "settings":
+			w.body.add_child(UI.button("Управление фабрикой · F5",func():close("pause");game.works.toggle()))
 			w.body.add_child(UI.button("Панели интерфейса",func(): close("pause"); open("layout")))
 		var b := UI.button(txt, cb)
 		b.custom_minimum_size = Vector2(0, 40)
@@ -4680,6 +4689,16 @@ func build_settings(body: Control, on_tab: Callable) -> void:
 	var list := UI.vbox(6)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
+	if settings_sec=="game" and game!=null and "brood" in game and game.island!=null:
+		var raid:=CheckBox.new()
+		raid.text="Острова с жуками"
+		raid.button_pressed=game.brood.active()
+		raid.disabled=Net.is_client() or not game.module("monsters")
+		raid.toggled.connect(game.brood.set_enabled)
+		list.add_child(raid)
+		var hint:=UI.small("Вторжения приостановлены в мире без монстров." if not game.module("monsters") else ("Настройку меняет хозяин мира." if Net.is_client() else "Для этого мира. Волны не меняются. Отключение ставит вторжения на паузу, уже вышедшие жуки остаются."))
+		hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		list.add_child(hint)
 	for sec in DB.data.options.get("sections", []):
 		if sec.id != settings_sec:
 			continue

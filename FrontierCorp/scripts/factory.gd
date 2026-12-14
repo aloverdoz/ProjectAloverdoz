@@ -204,6 +204,46 @@ var _face_cache := {}          # тип здания -> AABB нижней час
 var acc := 0.0
 var last_sample := 0
 var sim_time := 0.0
+# Production and recipe ingredients, in completed simulation seconds.
+var produced := {}
+var consumed := {}
+var history := []
+var output60 := {}
+var input60 := {}
+var remote_seconds := 0
+var metrics_second := -1
+
+func _accumulate(target:Dictionary, amounts:Dictionary, sign_value:int):
+	for id in amounts:
+		var v:=int(target.get(id,0))+int(amounts[id])*sign_value
+		if v>0:target[id]=v
+		else:target.erase(id)
+
+func _close_second():
+	if Net.is_client():return
+	if history.size()==60:
+		var past:Array=history.pop_front()
+		_accumulate(output60,past[0],-1)
+		_accumulate(input60,past[1],-1)
+	history.append([produced,consumed])
+	_accumulate(output60,produced,1)
+	_accumulate(input60,consumed,1)
+	produced={}
+	consumed={}
+	metrics_second=int(sim_time)
+
+func _stock_rules():
+	if hq==null or hq.inv==null:return
+	for b:B in machines:
+		if b.beh not in ["miner","crafter"] or not b.subs.is_empty():continue
+		var rule=b.cfg.get("stock_rule")
+		if not (rule is Array and rule.size()==3 and rule[0] is String and DB.data.items.has(rule[0]) and int(rule[2])>int(rule[1])):
+			b.bstate.erase("stock_stop")
+			continue
+		var have:int=hq.inv.count(rule[0])
+		if have>=int(rule[2]):b.bstate["stock_stop"]=true
+		elif have<=int(rule[1]):b.bstate.erase("stock_stop")
+
 const AUTO_BUFFER := 50
 const TRANSPORT_STEPS := 40
 const TRANSPORT_STEP := TICK / TRANSPORT_STEPS
@@ -1785,10 +1825,14 @@ func clear_item(b: B) -> void:
 		item_renderers[belt_item_key[b]].set_part_color(b, 0, Color(1, 1, 1, 0))
 	_wake(b)
 	if b.supply_cell != null and b.period < TICK:
-		var supplier = grid.get(b.supply_cell)
-		if supplier != null and not supplier.ev_halt and b in supplier.nexts:
-			_push_out(supplier)
-		else: b.supply_cell = null
+		_supply_again(b)
+
+
+func _supply_again(b: B) -> void:
+	var supplier = grid.get(b.supply_cell)
+	if supplier != null and not supplier.ev_halt and b in supplier.nexts:
+		_push_out(supplier)
+	else: b.supply_cell = null
 
 
 func _wake(b: B) -> void:
@@ -2346,6 +2390,7 @@ func _tick(dt: float) -> void:
 		tick_i += 1
 		_transport_step()
 	if pf: game._prof("ft.belts", _q); _q = Time.get_ticks_usec()
+	if int(sim_time)>last_sample:_stock_rules()
 	_power(dt)
 	if pf: game._prof("ft.power", _q); _q = Time.get_ticks_usec()
 	fz.tick_power(dt)
@@ -2363,6 +2408,12 @@ func _tick(dt: float) -> void:
 			b.active = false
 			if was:
 				renderer(b.type).set_active(b, 0.0)
+			continue
+		if b.bstate.get("stock_stop",false) and b.cfg.has("stock_rule") and b.subs.is_empty() and b.beh in ["miner","crafter"]:
+			b.active=false
+			b.want=false
+			if was:renderer(b.type).set_active(b,0.0)
+			_push_out(b)
 			continue
 		match b.beh:
 			"miner":
@@ -2394,6 +2445,7 @@ func _tick(dt: float) -> void:
 	if int(sim_time) > last_sample:
 		for machine in machines:
 			if machine.beh in ["crafter","generator","miner"]: machine.record_rate(last_sample)
+		_close_second()
 		last_sample = int(sim_time)
 	tune_acc += dt
 	if tune_acc >= 1.0:
@@ -2770,6 +2822,7 @@ func _crafter(b: B, dt: float) -> void:
 			var r: Dictionary = DB.data.recipes[rid]
 			for k in r.get("in", {}):
 				b.inv.remove(k, int(r["in"][k]))
+				consumed[k]=int(consumed.get(k,0))+int(r["in"][k])
 			b.crafting = rid
 			b.last_rid = rid
 			b.prog = 0.0
@@ -3523,6 +3576,7 @@ func _power(dt: float) -> void:
 	for b in consumers:
 		if b.net < 0 or b.dead:
 			continue
+		if b.bstate.get("stock_stop",false) and b.cfg.has("stock_rule") and b.subs.is_empty() and b.beh in ["miner","crafter"]:continue
 		var need := float(b.p("power", 0)) * Fusion.power_k(b) * clock(b)
 		if not b.subs.is_empty():
 			nets[b.net].demand += b.grid_need
@@ -3864,6 +3918,8 @@ var _emit_t := 0.0
 var work_near := {}
 var _effect_sources := []
 var _effect_revision := -1
+var _effect_db := -1
+var _emitters_by_type := {}
 
 ## Источники частиц задаются в модели: "emitters": [{kind, pos, when, rate, size}].
 func _update_emitters(delta: float) -> void:
@@ -3876,10 +3932,21 @@ func _update_emitters(delta: float) -> void:
 	var pp: Vector3 = game.player.position
 	var near := 0
 	var wn := {}
-	if _effect_revision != rev:
-		_effect_sources = all.filter(func(b): return b.beh != "belt")
+	if _effect_revision != rev or _effect_db!=DB.revision:
+		_effect_sources.clear()
+		_emitters_by_type.clear()
+		for b:B in all:
+			if b.beh=="belt":continue
+			if not _emitters_by_type.has(b.type):
+				_emitters_by_type[b.type]=ModelLib.model(DB.building(b.type).get("model",b.type)).get("emitters",[])
+			if b.beh not in ["merger","splitter","junction","pipe"] or not _emitters_by_type[b.type].is_empty() or DB.building(b.type).get("sounds",{}).has("work"):
+				_effect_sources.append(b)
 		_effect_revision = rev
-	for b in _effect_sources:
+		_effect_db=DB.revision
+	for b in damaged:
+		if b.beh in ["merger","splitter","junction","pipe"] and b.hp<b.maxhp*.5 and _emitters_by_type.get(b.type,[]).is_empty() and not DB.building(b.type).get("sounds",{}).has("work") and World.dist(pp,b.center())<55 and randf()<dt/.5:
+			game.fx.puff(pp+World.delta(pp,b.center())+Vector3.UP,"sparks",.7)
+	for b:B in _effect_sources:
 		var d := World.dist(pp, b.center())
 		if d > 55.0:
 			continue
@@ -3900,7 +3967,7 @@ func _update_emitters(delta: float) -> void:
 				var xf: Transform3D = station.parts[i].local
 				station.set_part_xform(b, i, xf.rotated_local(Vector3.UP, sin(float(b.bstate.scan_time)*1.6)*0.8))
 		if b.type == "campfire" and b.bstate.get("extinguished",false): continue
-		var em: Array = ModelLib.model(DB.building(b.type).get("model", b.type)).get("emitters", [])
+		var em: Array = _emitters_by_type[b.type]
 		var damaged_b: bool = b.hp < b.maxhp * 0.5
 		if em.is_empty() and not damaged_b:
 			continue
@@ -4137,6 +4204,7 @@ func reset_net(b: B) -> void:
 
 # ---------------------------------------------------------------- пропускная способность
 func _made(b: B, n: int, item := "") -> void:
+	if item!="":produced[item]=int(produced.get(item,0))+n
 	b.sample_count += n
 	if game.progress17 != null:
 		game.progress17.on_made(b, item, n)
@@ -4189,6 +4257,8 @@ func rate_max(b: B, rid := "", tuned := true) -> float:
 
 ## Почему машина не работает в полную силу ("" — всё хорошо).
 func bottleneck(b: B) -> String:
+	if b.bstate.get("stock_stop",false) and b.cfg.has("stock_rule"):return Lang.t("Пауза по запасу")
+	if b.ev_halt:return Lang.t("Остановка из-за события")
 	if b.beh == "crafter" or b.beh == "miner":
 		# A16-8: составное со своим генератором питается само (недостаток — ниже, по csat)
 		if float(b.p("power", 0)) > 0.0 and not (not b.subs.is_empty() and b.has_gen):
@@ -4692,8 +4762,18 @@ func _transport_step() -> void:
 						_schedule(b,tick_i + 80)
 					elif _merge_turn(dst,b):
 						if b.out != null: dst.supply_cell = b.cell
-						set_item(dst,b.item,b.t_in+b.period)
-						clear_item(b)
+						# One occupied slot changes hands. Keep the same transit clock and
+						# wake order as set_item/clear_item without touching global counts.
+						var finish := b.t_in+b.period
+						var arrival := maxf(finish,dst.t_free)
+						dst.item=b.item
+						dst.t_in=arrival if arrival>=0 and arrival>sim_time-TICK*2.0 else sim_time
+						_schedule(dst,tick_i+maxi(1,ceili((dst.t_in+dst.period-sim_time)/TRANSPORT_STEP-.001)))
+						b.item=""
+						b.passed+=1
+						b.t_free=minf(sim_time,finish)
+						if not b.waiters.is_empty():_wake(b)
+						if b.supply_cell!=null and b.period<TICK:_supply_again(b)
 					else:
 						_schedule(b,tick_i + 1)
 					continue
@@ -4702,12 +4782,16 @@ func _transport_step() -> void:
 					# simultaneous contenders from perpendicular directions.
 					var side := dst.adjacent.find(b)
 					if sim_time + .000001 < (dst.cross_free if (side & 1) != 0 else dst.t_free):
-						_schedule(b,tick_i + 1)
+						var deadline := dst.cross_free if (side & 1) != 0 else dst.t_free
+						_schedule(b,tick_i + maxi(1,ceili((deadline-sim_time-.000001)/TRANSPORT_STEP)))
 						continue
 					if side >= 0:
 						var exit: B = dst.adjacent[(side+2)%4]
 						if exit != null and exit.item != "" and not exit.blk and exit.beh in ["merger","splitter","belt"]:
-							_schedule(b,tick_i + 1)
+							# The far side wakes the sender as soon as its slot clears.
+							# A bounded retry also handles edits beyond the crossing.
+							if b not in exit.waiters: exit.waiters.append(b)
+							_schedule(b,tick_i + 80)
 							continue
 				if accept(dst,b.item,b):
 					clear_item(b)

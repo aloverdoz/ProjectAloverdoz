@@ -1556,6 +1556,19 @@ func start_swing(cell: Vector2i) -> void:
 	torso.rotation.y = 0
 
 
+func _logging_targets(origin:Vector2i)->Array[Vector2i]:
+	var cells:Array[Vector2i]=[origin]
+	# Nearest ring first. The selected tree always occupies the first slot.
+	for offset in [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,Vector2i(1,1),Vector2i(-1,1),Vector2i(-1,-1),Vector2i(1,-1),Vector2i(2,0),Vector2i(0,2),Vector2i(-2,0),Vector2i(0,-2)]:
+		var cell:=World.wc(origin+offset)
+		var node=game.world.nodes.get(cell)
+		if node==null or cell in cells or game.is_stump(node.res):continue
+		if DB.data.resources[node.res].get("category","")!="Деревья":continue
+		cells.append(cell)
+		if cells.size()==4:break
+	return cells
+
+
 func _update_swing(delta: float) -> void:
 	if swing_t < 0.0:
 		return
@@ -1576,8 +1589,13 @@ func _update_swing(delta: float) -> void:
 			var ts := best_tool(kind) if game.strategy else hot_slot(selected)
 			var power: float = 10.0 * _slot_power(ts, kind) * (1.0 + game.bonus("gather"))
 			var tool_kind: String = DB.item(_slot_id(ts)).get("tool", "")
-			game.world.hit_node(swing_cell, power, tool_kind if tool_kind != "" else kind if kind == "" else "hand")
-			Net._self().node_hit(swing_cell, power, tool_kind if tool_kind != "" else kind if kind == "" else "hand")
+			var targets:Array[Vector2i]=[swing_cell]
+			if _slot_id(ts)=="steel_axe" and rd.get("category","")=="Деревья" and not game.is_stump(n.res):
+				targets=_logging_targets(swing_cell)
+			var used:String=tool_kind if tool_kind!="" else ("" if kind=="" else "hand")
+			for cell in targets:
+				game.world.hit_node(cell,power,used)
+				Net._self().node_hit(cell,power,used)
 			game.sfx.play(rd.get("sounds", {}).get("hit", "chop" if kind == "axe" else "hit"), position)
 			if tool_kind != "":
 				game.wear(ts)

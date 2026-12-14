@@ -1653,7 +1653,9 @@ func hit_node(c: Vector2i, power: float, tool: String, silent := false) -> bool:
 	for d in ([] if silent else rd.get("drops", [])):
 		if d.get("on", "break") == "hit" and rng.randf() < float(d.get("chance", 1.0)):
 			game.drops.spawn(d.item, rng.randi_range(int(d.get("min", 1)), int(d.get("max", 1))), top)
-	game.fx.chips(top, DB.color(DB.data.models.get(rd.get("model", ""), {}).get("parts", [{}])[0].get("color", "#8a5a2e")))
+	var chip_parts:Array=DB.data.models.get(rd.get("model",""),{}).get("parts",[])
+	var chip_color:=DB.color(chip_parts[0].get("color","#8a5a2e") if not chip_parts.is_empty() else "#8a5a2e")
+	game.fx.chips(top,chip_color)
 	if not silent:
 		game.add_xp(float(DB.data.levels.get("xp", {}).get("gather_hit", 1)) * float(rd.get("xp", 1)))
 	if n.hp > 0.0:
@@ -1668,7 +1670,7 @@ func hit_node(c: Vector2i, power: float, tool: String, silent := false) -> bool:
 	remove_node(c)
 	if not silent:
 		# 1.3: раскол — крупные осколки, пыль, звук, короткая заморозка кадра
-		game.fx.chips(top, DB.color(DB.data.models.get(model, {}).get("parts", [{}])[0].get("color", "#8a5a2e")))
+		game.fx.chips(top,chip_color)
 		game.fx.dirt(xf.origin + Vector3(0, 0.3, 0), 0.7)
 		game.add_trauma(0.18)
 		game.hitstop(0.04)
@@ -2674,7 +2676,7 @@ static func decor_mesh(model: String) -> Array:
 	for pt in parts:
 		var mesh: Mesh = pt[0]
 		var xf: Transform3D = pt[2]
-		if mat == null or str(ModelLib.model(model).get("parts", [{}])[0].get("anim", "")) == "":
+		if mat == null or ModelLib.model(model).get("parts", []).is_empty() or str(ModelLib.model(model).parts[0].get("anim", "")) == "":
 			mat = pt[1]
 		var col: Color = pt[3]
 		for si in mesh.get_surface_count():

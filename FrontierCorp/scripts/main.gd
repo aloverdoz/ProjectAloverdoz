@@ -8,8 +8,10 @@ const C := World.C
 var island
 var world: World
 var factory: Factory
+var live_rules=preload("res://scripts/world_rules.gd").new(self)
 var brood = preload("res://scripts/brood.gd").new(self)
 var field_admin := ""
+var works=preload("res://scripts/works.gd").new(self)
 var enemies: Enemies
 var fx: Fx
 var player: Player
@@ -2000,9 +2002,15 @@ func _apply_sky() -> void:
 	var lk: Dictionary = World.look()
 	sun.light_color = DB.color(lk.get("sun_color", "#fff1d6")).lerp(Color(1.0, 0.62, 0.32), low * 0.85)
 	sun.visible = sun.light_energy > 0.01
-	moon.light_energy = (1.0 - dayk) * 0.32
+	var twilight:=smoothstep(-.17,.06,h)*(1.-smoothstep(.07,.46,h))
+	if island!=null and world.water_mat!=null:
+		world.water_mat.set_shader_parameter("daylight",dayk)
+		world.water_mat.set_shader_parameter("storm_level",clampf(events.storm,0,1) if events else 0.0)
+	moon.light_color=Color("#b4ceff")
+	moon.light_energy = (1.0 - dayk) * 0.37
 	sky_mat.sky_top_color = Color(0.02, 0.03, 0.08).lerp(DB.color(lk.get("sky_top", "#3f7fd9")), dayk)
 	sky_mat.sky_horizon_color = Color(0.06, 0.08, 0.15).lerp(DB.color(lk.get("sky_horizon", "#b8d8f0")).lerp(Color(0.95, 0.62, 0.42), low * 0.7), dayk)
+	sky_mat.sky_horizon_color=sky_mat.sky_horizon_color.lerp(Color("#ff986b"),twilight*.36)
 	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
 	sky_mat.ground_bottom_color = sky_mat.sky_horizon_color * 0.4
 	env.ambient_light_energy = lerpf(0.35, float(lk.get("ambient", 0.75)), dayk)
@@ -2509,6 +2517,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 func _unhandled_impl(ev: InputEvent) -> void:
 	if console.visible_now():
+		return
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode==KEY_F5 and not hud.modal_open() and not photo_mode:
+		works.toggle()
 		return
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F4 and not ev.alt_pressed and not hud.modal_open():
 		hud.toggle_flows()
@@ -3518,6 +3529,7 @@ func cmd(name: String, a: Dictionary):
 
 
 func _cmd_impl(name: String, a: Dictionary):
+	if name=="works_batch":return works.execute(a)
 	if name in ["hive_hit","hive_cover","buy_point"]:return brood.command(name,a)
 	match name:
 		"field_remove":

@@ -80,6 +80,14 @@ void vertex() {
 		VERTEX.xy = vec2(cos(a) * VERTEX.x - sin(a) * VERTEX.y, sin(a) * VERTEX.x + cos(a) * VERTEX.y);
 	} else if (anim == 10) {
 		VERTEX += vec3(sin(t * 1.3 + ph), sin(t * 1.7), sin(t * 1.1)) * amount * act;
+	} else if (anim == 13) {
+		// Three feet on the ground while the opposite tripod swings forward.
+		float phase = t + ph + offset * 6.283185;
+		float reach = max(0.0, 0.87 + 0.13 * step(0.83, abs(VERTEX.z)) - VERTEX.y);
+		float angle = amount * act * sin(phase);
+		VERTEX.x += sin(angle) * reach;
+		VERTEX.y += reach * (1.0-cos(angle)+.18*max(0.,cos(phase))*act);
+		NORMAL.xy = mat2(vec2(cos(angle),sin(angle)),vec2(-sin(angle),cos(angle))) * NORMAL.xy;
 	} else if (anim == 11 || anim == 12) {
 		// шаг: деталь качается вокруг своей верхней точки (бедро) вперёд-назад; 12 — сгибается только назад (колено)
 		float ph2 = INSTANCE_CUSTOM.y * 6.2831 + offset * 6.2831;

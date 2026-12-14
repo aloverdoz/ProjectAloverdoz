@@ -17,9 +17,9 @@ const VERSION := 3            # 1.5: перенос вещей через хоз
 const DISCOVERY_PORT := 24681    # 16: объявления комнат в локальной сети (UDP broadcast)
 const CODE_ABC := "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 ## Команды, которые меняют общий мир: хозяин выполняет и рассылает всем.
-const REPLICATED := ["field_remove","shore_move","place", "fuse", "detach", "demolish", "wire", "unwire", "reset_net", "rotate", "rotate_to", "junction_at", "bcfg", "bstate", "recipe", "drain", "tech_target", "zone_expand", "zone_patch", "coop_base", "paint", "repair", "ruin_extra"]
+const REPLICATED := ["works_batch","field_remove","shore_move","place", "fuse", "detach", "demolish", "wire", "unwire", "reset_net", "rotate", "rotate_to", "junction_at", "bcfg", "bstate", "recipe", "drain", "tech_target", "zone_expand", "zone_patch", "coop_base", "paint", "repair", "ruin_extra"]
 ## 1.7: эти рассылаются остальным, только если у хозяина получилось (иначе у всех всплывает «нельзя»).
-const MUST_SUCCEED := ["field_remove","shore_move","place", "fuse", "detach", "junction_at", "repair", "zone_expand", "zone_patch"]   # 1.1.15: зона — тоже
+const MUST_SUCCEED := ["works_batch","field_remove","shore_move","place", "fuse", "detach", "junction_at", "repair", "zone_expand", "zone_patch"]   # 1.1.15: зона — тоже
 ## Команды с рюкзаком игрока: хозяин выполняет от его лица и возвращает рюкзак.
 const ACTOR := ["hive_hit","hive_cover","buy_point","depot_craft_order","depot_upgrade","depot_take","sort_hq","shore_gather","shore_salvage","shore_excavate","shore_expand","shore_offer","shore_relight","shore_field","use_item", "take", "take_ready", "put", "put_all", "mv", "xmv", "take_slots", "btrash", "bag_up", "store_hq", "stash", "donate", "c_deliver", "sell", "buy", "pattern", "mbuy", "msell", "pay", "gift", "order_deal", "npc_trade"]
 ## 16: что нельзя делать с чужим зданием (правило комнаты «Чужие постройки»).
@@ -1054,7 +1054,7 @@ func intercept(name: String, a: Dictionary) -> bool:
 		return false
 	if not (name in REPLICATED or name in ACTOR):
 		return false
-	if name in ["place","wire","junction_at"]:
+	if name in ["works_batch","place","wire","junction_at"]:
 		a = a.duplicate()
 		a["depot_build"] = bool(Prefs.get_value("depot_build",false))
 	if name == "bag_up":
@@ -1866,12 +1866,20 @@ func inv_report(arr: Array, graves = null, ack := -1) -> void:
 
 # ---------------------------------------------------------------- мир: время, рынок, открытия, здания
 
+@rpc("authority","call_remote","reliable")
+func sync_rules(ov:Dictionary,mods:Dictionary):
+	if game!=null and Net.is_client():game.live_rules.install(ov,mods)
+
 func _send_world() -> void:
 	var td: Dictionary = game.tech.to_dict()
+	td["factory60"]=[game.factory.output60,game.factory.input60,game.factory.history.size()]
 	var ocean_drift: Array = game.island.fishing.records() if game.island != null else []
 	var hq: Array = game.factory.hq.inv.to_array() if game.factory.hq else []
 	for pid in peers:
 		if pid != 1:
+			if game.live_rules.revision>0 and game.live_rules.sent.get(pid,-1)!=game.live_rules.revision:
+				rpc_id(pid,"sync_rules",game.rules_ov,game.ng_modules)
+				game.live_rules.sent[pid]=game.live_rules.revision
 			rpc_id(pid, "world_tick", game.day_t, game.day_n, credits_for(pid), game.price_mult, td, game.events.active, hq, game.enemies.waves_survived, game.factory.hq.hp if game.factory.hq != null else -1.0, game.progress17.daily if game.progress17 != null else {},ocean_drift)
 
 
@@ -1894,6 +1902,11 @@ func world_tick(day_t: float, day_n: int, credits: int, prices: Dictionary, tech
 	game.day_n = day_n
 	game.price_mult = prices
 	var was_done: int = game.tech.done.size() + 1000 * game.tech.patterns.size()
+	if tech.has("factory60"):
+		game.factory.output60=tech.factory60[0]
+		game.factory.input60=tech.factory60[1]
+		game.factory.remote_seconds=tech.factory60[2]
+		game.factory.metrics_second+=1
 	game.tech.from_dict(tech)
 	if game.tech.done.size() + 1000 * game.tech.patterns.size() != was_done:
 		game.tech.refresh_locks()

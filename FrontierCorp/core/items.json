@@ -2694,5 +2694,18 @@
   "plant_young": "young_oak",
   "use_sound": "build",
   "scan": 0
+ },
+ "steel_axe": {
+  "name": "Стальной топор лесоруба",
+  "desc": "За взмах рубит до четырёх деревьев в пределах двух клеток от цели. Расходует одну единицу прочности. {key:rotate} — режим пней.",
+  "color": "#76bed8",
+  "category": "Инструменты",
+  "stack": 1,
+  "price": 600,
+  "model": "drop_axe",
+  "tool": "axe",
+  "power": 10.0,
+  "durability": 400,
+  "scan": 0
  }
 }

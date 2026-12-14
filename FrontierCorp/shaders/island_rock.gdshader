@@ -38,10 +38,15 @@ void fragment(){
 		}
 		float border=apron_width+(noise(p*2.3)-.5)*.26;
 		float pad=1.-smoothstep(border-.20,border+.16,edge);
-		ALBEDO=mix(wild,texture(stone,p*.12).rgb*(1.12+.23*patch),pad);
+		float broken = noise(p*.82);
+		vec3 aggregate = texture(stone,p*.12).rgb*(1.08+.22*patch);
+		float margin=4.*pad*(1.-pad);
+		ALBEDO=mix(wild,aggregate,pad) * (1.-.24*margin) * (.93 + .14*broken);
+		ROUGHNESS=mix(.94,.73,pad);
 	}else{
 		vec2 face=vec2(abs(wn.x)>.5?wp.z:wp.x,wp.y);
-		ALBEDO=texture(basalt,face*.15).rgb*.78;
+		float wet = 1.-smoothstep(.15,.55,wp.y+.09*noise(face*2.7));
+		ALBEDO=texture(basalt,face*.15).rgb*mix(.83,.46,wet);
+		ROUGHNESS=mix(.93,.31,wet);
 	}
-	ROUGHNESS=.92;
 }

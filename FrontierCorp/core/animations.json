@@ -216,5 +216,21 @@
   "speed": 3.0,
   "amount": 0.25,
   "always": true
+ },
+ "brood_step0": {
+  "name": "Шаг роя 1",
+  "type": "tripod",
+  "speed": 17.0,
+  "amount": 0.29,
+  "phase": 0.0,
+  "always": false
+ },
+ "brood_step1": {
+  "name": "Шаг роя 2",
+  "type": "tripod",
+  "speed": 17.0,
+  "amount": 0.29,
+  "phase": 0.5,
+  "always": false
  }
 }

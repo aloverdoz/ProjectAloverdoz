@@ -4,6 +4,8 @@ uniform sampler2D water : filter_linear, repeat_disable;
 uniform vec2 chart_origin;
 uniform float world_size;
 uniform float wave_time;
+uniform float daylight = 1.0;
+uniform float storm_level = 0.0;
 uniform vec4 swell_a;
 uniform vec4 swell_b;
 uniform vec4 swell_c;
@@ -44,10 +46,14 @@ void fragment(){
 	float lace=1.-smoothstep(.025,.12,abs(waterline));
 	float breakers=smoothstep(.77,.96,tide)*smoothstep(.80,1.,detail.x)*smoothstep(.25,.8,detail.y);
 	col=mix(col,vec3(.60,.85,.79),clamp(lace*(.76+.17*fine)+breakers*.33,0.,.95));
+	float crest = sin(6.7 * shoal + warp * .8 - t * 1.35);
+	float fringe = smoothstep(.34,.95,crest) * smoothstep(.025,.31,shoal) * smoothstep(-.55,.76,fine);
+	col += vec3(.035,.105,.088) * fringe;
 	col=mix(col,vec3(.30,.58,.69),fresnel*.68);
+	col=mix(col,vec3(.047,.14,.19),storm_level*.52);
 	NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
 	ALBEDO=col;
-	EMISSION=col*.22;
+	EMISSION=col*mix(.065,.19,daylight)+vec3(.012,.19,.21)*(1.-daylight)*(fringe+breakers*.45);
 	ROUGHNESS=mix(.27,.16,fresnel);
 	SPECULAR=.70;
 }

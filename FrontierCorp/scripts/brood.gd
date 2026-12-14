@@ -21,6 +21,8 @@ var last_count:=0
 var last_fleet := ""
 var last_alarm := ""
 var next_launch := -1.0
+var override_mode:=-1
+var suspended_at:=-1.0
 
 func _init(game):
 	g=game
@@ -29,7 +31,24 @@ func now() -> float:
 	return g.day_n+g.day_t
 
 func active() -> bool:
-	return g.module("monsters") and not g.enemies.peaceful()
+	return g.module("monsters") and (override_mode==1 or (override_mode<0 and not g.enemies.peaceful()))
+
+func set_enabled(on:bool):
+	if Net.is_client() or not g.module("monsters"):return
+	override_mode=1 if on else 0
+	if not on:
+		suspended_at=now()
+	elif suspended_at>=0:
+		var gap:=maxf(0,now()-suspended_at)
+		for a in ships:a.next+=gap
+		next_launch+=gap
+		suspended_at=-1
+	clock=now()
+	for a in ships:a.node.visible=on
+	if on and g.island!=null and ships.is_empty():
+		w=g.world
+		move_ships()
+	sync(true)
 
 func save() -> Dictionary:
 	var data:=packet()
@@ -48,12 +67,14 @@ func packet() -> Dictionary:
 		var record := {"x":n.cell.x,"z":n.cell.y}
 		for k in FIELDS:record[k]=n.get(k)
 		nests.append(record)
-	return {"ships":fleet,"nests":nests,"stamp":clock,"init":initialized,"retry":next_launch}
+	return {"override":override_mode,"paused_at":suspended_at,"ships":fleet,"nests":nests,"stamp":clock,"init":initialized,"retry":next_launch}
 
 func restore(data: Dictionary):
 	w=g.world
 	if data.is_empty():return
-	if not Net.is_client() and active():
+	override_mode=int(data.get("override",-1))
+	suspended_at=float(data.get("paused_at",-1))
+	if not Net.is_client() and g.module("monsters"):
 		for rec in data.get("swarm",[]):
 			var e=g.enemies.spawn(str(rec[0]),Vector3(rec[1],0,rec[2]))
 			if e:
@@ -86,7 +107,8 @@ func restore(data: Dictionary):
 			var a := {"c":Vector2i(int(r[0]),int(r[1])),"s":int(r[2]),"dir":int(r[3]),"next":float(r[4]),"waiting":bool(r[5]),"remaining":int(r[6])}
 			ships.append(a)
 			draw_ship(a)
-		if not ships.is_empty():warning()
+		if not ships.is_empty() and active():warning()
+	for a in ships:a.node.visible=active()
 
 func sync(force:=false):
 	if not Net.is_host():return
@@ -158,7 +180,7 @@ func label(parent:Node3D,y:float) -> Label3D:
 
 func position_ship(a:Dictionary):
 	a.node.position=World.cell_to_world(a.c)+Vector3.UP*.76+Vector3(1,0,1)*(a.s-1)*World.C*.5
-	a.sign.text="Рой %d×%d · %d жуков\n%s"%[a.s,a.s,FIRST[a.s],"Ждёт места" if a.waiting else "До берега: %d"%a.remaining]
+	a.sign.text=Lang.t("Рой %d×%d · %d жуков\n%s")%[a.s,a.s,FIRST[a.s],Lang.t("Ждёт места") if a.waiting else Lang.t("До берега: %d")%a.remaining]
 
 func launch():
 	var dirs:=DIR.duplicate()
@@ -181,8 +203,8 @@ func launch():
 
 func warning():
 	var threats:=[]
-	for a in ships:threats.append("%s %d×%d · %d кл."%[SIDE[a.dir],a.s,a.s,a.remaining])
-	var msg:="Острова роя: "+", ".join(threats)
+	for a in ships:threats.append(Lang.t("%s %d×%d · %d кл.")%[Lang.t(SIDE[a.dir]),a.s,a.s,a.remaining])
+	var msg:=Lang.t("Острова роя")+": "+", ".join(threats)
 	if threats.size() and msg!=last_alarm:
 		g.notify(msg,Color.ORANGE)
 		last_alarm=msg
@@ -238,7 +260,7 @@ func move_ships():
 				a.node.queue_free()
 				ships.erase(a)
 				arrived=true
-				g.notify("Рой высадился! +%d клеток. Уничтожьте главную личинку."%land.size(),Color.CORAL)
+				g.notify(Lang.t("Рой высадился! +%d клеток. Уничтожьте главную личинку.")%land.size(),Color.CORAL)
 				continue
 		if not moved and not a.waiting:g.notify("Рой ждёт у берега. Освободите место для логова или запечатайте старое.",Color.ORANGE)
 		a.waiting=not moved
@@ -263,7 +285,7 @@ func hatch(n:Dictionary,amount:int):
 		var pos:Vector3=n.pos+Vector3.RIGHT.rotated(Vector3.UP,randf()*TAU)*randf_range(.15,.83)
 		var e=g.enemies.spawn(TYPES.pick_random(),pos)
 		if e:e.brood=true
-	if left<amount:n.batch=mini(50,n.batch+amount-maxi(0,left))
+	n.batch=0 # Do not bank missed reinforcements while at the population cap.
 
 func draw_nest(n:Dictionary,idx:int):
 	if n.closed:
@@ -279,7 +301,7 @@ func draw_nest(n:Dictionary,idx:int):
 	n.light.visible=n.alive
 	n.seal.visible=n.strength>0
 	if not n.has("sign"):n.sign=label(n.node,2.6 if w.ocean else 3.8)
-	n.sign.text=("Личинка · %d / %d"%[ceili(n.hp),n.max] if n.alive else ("Саркофаг · %d%% · %.1f/20 д."%[ceili(n.strength*100),n.age] if n.strength>0 else "Логово · закрыть"))
+	n.sign.text=(Lang.t("Личинка · %d / %d")%[ceili(n.hp),n.max] if n.alive else (Lang.t("Саркофаг · %d%% · %.1f/20 д.")%[ceili(n.strength*100),n.age] if n.strength>0 else Lang.t("Логово · закрыть")))
 	n.sign.modulate=Color.SALMON if n.alive or n.strength<=.5 else Color.AQUAMARINE
 
 func down(n:Dictionary):
@@ -336,9 +358,8 @@ func advance(n:Dictionary,days:float,seconds:float):
 		n.cool-=seconds
 		if n.cool<=.000001:
 			n.cool=maxf(-.19,n.cool)+(2.0 if n.alive else (12.0 if n.strength>0 else 6.0))
-			var count:int=n.batch
 			n.batch=0
-			hatch(n,count+(BURST[n.span] if n.alive else 1))
+			hatch(n,BURST[n.span] if n.alive else 1)
 	if n.strength>.500001:n.warned=false
 
 func update(dt:float):
@@ -459,11 +480,11 @@ func panel():
 		var site:Vector2i=n.cell
 		for mat in DAYS:
 			if n.strength>0 and n.material!=mat:continue
-			var text:=DB.item_name(mat)+" · "+("Установить за 1 000 · %d д."%DAYS[mat] if n.strength<=0 else "Ремонт и запас · до 1 000")
+			var text:=DB.item_name(mat)+" · "+(Lang.t("Установить за 1 000 · %d д.")%DAYS[mat] if n.strength<=0 else Lang.t("Ремонт и запас · до 1 000"))
 			v.add_child(UI.button(text,func():g.cmd("hive_cover",{"cell":site,"material":mat})))
 		var close:=UI.button("Запечатать навсегда · после 20 суток",func():g.cmd("hive_cover",{"cell":site,"material":"close"}))
 		window.set_meta("seal",close)
 		v.add_child(close)
 	window.get_meta("seal").disabled=n.age<19.999999
 	window.get_meta("meter").value=100*n.strength
-	window.get_meta("details").text="Прочность %.1f%%   ·   Резерв %d   ·   %.2f / 20 д.\nКамень %d   ·   Бетон %d"%[100*n.strength,n.reserve,n.age,g.factory.available("stone"),g.factory.available("concrete")]
+	window.get_meta("details").text=Lang.t("Прочность %.1f%%   ·   Резерв %d   ·   %.2f / 20 д.\nКамень %d   ·   Бетон %d")%[100*n.strength,n.reserve,n.age,g.factory.available("stone"),g.factory.available("concrete")]

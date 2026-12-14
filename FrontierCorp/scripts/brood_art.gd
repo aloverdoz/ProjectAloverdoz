@@ -67,6 +67,9 @@ func build(id: String):
 			spike(Vector3(x,.48,s*.2),knee,.2,JOINT,.7)
 			spike(knee,foot,.19,DARK)
 			spike(knee,knee.lerp(foot,.53),.2,tone,.37)
+			var gait:="brood_step"+str((i+int(s>0))%2)
+			parts[-1]["anim"]=gait
+			parts[-2]["anim"]=gait
 			spike(knee,knee+Vector3(-.09,.19,s*.1),.115,BONE)
 		spike(Vector3(.51,.52,s*.22),Vector3(.95,.55,s*.39),.21,DARK,.62)
 		spike(Vector3(.95,.55,s*.39),Vector3(1.16,.71,s*.09),.14,BONE)
