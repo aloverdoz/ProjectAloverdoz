@@ -705,7 +705,10 @@ func hitstop(t: float) -> void:
 ## Крупный баннер по центру экрана: новый уровень, задание выполнено. Вспыхивает, держится и тает.
 func celebrate(title: String, sub: String, col: Color) -> void:
 	if _banner and is_instance_valid(_banner):
-		_banner.queue_free()
+		_banner.get_parent().queue_free()
+	if hud != null and hud.any_window_open():
+		notify(title + " · " + sub,col)
+		return
 	var layer := CanvasLayer.new()
 	layer.layer = 20
 	add_child(layer)
@@ -4103,6 +4106,7 @@ func _scaled_cost(t: String) -> Dictionary:
 	var out := {}
 	for id in cost:
 		out[id] = maxi(1, ceili(int(cost[id]) * k))
+		if id == "crystal" and t in ["bus_send","bus_receive"]: out[id] = int(cost[id])
 	return out
 
 

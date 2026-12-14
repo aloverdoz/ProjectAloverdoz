@@ -16,6 +16,8 @@ var _count: Label
 var _dur: ProgressBar
 var _key: Label
 var _style: StyleBoxFlat
+var _hovered := false
+var _hover_style: StyleBoxFlat
 var _style_sel: StyleBoxFlat
 var _style_b: StyleBoxFlat
 
@@ -26,22 +28,31 @@ func setup(p_inv: Inventory, i: int, p_hud, size := 54.0) -> void:
 	hud = p_hud
 	custom_minimum_size = Vector2(size, size)
 	_style = StyleBoxFlat.new()
-	_style.bg_color = Color("#332923")
+	_style.bg_color = Color("#0b1621")
 	_style.border_color = Color(1, 1, 1, 0.09)
 	_style.set_border_width_all(1)
 	_style.border_width_top = 2          # тень сверху — ячейка выглядит «утопленной»
-	_style.border_color = Color("#775d47")
-	_style.set_corner_radius_all(3)
+	_style.border_color = Color("#365468")
+	_style.set_corner_radius_all(6)
 	_style.shadow_color = Color(1, 1, 1, 0.04)
 	_style.shadow_size = 1
 	_style.shadow_offset = Vector2(0, 1)
+	_hover_style = _style.duplicate()
+	_hover_style.bg_color = Color("#20384a")
+	_hover_style.border_color = Color("#85e5de")
+	mouse_entered.connect(func():
+		_hovered = true
+		if not selected: add_theme_stylebox_override("panel", _hover_style))
+	mouse_exited.connect(func():
+		_hovered = false
+		refresh())
 	_style_sel = _style.duplicate()
 	_style_sel.border_color = UI.ACCENT
 	_style_sel.set_border_width_all(2)
-	_style_sel.bg_color = Color("#76512e")
+	_style_sel.bg_color = Color("#513c22")
 	_style_b = _style.duplicate()
-	_style_b.bg_color = Color(0.22, 0.18, 0.12, 0.92)
-	_style_b.border_color = Color(0.70, 0.78, 0.40, 0.6)
+	_style_b.bg_color = Color("#183f47")
+	_style_b.border_color = Color("#57ccb6")
 	add_theme_stylebox_override("panel", _style)
 	_count = UI.label("", 13)
 	_count.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -90,7 +101,7 @@ func refresh() -> void:
 	var s = inv.slots[slot_index] if slot_index >= 0 and slot_index < inv.size() else null
 	var hb := hot_build() if s == null else ""
 	var key := ("b:" + hb if hb != "" else "") if s == null else "%s|%d|%s|%s" % [s.id, s.n, s.get("dur", -1), DB.is_known(s.id)]
-	add_theme_stylebox_override("panel", _style_sel if selected else (_style_b if hb != "" else _style))
+	add_theme_stylebox_override("panel", _style_sel if selected else (_hover_style if _hovered else (_style_b if hb != "" else _style)))
 	_key.text = hotkey
 	if key == _shown:
 		return

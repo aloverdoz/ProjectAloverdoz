@@ -3,10 +3,10 @@ extends RefCounted
 ## Общие детали интерфейса: тема, панели, окна, ячейки предметов, полоски.
 
 static var ACCENT := Color(1.0, 0.62, 0.15)   # меняется в редакторе интерфейса (ui.json → accent)
-const TEXT := Color(0.99, 0.94, 0.83)
-const DIM := Color(0.82, 0.75, 0.63)
+const TEXT := Color(0.92, 0.96, 1.0)
+const DIM := Color(0.65, 0.76, 0.83)
 const BAD := Color(1.0, 0.42, 0.35)
-const GOOD := Color(0.5, 1.0, 0.6)
+const GOOD := Color(0.37, 0.91, 0.72)
 
 static var _theme: Theme
 static var _theme_key := ""
@@ -108,11 +108,11 @@ static func theme() -> Theme:
 	t.default_font_size = fs(16)
 	var fa := float(st("frame_alpha"))
 	var panel := box(panel_color())
-	panel.border_color = Color(ACCENT.lerp(Color(0.6, 0.65, 0.75), 0.55), fa)
+	panel.border_color = Color(Color("#74a2ba"), fa)
 	panel.set_border_width_all(int(st("frame")))
 	panel.set_content_margin_all(14)
 	panel.shadow_color = Color(0, 0, 0, 0.5)
-	panel.shadow_size = 16
+	panel.shadow_size = 12
 	panel.shadow_offset = Vector2(0, 6)
 	t.set_stylebox("panel", "PanelContainer", panel)
 	t.set_stylebox("panel", "Panel", panel)
@@ -129,15 +129,15 @@ static func theme() -> Theme:
 	bn.shadow_size = 0
 	bn.shadow_offset = Vector2(0, 2)
 	var bh := bn.duplicate()
-	bh.bg_color = bc.lightened(0.14)
+	bh.bg_color = bc.lightened(0.09)
 	bh.border_color = ACCENT
-	bh.set_border_width_all(2)
+	bh.set_border_width_all(1)
 	bh.border_width_bottom = 1
 	var bp := bn.duplicate()
 	bp.bg_color = ACCENT
 	bp.border_color = ACCENT.darkened(0.35)
 	bp.border_width_bottom = 1
-	bp.border_width_top = 3
+	bp.border_width_top = 1
 	var bd := bn.duplicate()
 	bd.bg_color = Color(0.1, 0.11, 0.13, 0.8)
 	bd.border_color = Color(1, 1, 1, 0.04)
@@ -177,7 +177,7 @@ static func theme() -> Theme:
 		t.set_icon(str(ic[0]), "CheckBox", check_icon(bool(ic[1]), bool(ic[2]), isz, dis))
 	for ic2 in [["checked", true], ["unchecked", false], ["checked_disabled", true], ["unchecked_disabled", false]]:
 		t.set_icon(str(ic2[0]), "CheckButton", switch_icon(bool(ic2[1]), isz, str(ic2[0]).ends_with("disabled")))
-	var le := box(Color(0.11, 0.085, 0.07, 0.96), maxi(0, int(st("radius")) - 4))
+	var le := box(Color(0.045, 0.085, 0.13, 0.96), maxi(0, int(st("radius")) - 4))
 	le.content_margin_left = 10
 	le.content_margin_right = 10
 	le.content_margin_top = 6
@@ -714,6 +714,8 @@ static func building_tip(id: String) -> String:
 		t += "\n" + DB.t(str(d.desc))
 	t += "\n"
 	var beh := str(d.get("behavior", ""))
+	if id in ["bus_send","bus_receive"]:
+		t += "\n" + Lang.t("Занимает 1 слот здания. Для пары нужны 2 слота и 2 энергокристалла.")
 	if pr.has("tier"):
 		t += "\nУровень: Mk%d" % int(pr.tier)
 	if beh == "miner":

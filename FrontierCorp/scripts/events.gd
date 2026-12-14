@@ -17,10 +17,9 @@ var storm_target := 0.0
 var pollution := 0.0      # уровень загрязнения (плавно идёт к сумме зданий)
 var pollution_src := 0.0  # сумма по зданиям сейчас
 var _acc := 0.0
-var _meteor_left := 0
-var _meteor_t := 0.0
-var _meteor_at := Vector3.ZERO
-var _met_t := -1.0         # 1.1.15: до следующего одиночного метеорита (раз в ~5 минут)
+# Absolute game date, including the fraction of a day. Only the host schedules falls.
+var _met_t := -1.0
+var _retry_at := 0.0
 # опасные события (14.3): укрытия, щиты, тряска, цвет неба
 var shelters: Array = []  # [центр, радиус в м, здание, щит?]
 var shake := 0.0          # сила тряски камеры сейчас
@@ -54,12 +53,6 @@ static func list() -> Dictionary:
 func update(delta: float) -> void:
 	storm = move_toward(storm, storm_target, delta * 0.08)
 	_update_visuals(delta)
-	if _meteor_left > 0:
-		_meteor_t -= delta
-		if _meteor_t <= 0.0:
-			_meteor_t = randf_range(0.6, 1.6)
-			_meteor_left -= 1
-			_drop_meteor()
 	_acc += delta
 	if _acc < 1.0:
 		return
@@ -97,11 +90,12 @@ func climate_grace() -> bool:
 
 func event_blocked(event: Dictionary) -> bool:
 	if event.get("kind") == "visit" and not game.module("npcs"): return true
-	return climate_grace() and event.get("kind","") in ["weather","flare","quake","meteor","storm"]
+	return climate_grace() and event.get("kind","") in ["weather","flare","quake","storm"]
 
 func _roll_day() -> void:
 	for id in list():
 		var e: Dictionary = list()[id]
+		if e.get("kind") == "meteor": continue
 		if event_blocked(e) or active.has(id) or pending.has(id) or game.day_n < int(e.get("min_day", 1)):
 			continue
 		var ch := float(e.get("chance", 0.0))
@@ -135,6 +129,8 @@ func start(id: String, omened := false) -> bool:
 	var e: Dictionary = list().get(id, {})
 	if e.is_empty() or event_blocked(e):
 		return false
+	if e.get("kind") == "meteor" and not _land_pair():
+		return false
 	if not omened:
 		show_omen(id)
 	active[id] = maxf(1.0, float(e.get("duration", 60)))
@@ -157,10 +153,6 @@ func start(id: String, omened := false) -> bool:
 		"visit":
 			if game.npcs and game.module("npcs"):
 				game.npcs.spawn_visit(str(e.get("npc", "")), maxi(1, int(pw)))
-		"meteor":
-			_meteor_left = maxi(1, int(pw))
-			_meteor_t = 1.5
-			_meteor_at = _someone_pos()   # 1.1.15: на сервере — у живого игрока, а не у невидимого героя сервера
 		"horde":
 			_spawn_horde(id, e, maxi(1, int(pw)))
 		"worms":
@@ -216,27 +208,35 @@ func finish(id: String) -> void:
 		game.notify(et, Color(0.7, 0.9, 1.0))
 
 
-## 1.1.15: одиночный метеорит раз в ~5 минут (настройка meteor115) рядом со случайным игроком — раньше они
-## падали только во время редкого «Метеоритного дождя» (7.5% в день), и игроки их почти не видели.
-func _lone_meteor(dt: float) -> void:
-	if climate_grace(): return
-	var c: Dictionary = DB.setting("meteor115", {})
-	if not bool(c.get("enabled", true)) or not game.module("events"):   # A-1 r11: модуль «События мира» выключен
-		return
-	var every := maxf(30.0, float(c.get("every", 300.0)))
-	if _met_t < 0.0:
-		_met_t = every * randf_range(0.8, 1.2)
-	_met_t -= dt
-	if _met_t > 0.0:
-		return
-	_met_t = every * randf_range(0.8, 1.2)
-	var at := _someone_pos()
-	var n := randi_range(int(c.get("min", 1)), int(c.get("max", 2)))
-	var landed := 0
-	for i in n:
-		landed += 1 if _drop_meteor(at) else 0
-	if landed > 0:
-		game.notify(str(c.get("text", "С неба упал метеорит — в нём руда и кристаллы!")), Color(1.0, 0.65, 0.3))
+func _schedule_pair(now: float) -> void:
+	var cfg: Dictionary = DB.setting("meteor115", {})
+	var lo := clampi(int(cfg.get("min_days", 1)), 1, 5)
+	var hi := clampi(int(cfg.get("max_days", 5)), lo, 5)
+	_met_t = now + randf_range(lo, hi)
+
+
+func _lone_meteor(_dt: float) -> void:
+	if Net.is_client() or not game.module("events") or not DB.setting("meteor115", {}).get("enabled",true): return
+	var now: float = game.day_n + game.day_t
+	if _met_t < 0: _schedule_pair(now)
+	if now >= maxf(_met_t, _retry_at):
+		start("meteor_shower")
+
+
+func _land_pair() -> bool:
+	if Net.is_client() or not game.module("events") or not DB.setting("meteor115", {}).get("enabled",true): return false
+	var now: float = game.day_n + game.day_t
+	if _met_t < 0: _schedule_pair(now)
+	if now < maxf(_met_t, _retry_at) or not DB.data.resources.has("meteorite"): return false
+	var cells := _landing_sites(_someone_pos())
+	if cells.size() < 2:
+		_retry_at = now + 0.025
+		return false
+	_schedule_pair(now)
+	for cell in cells:
+		if Net.is_host(): Net._self().meteor(cell)
+		meteor_land(cell)
+	return true
 
 
 ## Где игрок: свой герой или (на сервере) случайный из подключённых.
@@ -254,27 +254,28 @@ func _someone_pos() -> Vector3:
 	return list[randi() % list.size()]
 
 
-## Метеорит падает рядом с героем: вспышка, грохот и камень с рудой.
-func _drop_meteor(around = null) -> bool:
-	var base: Vector3 = around if around is Vector3 else _meteor_at
-	var cell := Vector2i(-1, -1)
+func _landing_sites(base: Vector3) -> Array[Vector2i]:
 	var w = game.world
 	var f = game.factory
-	for t in 30:
-		# 1.1.15: не в воду, не на фундамент и не под навес штаба
-		var ang := randf() * TAU
-		var d := randf_range(10.0, 26.0) * World.C
-		var c: Vector2i = World.world_to_cell(base + Vector3(cos(ang), 0, sin(ang)) * d)
-		if w.in_bounds(c) and not w.water_at(c) and not f.found.has(c) and not f.grid.has(c) and not w.nodes.has(c) \
-				and not ("canopy_cells" in f and f.canopy_cells.has(c)) and (game.zone == null or game.zone.inside_cell(c)):
-			cell = c
-			break
-	if cell.x < 0:
-		return false
-	if Net.is_host():
-		Net._self().meteor(cell)   # 1.1.15: у гостей тоже — вспышка и камень (раньше камень был только у хозяина)
-	meteor_land(cell)
-	return true
+	var origin := World.world_to_cell(base)
+	var result: Array[Vector2i] = []
+	# Sample the usual radius first, then include small and nearly filled islands.
+	var pool: Array = w.island_cells.keys() if w.ocean else []
+	var start_i := randi_range(0, maxi(0,pool.size()-1))
+	for i in 48 + (pool.size() if w.ocean else 256):
+		var c: Vector2i
+		if i >= 48 and w.ocean:
+			c = pool[(start_i+i-48)%pool.size()]
+		else:
+			var offset := Vector2.RIGHT.rotated(randf()*TAU)*randf_range(10,26)
+			c = World.wc(origin + Vector2i(offset.round()))
+		if c == origin or c in result or not w.in_bounds(c) or w.water_at(c): continue
+		if f.found.has(c) or f.grid.has(c) or w.nodes.has(c) or w.deposit.has(c) or w.nest_cells.has(c): continue
+		if f.canopy_cells.has(c) or (game.zone != null and not game.zone.inside_cell(c)): continue
+		if game.player and game.player.visible and World.dist(game.player.position,World.cell_to_world(c)) < 2*World.C: continue
+		result.append(c)
+		if result.size() == 2: break
+	return result
 
 
 func meteor_land(cell: Vector2i) -> void:
@@ -903,10 +904,12 @@ func _make_vein(e: Dictionary, n: int) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"active": active.duplicate(), "pending": pending.duplicate(), "last_day": last_day, "storm": storm, "storm_target": storm_target, "pollution": pollution}
+	return {"next_pair_day": _met_t, "active": active.duplicate(), "pending": pending.duplicate(), "last_day": last_day, "storm": storm, "storm_target": storm_target, "pollution": pollution}
 
 
 func load_dict(d: Dictionary) -> void:
+	_met_t = float(d.get("next_pair_day",-1.0))
+	_retry_at = 0.0
 	active = d.get("active", {}).duplicate()
 	pending = d.get("pending", {}).duplicate()
 	last_day = int(d.get("last_day", game.day_n))
@@ -919,11 +922,10 @@ func load_dict(d: Dictionary) -> void:
 			if event.get("kind") == "visit": active.erase(id)
 			else: finish(id)
 	for id in pending.keys():
-		if event_blocked(list().get(id,{})): pending.erase(id)
+		if list().get(id,{}).get("kind") == "meteor" or event_blocked(list().get(id,{})): pending.erase(id)
 	if climate_grace():
 		storm = 0.0
 		storm_target = 0.0
-		_meteor_left = 0
 
 
 ## A-7 r5: урон снаружи — для героя текущего места (в сплитскрине вызывается за каждого).

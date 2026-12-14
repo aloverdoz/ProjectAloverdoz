@@ -9140,7 +9140,7 @@ static func _test(game, name: String, tree: SceneTree) -> void:
 				for nc in w.nodes:
 					if w.nodes[nc].res == "meteorite":
 						before[nc] = true
-				game.events._drop_meteor(game.player.position)
+				for landing in game.events._landing_sites(game.player.position): game.events.meteor_land(landing)
 				for nc in w.nodes:
 					if w.nodes[nc].res == "meteorite" and not before.has(nc):
 						total += 1
@@ -10085,7 +10085,7 @@ static func _test(game, name: String, tree: SceneTree) -> void:
 			game.events._met_t = 0.01
 			game.events._lone_meteor(0.1)
 			var m1: int = mets.call()
-			var met_ok: bool = m1 > m0 and game.events._met_t >= 240.0 and game.events._met_t <= 360.0
+			var met_ok: bool = m1 == m0 + 2 and game.events._met_t - game.day_n - game.day_t >= 1.0 and game.events._met_t - game.day_n - game.day_t <= 5.0
 			# навес/бункер: ни жары, ни мороза
 			var cl = game.climate
 			var cc: Dictionary = cl.cfg()

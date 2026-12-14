@@ -366,7 +366,8 @@
   "cost": {
    "steel": 8,
    "circuit": 4,
-   "gear": 6
+   "gear": 6,
+   "crystal": 1
   },
   "model": "bus_send",
   "hp": 220,
@@ -385,7 +386,8 @@
   "cost": {
    "steel": 8,
    "circuit": 4,
-   "gear": 6
+   "gear": 6,
+   "crystal": 1
   },
   "model": "bus_receive",
   "hp": 220,

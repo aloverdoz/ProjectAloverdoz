@@ -32,6 +32,7 @@ func on() -> bool:
 
 
 static func counted(beh: String, type := "") -> bool:
+	if type in ["bus_send","bus_receive"]: return true
 	if beh == "decor" and type != "":
 		# 1.1.20 B14-5: бесплатны только настоящие украшения; машины с поведением «decor» (лаборатория, купол, барьер…) — считаются
 		var cat := str(DB.building(type).get("category", ""))

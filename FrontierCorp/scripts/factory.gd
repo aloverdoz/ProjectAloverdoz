@@ -64,6 +64,26 @@ class B:
 	var period := 0.5            # лента: секунд на одну клетку (из «Предметов в минуту»)
 	var mine_period := 0.0       # бур: секунд на штуку (качество залежи × множитель бура), 0 — пересчитать
 	var mine_rev := -1
+	var sample_second := -1
+	var sample_count := 0
+	var samples := PackedFloat32Array()
+
+	# One ring per timescale. Counts and durations keep partially filled bins accurate.
+	func record_rate(second: int) -> void:
+		if samples.is_empty(): samples.resize(360)
+		var value := generated_power if beh=="generator" else float(sample_count)
+		for i in 3:
+			var step := 1 if i==0 else (10 if i==1 else 60)
+			var bin := floori(float(second)/step)
+			var slot := 60*i + bin%60
+			if bin != floori(float(sample_second)/step):
+				samples[slot] = 0
+				samples[slot+180] = 0
+			samples[slot] += value
+			samples[slot+180] += 1
+		sample_second = second
+		sample_count = 0
+
 	var made: Array = []         # машина: когда сделаны последние предметы (для «в минуту»)
 	var last_rid := ""           # машина: последний рецепт (для «в минуту» в режиме «Авто»)
 	# бой
@@ -182,6 +202,7 @@ var port_rs := {}              # модель стыка -> PartRenderer
 var port_keys := {}            # лента -> [[лента, сторона], ...]
 var _face_cache := {}          # тип здания -> AABB нижней части модели
 var acc := 0.0
+var last_sample := 0
 var sim_time := 0.0
 const AUTO_BUFFER := 50
 const TRANSPORT_STEPS := 40
@@ -2370,6 +2391,10 @@ func _tick(dt: float) -> void:
 			renderer(b.type).set_active(b, 1.0 if b.active else 0.0)
 	if pf: game._prof("ft.machines", _q); _q = Time.get_ticks_usec()
 	fz.tick_subs(dt * mult)
+	if int(sim_time) > last_sample:
+		for machine in machines:
+			if machine.beh in ["crafter","generator","miner"]: machine.record_rate(last_sample)
+		last_sample = int(sim_time)
 	tune_acc += dt
 	if tune_acc >= 1.0:
 		Tuning.wear(self, tune_acc)
@@ -4112,6 +4137,7 @@ func reset_net(b: B) -> void:
 
 # ---------------------------------------------------------------- пропускная способность
 func _made(b: B, n: int, item := "") -> void:
+	b.sample_count += n
 	if game.progress17 != null:
 		game.progress17.on_made(b, item, n)
 	for i in n:

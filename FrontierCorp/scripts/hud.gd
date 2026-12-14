@@ -72,6 +72,9 @@ var end_continue: Button
 # окна
 var inv_slots: Array = []
 var inv_grid: GridContainer
+var bag_search: LineEdit
+var bag_category: OptionButton
+var bag_matches: Label
 var bag_row: HBoxContainer
 var _bag_sig := ""
 var info_box: PanelContainer
@@ -369,19 +372,19 @@ func refresh_prof_icon() -> void:
 func _build_panels() -> void:
 	# корпорация
 	var corp := _panel("corp")
-	corp.custom_minimum_size = Vector2(290, 0)
+	corp.custom_minimum_size = Vector2(306, 0)
 	var v := UI.vbox(4)
 	corp.add_child(v)
 	var th := UI.hbox(8)
 	prof_row = th
 	refresh_prof_icon()
-	var tl := UI.title(DB.display_name().to_upper(), 20)
+	var tl := UI.title(DB.display_name().to_upper(), 16)
 	tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	th.add_child(tl)
 	v.add_child(th)
-	corp_lbl = UI.rich("", 15)
+	corp_lbl = UI.rich("", 14)
 	v.add_child(corp_lbl)
-	xp_bar = UI.bar(v, Color(0.5, 0.85, 1.0), 8)
+	xp_bar = UI.bar(v, Color("#63dccb"), 5)
 	xp_bar.step = 0.0
 	power_lbl = UI.rich("", 13)
 	v.add_child(power_lbl)
@@ -486,7 +489,7 @@ func _build_panels() -> void:
 	q.custom_minimum_size = Vector2(330, 0)
 	var qv := UI.vbox(4)
 	q.add_child(qv)
-	qv.add_child(UI.title("ЗАДАЧИ", 15))
+	qv.add_child(UI.section("ЗАДАЧИ"))
 	quest_lbl = UI.rich("", 14)
 	quest_lbl.custom_minimum_size = Vector2(300, 0)
 	quest_lbl.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -643,7 +646,85 @@ func _update_mode_hud(delta: float) -> void:
 
 
 ## Положение панелей из ui.json (anchor: tl, tr, bl, br, top, bottom, center; pos — отступ).
+var hud_choices := {}
+var hud_selected := "corp"
+
+func _custom_position(id: String, p: Control) -> void:
+	if not hud_choices.has(id): return
+	var opt: Dictionary = hud_choices[id]
+	p.scale = Vector2.ONE * float(opt.get("scale",1.0))
+	var space := (root.size - p.size * p.scale).max(Vector2.ZERO)
+	p.position = (space * Vector2(opt.x, opt.y)).round()
+
+func _layout_editor() -> void:
+	var w: Win = windows.layout
+	if w.body.get_child_count(): return
+	var pick := OptionButton.new()
+	var ids := panels.keys()
+	if game.island != null: ids.append("depot")
+	for id in ids:
+		var title := str(DB.data.ui.get("panels",{}).get(id,{}).get("name",id))
+		if id == "vitals": title = "Здоровье"
+		if id == "depot": title = "Запасы монумента"
+		pick.add_item(Lang.t(title))
+	w.body.add_child(pick)
+	var controls := UI.vbox(10)
+	w.body.add_child(controls)
+	var edit := func(i):
+		UI.clear(controls)
+		hud_selected = ids[i]
+		var id := hud_selected
+		var p: Control = depot_bar if id == "depot" else panels[id]
+		if p == null: return
+		var space := (root.size - p.size * p.scale).max(Vector2.ONE)
+		var opt: Dictionary = hud_choices.get(id, {"x":clampf(p.position.x/space.x,0,1),"y":clampf(p.position.y/space.y,0,1),"scale":p.scale.x,"on":p.get_meta("on",true)})
+		var update_opt := func():
+			hud_choices[id] = opt
+			if id != "depot":
+				p.set_meta("on",opt.on)
+				p.visible = opt.on and (id != "vitals" or not game.strategy)
+			_custom_position(id,p)
+			Prefs.values["layout31"] = hud_choices
+		var check := CheckBox.new()
+		check.text = "Отображать панель"
+		check.button_pressed = opt.on
+		check.toggled.connect(func(on): opt.on = on; update_opt.call(); Prefs.save_file())
+		controls.add_child(check)
+		for field in ["x","y","scale"]:
+			var row := UI.hbox(10)
+			var title := UI.label({"x":"X","y":"Y","scale":"Масштаб"}[field],14)
+			title.custom_minimum_size.x = 94
+			row.add_child(title)
+			var slider := HSlider.new()
+			slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			slider.min_value = 65 if field=="scale" else 0
+			slider.max_value = 145 if field=="scale" else 100
+			slider.value = opt[field]*100
+			row.add_child(slider)
+			var value := UI.label("%d%%" % int(slider.value),14,UI.GOOD)
+			value.custom_minimum_size.x = 55
+			row.add_child(value)
+			slider.value_changed.connect(func(x):
+				opt[field] = x/100.0
+				value.text = "%d%%" % int(x)
+				update_opt.call())
+			slider.drag_ended.connect(func(_changed): Prefs.save_file())
+			controls.add_child(row)
+	pick.item_selected.connect(edit)
+	pick.select(maxi(0,ids.find(hud_selected)))
+	edit.call(pick.selected)
+	w.body.add_child(UI.button("Сбросить расположение",func():
+		Prefs.set_value("layout31",{})
+		if depot_bar: depot_bar.scale = Vector2.ONE
+		apply_layout()
+		_place_panels()
+		_update_depot_bar()
+		edit.call(pick.selected)))
+	w.body.add_child(UI.button("Готово",func(): Prefs.save_file(); close("layout")))
+
+
 func apply_layout() -> void:
+	hud_choices = Prefs.get_value("layout31",{}).duplicate(true)
 	var cfg: Dictionary = DB.data.ui.get("panels", {})
 	var defaults := {
 		"corp": {"anchor": "tl", "pos": [16, 16]}, "vitals": {"anchor": "bl", "pos": [16, 16]},
@@ -653,6 +734,7 @@ func apply_layout() -> void:
 	for id in panels:
 		var c: Dictionary = defaults.get(id, {}).duplicate()
 		c.merge(cfg.get(id, {}), true)
+		if hud_choices.has(id): c.visible = hud_choices[id].on
 		var p: Control = panels[id]
 		p.set_meta("anchor", c.get("anchor", "tl"))
 		var pos: Array = c.get("pos", [16, 16])
@@ -687,9 +769,10 @@ func _place_panels() -> void:
 			"bottom": pos = Vector2((vs.x - sz.x) * 0.5 + o.x, vs.y - sz.y - o.y)
 			"center": pos = (vs - sz) * 0.5 + o
 		p.position = pos.round()
+		_custom_position(id,p)
 	var quests: Control = panels.get("quests")
 	var map_panel: Control = panels.get("minimap")
-	if quests and map_panel and map_panel.visible and quests.get_meta("anchor","") == "tr" and map_panel.get_meta("anchor","") == "tr":
+	if not hud_choices.has("quests") and quests and map_panel and map_panel.visible and quests.get_meta("anchor","") == "tr" and map_panel.get_meta("anchor","") == "tr":
 		quests.position.y = maxf(quests.position.y, ceilf(map_panel.position.y + map_panel.size.y * map_panel.scale.y) + 12)
 	alert_lbl.position = Vector2(vs.x * 0.5 - alert_lbl.size.x * 0.5, vs.y * 0.22)
 	pause_lbl.position = (vs - pause_lbl.size) * 0.5
@@ -715,7 +798,7 @@ func _win(id: String, title: String, w: float, refresher := Callable()) -> Win:
 	var v := UI.vbox(10)
 	win.add_child(v)
 	var hb := UI.header_box()
-	var inks := {"inventory":"#dfb969","craft":"#eb996c","tech":"#afc082","building":"#d9a36d","build":"#d9a36d","trade":"#cbacbf"}
+	var inks := {"inventory":"#61dfc3","craft":"#ffb451","tech":"#99baff","building":"#69dfd2","build":"#ffb451","trade":"#d8a4ff"}
 	if hb.get_meta("fill",false) and inks.has(id):
 		var ink := hb.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
 		ink.bg_color = Color(inks[id])
@@ -724,15 +807,17 @@ func _win(id: String, title: String, w: float, refresher := Callable()) -> Win:
 	var head := UI.hbox(10)
 	hb.add_child(head)
 	var mark := ColorRect.new()
-	mark.color = UI.header_text() if hb.get_meta("fill", false) else UI.ACCENT
+	var tint := UI.header_text() if hb.get_meta("fill",false) else Color(inks.get(id,"#ffb451"))
+	mark.color = tint
 	mark.custom_minimum_size = Vector2(5, UI.fs(22))
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(mark)
-	win.title_lbl = UI.title(title, 20)
-	win.title_lbl.add_theme_color_override("font_color", UI.header_text())
+	win.title_lbl = UI.title(title, 18)
+	win.title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	win.title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	win.title_lbl.add_theme_color_override("font_color", tint)
 	win.title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(win.title_lbl)
-	head.add_child(UI.spacer())
 	var x := UI.button("✕", func(): close(id), "Закрыть (Esc)")
 	x.custom_minimum_size = Vector2(UI.fs(36), UI.fs(30))
 	if hb.get_meta("fill", false):
@@ -781,6 +866,7 @@ func _build_windows() -> void:
 	_win("scan", "СКАНЕР РЕСУРСОВ", 600, _refresh_scan)
 	_win("settings", "НАСТРОЙКИ", 640, _refresh_settings)
 	_win("pause", "ПАУЗА", 320, _refresh_pause)
+	_win("layout","Панели интерфейса",420,_layout_editor)
 	_win("help", "КАК ИГРАТЬ", 620, _refresh_help)
 	_win("saves", "СОХРАНЕНИЯ", 600)
 	_win("blueprints", "ЧЕРТЕЖИ", 520, _refresh_blueprints)
@@ -807,11 +893,37 @@ func _build_windows() -> void:
 	tip.custom_minimum_size = Vector2(260, 0)
 	var cargo := UI.hbox(16)
 	var readout := UI.vbox(6)
-	readout.add_child(UI.section("Занято ячеек"))
-	cargo_count = UI.label("",24,UI.TEXT)
-	readout.add_child(cargo_count)
-	cargo_meter = UI.bar(null,UI.ACCENT,5)
-	readout.add_child(cargo_meter)
+	var summary := UI.hbox(8)
+	var meter := UI.vbox(5)
+	meter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	meter.add_child(UI.section("Занято ячеек"))
+	cargo_meter = UI.bar(meter,UI.GOOD,6)
+	summary.add_child(meter)
+	cargo_count = UI.label("",21,UI.TEXT)
+	summary.add_child(cargo_count)
+	readout.add_child(summary)
+	var filters := UI.hbox(6)
+	bag_search = LineEdit.new()
+	bag_search.placeholder_text = "Поиск по ресурсам"
+	bag_search.clear_button_enabled = true
+	bag_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	filters.add_child(bag_search)
+	bag_category = OptionButton.new()
+	bag_category.add_item("Все")
+	var categories := []
+	for item in DB.data.items.values():
+		var category := str(item.get("category",""))
+		if category != "" and category not in categories: categories.append(category)
+	categories.sort()
+	for category in categories: bag_category.add_item(category)
+	bag_category.fit_to_longest_item = false
+	bag_category.custom_minimum_size.x = 142
+	filters.add_child(bag_category)
+	bag_matches = UI.label("",14,UI.GOOD)
+	filters.add_child(bag_matches)
+	readout.add_child(filters)
+	bag_search.text_changed.connect(func(_q): inv_w.scroll.scroll_vertical = 0; _refresh_inventory())
+	bag_category.item_selected.connect(func(_i): inv_w.scroll.scroll_vertical = 0; _refresh_inventory())
 	inv_w.scroll.get_parent().add_child(readout)
 	inv_w.scroll.get_parent().move_child(readout, inv_w.scroll.get_index())
 
@@ -830,7 +942,7 @@ func _build_windows() -> void:
 	# сведения о предмете, по которому щёлкнули
 	info_box = PanelContainer.new()
 	var ist := StyleBoxFlat.new()
-	ist.bg_color = Color(0.19, 0.14, 0.11, 0.9)
+	ist.bg_color = Color("#192b3c")
 	ist.set_corner_radius_all(6)
 	ist.set_content_margin_all(10)
 	info_box.add_theme_stylebox_override("panel", ist)
@@ -966,6 +1078,7 @@ func is_open(id: String) -> bool:
 
 
 func open(id: String) -> void:
+	if is_instance_valid(game._banner): game._banner.hide()
 	if not windows.has(id):
 		return
 	var w: Win = windows[id]
@@ -997,6 +1110,10 @@ func open(id: String) -> void:
 			for k in windows:
 				if k != id and windows[k].visible and windows[k] is Win:
 					other = windows[k]
+			if other != null and _auto_inv and id == "inventory" and other.size.x + w.size.x + 30.0 >= vs.x:
+				_auto_inv = false
+				w.hide()
+				return
 			if other != null and other.size.x + w.size.x + 30.0 < vs.x:
 				var total := other.size.x + w.size.x + 20.0
 				var left := ((vs.x - total) * 0.5)
@@ -1009,6 +1126,7 @@ func open(id: String) -> void:
 
 
 func close(id: String) -> void:
+	if id == "layout": Prefs.save_file()
 	if windows.has(id):
 		_hide_win(windows[id])
 	if id == "building":
@@ -1065,7 +1183,7 @@ func any_window_open() -> bool:
 
 
 func modal_open() -> bool:
-	return is_open("pause") or is_open("settings") or is_open("help") or is_open("saves") or end_win.visible
+	return is_open("layout") or is_open("pause") or is_open("settings") or is_open("help") or is_open("saves") or end_win.visible
 
 
 # ---------------------------------------------------------------- обновление
@@ -1146,7 +1264,7 @@ func update(delta: float) -> void:
 	acc = 0.0
 	_update_shortage()
 	_update_depot_bar()
-	_corp_extra = "   ·   Уровень [b]%d[/b]%s" % [game.level, ("   ·   [color=#7fdcff]очков: %d[/color]" % (game.skill_points + game.attr_points)) if game.skill_points + game.attr_points > 0 else ""]
+	_corp_extra = "\nУровень [b]%d[/b]%s" % [game.level, ("   ·   [color=#7fdcff]очков: %d[/color]" % (game.skill_points + game.attr_points)) if game.skill_points + game.attr_points > 0 else ""]
 	_corp_text()
 	if float(game.xp) < _xp_goal:
 		xp_bar.value = 0.0   # новый уровень — полоска начинает заново
@@ -1751,9 +1869,19 @@ func _refresh_inventory() -> void:
 	cargo_meter.value = occupied
 	_refresh_bag()
 	var sel: int = inv_pick if inv_pick >= 0 and inv_pick < inv_slots.size() else game.player.hot_slot(game.player.selected)
+	cargo_meter.get_theme_stylebox("fill").bg_color = UI.BAD if occupied >= game.player.inv.size() else UI.GOOD
+	var query := bag_search.text.strip_edges().to_lower()
+	var category := bag_category.get_item_text(bag_category.selected) if bag_category.selected > 0 else ""
+	var filtered := query != "" or category != ""
+	var matched := 0
 	for s in inv_slots:
+		var stack = game.player.inv.slots[s.index]
+		s.visible = not filtered or (stack != null and (category == "" or DB.item(stack.id).get("category","") == category) and (query.is_empty() or query in Lang.t(DB.item_name(stack.id)).to_lower() or query in str(stack.id)))
+		if not s.visible: continue
+		matched += 1
 		s.selected = s.index == sel
 		s.refresh()
+	bag_matches.text = str(matched) if filtered else ""
 	# предмет из карточки забрали или он кончился — карточку обновляем
 	if info_box and info_box.visible and info_key != "":
 		var p := info_key.split("|")
@@ -2137,6 +2265,7 @@ func _refresh_building() -> void:
 		w.set_meta("recipe_rev",Tech.lock_rev)
 		w.set_meta("built_for", bld)
 		_build_building_body(w)
+	_update_dashboard(w)
 	var st: RichTextLabel = w.get_meta("status")
 	st.text = _building_status(bld).trim_prefix("Прочность: %d / %d\n" % [int(bld.hp), int(bld.maxhp)]).trim_prefix("Прочность: %d / %d" % [int(bld.hp), int(bld.maxhp)])
 	if game.defense and bld.p("defense", "") != "":
@@ -2147,7 +2276,8 @@ func _refresh_building() -> void:
 		st.text += "\nГрузоподъёмность: %d ед. · %s" % [game.carriers.fleet_capacity(bld), "рейс выполняется" if game.carriers.airborne(bld) else "на площадке"]
 	if game.island != null and bld.type == "tide_slab":
 		_refresh_depot(w)
-		st.text = game.island.description()+"\nСдавайте по частям из рюкзака и хранилища монумента."
+		_delivery_rows(w)
+		st.text = game.island.description().get_slice("\n",0) + "\n" + ("Берег защищён." if game.island.complete() else "Просрочка смоет край острова и здания на нём.")
 	elif bld.type == "campfire" and game.island != null:
 		st.text += "\n" + ("Костёр погас" if bld.bstate.get("extinguished",false) else "Огонь горит") + (" · под крышей" if game.island.sheltered(bld.center()) else " · под открытым небом")
 	st.text = Lang.t(st.text)
@@ -2296,27 +2426,174 @@ func _cargo_controls(w: Win) -> void:
 	w.body.add_child(filter)
 
 
+class ModelView extends SubViewportContainer:
+	var pivot: Node3D
+	var wait := 0.0
+	func show_model(id: String) -> void:
+		custom_minimum_size = Vector2(102,102)
+		stretch = true
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var vp := SubViewport.new()
+		vp.own_world_3d = true
+		vp.transparent_bg = true
+		add_child(vp)
+		pivot = Node3D.new()
+		vp.add_child(pivot)
+		var model := ModelLib.make_node(DB.building(id).get("model",id),false,true)
+		pivot.add_child(model)
+		var box := Icons._aabb(model)
+		model.position = -box.get_center()
+		var camera := Camera3D.new()
+		vp.add_child(camera)
+		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+		camera.size = maxf(.6,box.size.length()*.98)
+		camera.position = Vector3(1,.85,1.25)*camera.size
+		camera.basis = Basis.looking_at(-camera.position,Vector3.UP)
+		camera.environment = Environment.new()
+		camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		camera.environment.ambient_light_color = Color("#d8eaff")
+		camera.environment.ambient_light_energy = .66
+		var sun := DirectionalLight3D.new()
+		sun.rotation_degrees = Vector3(-48,-35,0)
+		vp.add_child(sun)
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	func _process(delta: float) -> void:
+		if not is_visible_in_tree() or not pivot:return
+		wait += delta
+		if wait < .05:return
+		pivot.rotate_y(wait*.48)
+		wait = 0
+		get_child(0).render_target_update_mode = SubViewport.UPDATE_ONCE
+
+class RateChart extends Control:
+	var machine: Factory.B
+	var period := 0
+	var last := -1
+	func _process(_dt: float) -> void:
+		if is_visible_in_tree() and last != machine.sample_second:
+			last = machine.sample_second
+			queue_redraw()
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO,size),Color("#091721"))
+		for i in range(1,4):
+			draw_line(Vector2(0,size.y*i/4),Vector2(size.x,size.y*i/4),Color("#253a47"))
+		if machine.samples.is_empty():return
+		var step: int = [1,10,60][period]
+		var latest := floori(float(machine.sample_second)/step)
+		var vals := PackedFloat32Array()
+		var peak := 1.0
+		for i in 60:
+			var slot := period*60+posmod(latest-59+i,60)
+			var avg := machine.samples[slot]/maxf(1,machine.samples[slot+180])
+			if machine.beh!="generator":avg*=60
+			vals.append(avg)
+			peak = maxf(peak,avg)
+		var pts := PackedVector2Array()
+		for i in 60:
+			var pt := Vector2(i*(size.x-8)/59.0+4, size.y-5-vals[i]/peak*(size.y-27))
+			draw_line(pt,Vector2(pt.x,size.y-3),Color("#245555"),maxf(1,size.x/60-1))
+			pts.append(pt)
+		draw_polyline(pts,Color("#61dec8"),2,true)
+		draw_string(get_theme_default_font(),Vector2(7,16),"↑ %.1f" % peak,HORIZONTAL_ALIGNMENT_LEFT,size.x,13,UI.GOOD)
+
+func _dashboard(w: Win) -> void:
+	var panel := UI.panel(.72)
+	var v := UI.vbox(5)
+	panel.add_child(v)
+	var row := UI.hbox(7)
+	var label := UI.label("",15,UI.TEXT)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var chart := RateChart.new()
+	chart.machine = bld
+	chart.custom_minimum_size.y = 96
+	chart.visible = false
+	var periods := OptionButton.new()
+	for t in ["1 мин","10 мин","1 ч"]: periods.add_item(t)
+	periods.visible = false
+	periods.item_selected.connect(func(i): chart.period = i; chart.queue_redraw())
+	row.add_child(periods)
+	row.add_child(UI.button("График",func():
+		chart.visible = not chart.visible
+		periods.visible = chart.visible
+		w.reset_size()))
+	v.add_child(row)
+	var bar := UI.bar(v, UI.GOOD, 6)
+	v.add_child(chart)
+	w.body.add_child(panel)
+	w.set_meta("dashboard",[label,bar])
+
+func _update_dashboard(w: Win) -> void:
+	if not w.has_meta("dashboard"):return
+	var ui: Array = w.get_meta("dashboard")
+	var gen := bld.beh=="generator"
+	var actual: float = bld.generated_power if gen else game.factory.rate_now(bld)
+	var cap: float = float(bld.p("power",0))*bld.mult*Factory.clock(bld)*Tuning.k(bld,"supply") if gen else game.factory.rate_max(bld)
+	ui[0].text = "%s  %.1f / %.1f" % [Lang.t("Энергия" if gen else "ед./мин"),actual,cap]
+	ui[1].value = 100.0*actual/cap if cap>0 else 0
+	ui[1].get_theme_stylebox("fill").bg_color = UI.GOOD if bld.active else UI.ACCENT
+
+func _delivery_rows(w: Win) -> void:
+	var host: VBoxContainer = w.get_meta("delivery")
+	var island = game.island
+	if host.get_meta("request",{}) != island.request:
+		UI.clear(host)
+		host.set_meta("request",island.request.duplicate())
+		for item in island.request:
+			var line := UI.hbox(8)
+			line.add_child(UI.item_icon(item,26))
+			var name_lbl := UI.label(DB.item_name(item),14)
+			name_lbl.custom_minimum_size.x = 142
+			name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			line.add_child(name_lbl)
+			var bar := UI.bar(line,UI.GOOD,8)
+			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			line.add_child(UI.label("",14))
+			host.add_child(line)
+	for line in host.get_children():
+		var id = island.request.keys()[line.get_index()]
+		var amount := int(island.paid.get(id,0))
+		line.get_child(2).max_value = island.request[id]
+		line.get_child(2).value = amount
+		line.get_child(3).text = "%d / %d" % [amount,island.request[id]]
+
+
+func _collect_controls(w: Win, first: int) -> VBoxContainer:
+	var box := UI.vbox(6)
+	for control in w.body.get_children().slice(first):
+		w.body.remove_child(control)
+		box.add_child(control)
+	return box
+
+
 func _build_building_body(w: Win) -> void:
 	UI.clear(w.body)
+	var secondary: VBoxContainer
 	bld_slots.clear()
 	var d := DB.building(bld.type)
 	# шапка: иконка здания, описание, прочность и состояние
 	var top := UI.hbox(14)
 	var icp := UI.panel(0.5)
-	icp.add_child(UI.building_icon(bld.type, 76))
+	if DisplayServer.get_name() == "headless":
+		icp.add_child(UI.building_icon(bld.type,76))
+	else:
+		var preview := ModelView.new()
+		icp.add_child(preview)
+		preview.show_model(bld.type)
 	icp.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	top.add_child(icp)
 	var tv := UI.vbox(5)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var desc := UI.small(d.get("desc", ""))
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(380, 0)
+	desc.custom_minimum_size = Vector2(280, 0)
 	tv.add_child(desc)
 	if str(d.get("explain", "")) != "":
 		# 1.1.8: подробное «как это работает» у особых зданий
 		var ex := UI.rich("[color=#9fd8ff]Как это работает:[/color] " + str(d.explain), 13)
 		ex.fit_content = true
-		ex.custom_minimum_size = Vector2(380, 0)
+		ex.custom_minimum_size = Vector2(280, 0)
 		tv.add_child(ex)
 	var hp_row := UI.hbox(8)
 	hp_row.add_child(UI.label("♥", 14, UI.GOOD))
@@ -2334,9 +2611,15 @@ func _build_building_body(w: Win) -> void:
 	w.set_meta("status", st)
 	top.add_child(tv)
 	w.body.add_child(top)
+	if w.has_meta("dashboard"): w.remove_meta("dashboard")
+	if bld.beh in ["miner","crafter","generator"]: _dashboard(w)
 	if bld.beh == "hq" and bld.type != "tide_slab":
 		w.body.add_child(UI.button("Сортировать склад", func(): game.cmd("sort_hq", {"b":bld}), "Собрать стопки и разложить запасы по категориям"))
 	if game.island != null and bld.type == "tide_slab":
+		var delivery := UI.vbox(5)
+		w.body.add_child(delivery)
+		w.set_meta("delivery",delivery)
+		_delivery_rows(w)
 		var actions := HFlowContainer.new()
 		actions.add_child(UI.button("Передать припасы",func(): game.cmd("shore_offer",{})))
 		actions.add_child(UI.button("Расширить остров · 1×1 / 2×2",func(): close_all(); game.ui_action("zone_pick")))
@@ -2344,15 +2627,20 @@ func _build_building_body(w: Win) -> void:
 		var quote := UI.small("Цена участка 1×1 у ближайшего берега · "+game.island.price_text(game.island.nearest_edge(game.player.position)))
 		w.body.add_child(quote)
 		w.body.add_child(actions)
+		var stock_start := w.body.get_child_count()
 		_depot_controls(w)
+		secondary = _collect_controls(w,stock_start)
 	elif game.island != null and bld.type == "campfire":
 		w.body.add_child(UI.button("Разжечь · 1 ветка",func(): game.cmd("shore_relight",{"b":bld})))
 	_cargo_controls(w)
+	var settings_start := w.body.get_child_count()
 	_clock_panel(w)
 	_fusion_panel(w)
 	_drone_panel(w)
 	_reactor_panel(w)
 	_tuning_panel(w)
+	if bld.beh in ["miner","crafter","generator"] and w.body.get_child_count()>settings_start:
+		secondary = _collect_controls(w,settings_start)
 	_ufo_panel(w)
 	_pattern_panel(w)
 	if bld.type == "ruin_arch" and bld.bstate.has("cave_type") and DB.setting("cave_expeditions_enabled", false):
@@ -2508,6 +2796,8 @@ func _build_building_body(w: Win) -> void:
 		w.body.add_child(tag_row)
 	var row2 := w.actions
 	UI.clear(row2)
+	if root.size.x < w.base_w + windows.inventory.base_w + 32.0 and (bld.inv != null or bld.out != null or bld.fuel != null):
+		row2.add_child(UI.button("Рюкзак",func(): toggle("inventory")))
 	if bld.out != null and bool(DB.setting("take_ready_button", true)):
 		row2.add_child(UI.button(DB.tx("take_ready", "Забрать готовое"), func(): game.cmd("take_ready", {"b": bld}), DB.tx("take_ready_tip", "Только готовые предметы — в инвентарь героя. Сырьё и топливо остаются в здании")))
 	if (bld.inv != null or bld.out != null) and (bld.out == null or bool(DB.setting("take_all_button", true))):
@@ -2521,6 +2811,30 @@ func _build_building_body(w: Win) -> void:
 	if bld.hp < bld.maxhp:
 		row2.add_child(UI.small(tr("ПКМ (держать %d с) по зданию или развалинам — ремонт за полцены") % int(round(float(DB.setting("repair111", {}).get("time", 5.0))))))   # 1.1.20 A14-5
 	row2.visible = row2.get_child_count() > 0
+	if secondary != null:
+		var primary := _collect_controls(w,0)
+		var tabs := UI.hbox(6)
+		var group := ButtonGroup.new()
+		var depot: bool = bld.type == "tide_slab"
+		var key := "stock_tab" if depot else "settings_tab"
+		var alt := bool(w.get_meta(key,false))
+		w.body.add_child(tabs)
+		w.body.add_child(primary)
+		w.body.add_child(secondary)
+		secondary.visible = alt
+		primary.visible = not alt
+		for i in 2:
+			var title: String = (["Доставка","Запасы монумента"] if depot else ["Обзор","Настройка"])[i]
+			var tab := UI.button(title,func():
+				primary.visible = i == 0
+				secondary.visible = i == 1
+				w.set_meta(key,i == 1)
+				w.scroll.scroll_vertical = 0)
+			tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tab.toggle_mode = true
+			tab.button_group = group
+			tab.button_pressed = (i == int(alt))
+			tabs.add_child(tab)
 	w.reset_size()
 
 
@@ -3192,10 +3506,218 @@ func _refresh_records() -> void:
 			int(b.bstate.get("crafts", 0)), (" · связка +%d%%" % int(float(b.bstate.get("syn", 0.0)) * 100.0)) if float(b.bstate.get("syn", 0.0)) > 0.0 else ""]))
 
 
+var graph_mode := true
+var graph_selection := ["","",""]
+var graph_zoom := 1.0
+var graph_filter := ""
+var graph_offset := [Vector2.ZERO,Vector2.ZERO,Vector2.ZERO]
+
+class ResearchMap extends Control:
+	var hud
+	var domain: int
+	var details: VBoxContainer
+	var coords := {}
+	var groups := {}
+	var states := {}
+	var titles := {}
+	var edges := []
+	var matches := []
+	var dragging := false
+	var bounds := Vector2.ZERO
+	var flash := 0.0
+
+	func setup(ids: Array) -> void:
+		clip_contents = true
+		mouse_default_cursor_shape = Control.CURSOR_DRAG
+		custom_minimum_size = Vector2(280,394)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var tech: Tech = hud.game.tech
+		var nodes := tech.nodes()
+		var levels := {}
+		for id in ids:
+			levels[id] = int(nodes[id].get("tier",0))
+		# Keep prerequisite links flowing right even for nodes in the same tier.
+		for step in ids.size():
+			var changed := false
+			for id in ids:
+				for prev in nodes[id].get("requires",[]):
+					if levels.has(prev) and levels[id] <= levels[prev]:
+						levels[id] = levels[prev]+1
+						changed = true
+			if not changed: break
+		var columns := levels.values()
+		columns.sort()
+		for id in ids:
+			var n: Dictionary = nodes[id]
+			var level: int = levels[id]
+			if not groups.has(level): groups[level] = []
+			groups[level].append(id)
+			states[id] = tech.state(id)
+			titles[id] = Lang.t(n.get("name",id))
+			for prev in n.get("requires",[]):
+				if levels.has(prev): edges.append([prev,id])
+		var keys := groups.keys()
+		keys.sort()
+		for i in keys.size():
+			var items: Array = groups[keys[i]]
+			for j in items.size():
+				var pt := Vector2(18+i*248,18+j*82)
+				coords[items[j]] = pt
+				bounds = bounds.max(pt+Vector2(220,82))
+		if ids.is_empty(): return
+		var id: String = hud.graph_selection[domain]
+		if not coords.has(id):
+			id = ids[0]
+			for key in ids:
+				if states[key]=="open":
+					id = key
+					break
+			select_node(id,true)
+		else: select_node(id,false)
+		filter(hud.graph_filter,false)
+
+	func filter(text: String, focus := true) -> void:
+		hud.graph_filter = text
+		var query := text.strip_edges().to_lower()
+		matches.clear()
+		for id in coords:
+			var n: Dictionary = hud.game.tech.nodes()[id]
+			var names: String = titles[id]
+			for b in n.get("unlocks",{}).get("buildings",[]): names += " " + Lang.t(DB.building(b).get("name",b))
+			for r in n.get("unlocks",{}).get("recipes",[]): names += " " + Lang.t(DB.data.recipes.get(r,{}).get("name",r))
+			if query.is_empty() or query in names.to_lower(): matches.append(id)
+		if focus and query != "" and matches.size(): select_node(matches[0],true)
+		queue_redraw()
+
+	func select_node(id: String, center: bool) -> void:
+		hud.graph_selection[domain] = id
+		UI.clear(details)
+		details.add_child(hud._tech_card(id))
+		var n: Dictionary = hud.game.tech.nodes()[id]
+		var desc := UI.small(n.get("desc",""))
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(desc)
+		for prev in n.get("requires",[]):
+			if coords.has(prev):
+				var link := UI.button("← "+str(titles[prev]),select_node.bind(prev,true))
+				link.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				details.add_child(link)
+		if center: call_deferred("_center",id)
+		flash = .25
+		set_process(true)
+		queue_redraw()
+
+	func _center(id: String) -> void:
+		if not is_inside_tree():return
+		move_view(size*.5-(coords[id]+Vector2(99,32))*hud.graph_zoom)
+
+	func _process(delta: float) -> void:
+		flash = maxf(0,flash-delta)
+		queue_redraw()
+		if flash==0:set_process(false)
+
+	func move_view(pos: Vector2) -> void:
+		hud.graph_offset[domain] = pos.clamp((size-bounds*hud.graph_zoom).min(Vector2.ZERO),Vector2.ZERO)
+		queue_redraw()
+
+	func zoom(factor: float, point: Vector2) -> void:
+		var old: float = hud.graph_zoom
+		hud.graph_zoom = clampf(old*factor,.48,1.55)
+		move_view(point-(point-hud.graph_offset[domain])*hud.graph_zoom/old)
+
+	func _gui_input(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton:
+			if ev.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+				if ev.pressed: zoom(1.12 if ev.button_index==MOUSE_BUTTON_WHEEL_UP else 1/1.12,ev.position)
+				accept_event()
+				return
+			dragging = ev.pressed
+			if ev.pressed and ev.button_index==MOUSE_BUTTON_LEFT:
+				var at: Vector2 = (ev.position-hud.graph_offset[domain])/hud.graph_zoom
+				for id in coords:
+					if Rect2(coords[id],Vector2(198,64)).has_point(at):
+						select_node(id,false)
+						dragging = false
+						break
+			accept_event()
+		elif ev is InputEventMouseMotion and dragging:
+			move_view(hud.graph_offset[domain]+ev.relative)
+			accept_event()
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO,size),Color("#091520"))
+		var z: float = hud.graph_zoom
+		var off: Vector2 = hud.graph_offset[domain]
+		var selected: String = hud.graph_selection[domain]
+		draw_set_transform(off,0,Vector2.ONE*z)
+		for edge in edges:
+			var a: Vector2 = coords[edge[0]]+Vector2(198,32)
+			var b: Vector2 = coords[edge[1]]+Vector2(0,32)
+			var tint := UI.ACCENT if selected in edge else Color("#385566")
+			var mid := (a.x+b.x)*.5
+			draw_polyline(PackedVector2Array([a,Vector2(mid,a.y),Vector2(mid,b.y),b]),tint,2,true)
+			draw_circle(b,4,tint)
+		var font := get_theme_default_font()
+		for id in coords:
+			var pos: Vector2 = coords[id]
+			if not Rect2(off+pos*z,Vector2(198,64)*z).intersects(Rect2(Vector2.ZERO,size)):continue
+			var tint := UI.GOOD if states[id]=="done" else (UI.ACCENT if states[id]=="open" else UI.DIM)
+			var active: bool = id==selected
+			var box := Rect2(pos,Vector2(198,64))
+			draw_rect(box,Color("#244456") if active else Color("#142634"))
+			draw_rect(box,tint if active else Color("#395063"),false,2+flash*10 if active else 1.0)
+			draw_rect(Rect2(pos,Vector2(4,64)),tint)
+			var tier: int = hud.game.tech.nodes()[id].get("tier",0)
+			var status := "✓" if states[id]=="done" else ("◆" if states[id]=="open" else "○")
+			draw_string(font,pos+Vector2(12,18),status+"   "+str(tier).pad_zeros(2),HORIZONTAL_ALIGNMENT_LEFT,174,13,tint)
+			draw_multiline_string(font,pos+Vector2(12,37),titles[id],HORIZONTAL_ALIGNMENT_LEFT,176,14,2,UI.TEXT)
+			if id not in matches: draw_rect(box,Color(0,0,0,.68))
+
+func _research_map(body: VBoxContainer,ids: Array) -> void:
+	var toolbar := UI.hbox(6)
+	body.add_child(toolbar)
+	var search := LineEdit.new()
+	search.placeholder_text = "Поиск по технологиям и зданиям"
+	search.clear_button_enabled = true
+	search.text = graph_filter
+	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	toolbar.add_child(search)
+	var map := ResearchMap.new()
+	map.hud = self
+	map.domain = tech_tab
+	var result := UI.label("",14,UI.DIM)
+	toolbar.add_child(result)
+	for factor in [.8,1.25]:
+		toolbar.add_child(UI.button("−" if factor<1 else "+",func(): map.zoom(factor,map.size*.5)))
+	toolbar.add_child(UI.button("◎",func():
+		if map.coords.size(): map._center(graph_selection[map.domain])))
+	var main := UI.hbox(10)
+	body.add_child(main)
+	main.add_child(map)
+	var side := ScrollContainer.new()
+	side.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side.custom_minimum_size = Vector2(316,clampf(root.size.y-408,200,394))
+	main.add_child(side)
+	var details := UI.vbox(8)
+	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.add_child(details)
+	map.details = details
+	map.setup(ids)
+	map.custom_minimum_size.y = side.custom_minimum_size.y
+	result.text = "%d / %d" % [map.matches.size(),ids.size()]
+	search.text_changed.connect(func(q):
+		map.filter(q)
+		result.text = "%d / %d" % [map.matches.size(),ids.size()])
+	search.text_submitted.connect(func(_q):
+		if map.matches.size(): map.select_node(map.matches[(map.matches.find(graph_selection[map.domain])+1)%map.matches.size()],true))
+	body.add_child(UI.small("Колесо — масштаб · Перетащите схему мышью · Enter — следующий результат"))
+
+
 func _refresh_tech() -> void:
 	var w: Win = windows.tech
 	var T: Tech = game.tech
-	var sig := "%d|%d|%s|%s|%s|%d|%d|%s|%s|%d|%d|%d" % [tech_tab, tech_tier, T.done.keys(), T.paid, T.target, T.research, game.credits, T.c_done.keys(), T.c_paid, game.day_n, DB.revision,
+	var sig := str(graph_mode) + "%d|%d|%s|%s|%s|%d|%d|%s|%s|%d|%d|%d" % [tech_tab, tech_tier, T.done.keys(), T.paid, T.target, T.research, game.credits, T.c_done.keys(), T.c_paid, game.day_n, DB.revision,
 		game.enemies.waves_survived + game.factory.all.size()] + ("|d" if contracts_done_show else "")
 	if w.get_meta("sig", "") == sig and w.body.get_child_count() > 0:
 		return
@@ -3221,7 +3743,11 @@ func _refresh_tech() -> void:
 		w.body.add_child(UI.small("Дерево открытий выключено: всё открыто сразу (Правила игры → «Дерево открытий»)."))
 		return
 	if tech_tab != 1:
-		_tech_tree_ui(w.body)
+		var mode := UI.button("Карточки" if graph_mode else "Схема",func(): graph_mode = not graph_mode; _refresh_tech())
+		top.add_child(mode)
+		if graph_mode:
+			_research_map(w.body,T.sorted_ids().filter(func(id): return T.research_site(id) == ("tech_terminal" if tech_tab == 0 else "research_lab")))
+		else: _tech_tree_ui(w.body)
 	else:
 		_contracts_ui(w.body)
 
@@ -3315,7 +3841,7 @@ func _tech_card(id: String) -> Control:
 	sb.border_color = UI.GOOD if st == "done" else (UI.ACCENT if st == "open" else Color(0.3, 0.33, 0.38))
 	sb.set_border_width_all(0)
 	sb.border_width_left = 3
-	sb.bg_color = Color("#40352a")
+	sb.bg_color = Color("#192d3c")
 	p.add_theme_stylebox_override("panel", sb)
 	var v := UI.vbox(4)
 	p.add_child(v)
@@ -3349,7 +3875,16 @@ func _tech_card(id: String) -> Control:
 		var needed := int(n.cost[item])
 		var delivered := int(paid.get(item, 0))
 		var available: int = game.factory.available(item)
-		v.add_child(UI.small("%s · есть %d · сдано %d/%d" % [DB.item_name(item), available, delivered, needed]))
+		var resource := UI.hbox(6)
+		resource.add_child(UI.item_icon(item,22))
+		var name_lbl := UI.label(Lang.t(DB.item_name(item)),13)
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		resource.add_child(name_lbl)
+		resource.add_child(UI.label("%d  ·  %d/%d" % [available,delivered,needed],13,UI.GOOD if available+delivered>=needed else UI.BAD))
+		v.add_child(resource)
+		var bar := UI.bar(v,UI.GOOD,3)
+		bar.value = delivered * 100.0/maxi(needed,1)
 	for item in n.get("cost",{}): details.append("%s · %d / %d" % [DB.item_name(item),paid.get(item,0),n.cost[item]])
 	if n.get("credits",0)>0: v.add_child(UI.small("Кредиты · %d/%d" % [game.credits,n.credits]))
 	if n.get("research",0)>0: v.add_child(UI.small("Очки исследований · %d/%d" % [T.research,n.research]))
@@ -4057,6 +4592,8 @@ func _refresh_pause() -> void:
 				cb = func(): close("pause"); game.console.run(cmd)
 		if not cb.is_valid():
 			continue
+		if id == "settings":
+			w.body.add_child(UI.button("Панели интерфейса",func(): close("pause"); open("layout")))
 		var b := UI.button(txt, cb)
 		b.custom_minimum_size = Vector2(0, 40)
 		w.body.add_child(b)
@@ -5539,15 +6076,17 @@ func _update_depot_bar() -> void:
 	var quests: Control = panels.get("quests")
 	var top := quests.position.y + quests.size.y * quests.scale.y + 12 if quests and quests.visible else 245.0
 	var bottom := maxf(root.size.y - 190.0, minf(root.size.y - 12, top + 134))
-	depot_bar.visible = not any_window_open() and not game.photo_mode
+	depot_bar.visible = (not any_window_open() or is_open("layout")) and not game.photo_mode and hud_choices.get("depot",{}).get("on",true)
 	depot_bar.position = Vector2(root.size.x - 304, maxf(top, root.size.y * .45))
+	_custom_position("depot",depot_bar)
+	if hud_choices.has("depot"): bottom = root.size.y-8
 	var totals: Dictionary = game.factory.hq.inv.totals()
 	var pins: Array = Prefs.get_value("depot_pins",["stone","iron_ingot"])
 	if Prefs.get_value("depot_show_all",true):
 		var hidden: Array = Prefs.get_value("depot_hidden",[])
 		pins = _stock_ids(totals).filter(func(id): return id not in hidden)
 	depot_button.visible = Prefs.get_value("depot_shortcut",true)
-	var room := maxf(0, bottom - depot_bar.position.y - (44 if depot_button.visible else 0))
+	var room := 240.0 if hud_choices.has("depot") else maxf(0, bottom - depot_bar.position.y - (44 if depot_button.visible else 0))
 	depot_scroll.custom_minimum_size.y = minf(room, minf(240, pins.size() * 29))
 	depot_scroll.visible = not pins.is_empty() and room >= 28
 	_sync_stock_rows(depot_counts,pins,totals,true)
@@ -5735,6 +6274,7 @@ func _depot_controls(w: Win) -> void:
 	w.body.add_child(row)
 	var status := _stock_label()
 	w.body.add_child(status)
+	w.set_meta("stock_fill",UI.bar(w.body,UI.GOOD,6))
 	var upgrade := UI.button("",func(): game.cmd("depot_upgrade",{}))
 	w.body.add_child(upgrade)
 	w.set_meta("depot_controls",[picker,pin,status,upgrade,search,take])
@@ -5760,6 +6300,10 @@ func _refresh_depot(w: Win) -> void:
 	controls[5].disabled = id == ""
 	controls[1].text = "Убрать с экрана" if _stock_shown(id) else "Показать на экране"
 	controls[2].text = Lang.t("Уровень %d · Лимит %d · ") % [game.island.depot_level,bld.inv.per_item_cap] + (_stock_text([id],totals,"") if id != "" else Lang.t("Нет ресурсов по запросу"))
+	var fill: ProgressBar = w.get_meta("stock_fill")
+	fill.max_value = bld.inv.per_item_cap
+	fill.value = totals.get(id,0)
+	fill.get_theme_stylebox("fill").bg_color = UI.BAD if fill.value >= fill.max_value else UI.GOOD
 	var price: Dictionary = game.island.depot_price()
 	var parts := PackedStringArray()
 	var ready := true
