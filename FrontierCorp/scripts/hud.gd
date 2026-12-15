@@ -2224,6 +2224,9 @@ func _build_card(id: String) -> Control:
 	elif d.get("behavior", "") == "generator":
 		v.add_child(UI.label("⚡ даёт %d" % int(pw), 12, Color(0.5, 1, 0.6)))
 	var pm := float(d.get("params", {}).get("per_min", 0))
+	if d.get("behavior","") in Factory.ROUTERS:
+		pm=0.0
+		v.add_child(UI.small(Lang.t("По ближайшей ленте")))
 	var tier := int(d.get("params", {}).get("tier", 0))
 	if pm > 0 or tier > 0:
 		var tl := UI.label(("Mk%d" % tier if tier > 0 else "") + ("  ·  %d %s" % [int(pm), DB.tx("per_min", "в минуту")] if pm > 0 else ""), 12, Color(0.6, 0.8, 1.0))
@@ -3314,6 +3317,7 @@ func _building_status(b) -> String:
 				t += " · топливо: %d с" % int(b.fuel_t)
 		else:
 			t += "\n%s" % ("[color=#7dff5a]Работает[/color]" if b.active else "Ждёт")
+	if b.beh in Factory.ROUTERS:t+="\n"+DB.tx("tp_speed","Скорость")+" · "+f.router_speed(b)
 	if b.beh == "belt":
 		t += "\n" + game.belt_upgrade_hint(b)
 	if b.beh in ["miner", "crafter"]:
@@ -5650,7 +5654,7 @@ func _link_panel(w: Win) -> void:
 	row.add_child(bt)
 	v.add_child(row)
 	var every := int(lc.get("loss_every", 2))
-	var details := "До %d ед./мин при полном питании · Энергия: %d" % [int(lc.get("take_per_min", 20000)), int(b.p("power", 0))]
+	var details := "До %d ед./мин при полном питании · Энергия: %d" % [roundi(60.0/b.period), int(b.p("power", 0))]
 	if every > 1: details += " · Теряется каждый %d-й предмет" % every
 	v.add_child(_wrap(UI.small(details)))
 	if take:
@@ -6634,7 +6638,7 @@ class FlowView extends Control:
 					draw_line(p+u*r,p+u.orthogonal()*r*.65*sign_dir,col,2)
 			var rate := str(rates.get(b,"…"))
 			if b == hover:
-				info = "   %s   %s / %d %s" % [b.cell,rate,roundi(60/b.period)*(2 if b.beh=="junction" else 1),Lang.t("ед./мин")]
+				info = "   %s   %s / %d %s" % [b.cell,rate,roundi(60/b.period+(60/b.cross_period if b.beh=="junction" else 0)),Lang.t("ед./мин")]
 			if v.length()>=56 or b==hover:
 				var tp := p+Vector2(-19,-r-3)
 				draw_string_outline(font,tp,rate,HORIZONTAL_ALIGNMENT_LEFT,-1,13,4,Color.BLACK)

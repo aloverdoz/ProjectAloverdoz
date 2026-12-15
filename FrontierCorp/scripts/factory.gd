@@ -25,6 +25,7 @@ class B:
 	var item := ""
 	var t_in := 0.0
 	var supply_cell: Variant = null
+	var cross_period:=1.0
 	var cross_free := -1.0
 	var blocked_since := -1.0
 	var overflow_since := -1.0
@@ -873,13 +874,6 @@ func walkable(b: B) -> bool:
 
 
 const ROUTERS := ["merger","splitter","junction","hq_link"]
-func router_blocked(type:String,cell:Vector2i)->bool:
-	if loading or DB.building(type).get("behavior","") not in ROUTERS:return false
-	for direction in DIRS:
-		var other:B=grid.get(World.wc(cell+direction))
-		if other!=null and not other.dead and other.beh in ROUTERS:return true
-	return false
-
 func can_place(type: String, cell: Vector2i) -> String:
 	var d := DB.building(type)
 	if d.is_empty():
@@ -890,8 +884,6 @@ func can_place(type: String, cell: Vector2i) -> String:
 		return DB.tx("strat_no_b", "В «Стратегии» это здание не нужно")
 	var player_cells: Array = game.player.occupied_cells() if game.player and not game.strategy else []   # в стратегии героя нет
 	var is_f: bool = d.get("behavior", "") == "foundation"
-	if router_blocked(type,cell):
-		return Lang.t("Между узлами логистики нужна хотя бы одна клетка ленты")
 	if type == "orbital_elevator" and game.island != null and all.any(func(b): return b.type == type):
 		return "Орбитальный лифт уже построен"
 	for c in footprint(type, cell):
@@ -1145,8 +1137,7 @@ func place(type: String, cell: Vector2i, dir: int) -> B:
 			b.period = 1.0 / belt_rate(type)
 			b.lift = bool(b.p("lift", false))
 		"splitter", "merger", "junction":
-			# 13.10: свою скорость («Лента: предметов в минуту»), не медленнее лент Mk5 — иначе тормозит всю линию
-			b.period = 1.0 / belt_rate(type)
+			b.period = 1.0 / belt_rate("belt")
 		"miner":
 			b.out = Inventory.new(2)   # 1.1.20 A15-3: вторая ячейка — для редкой добычи (богатая руда, антрацит)
 			b.recipe = miner_item(type, cell)
@@ -1633,6 +1624,7 @@ func _schedule(b: B, k: int) -> void:
 
 
 func _relink_around(b: B) -> void:
+	bus_rev=-1
 	_link(b)
 	var touched := [b]
 	for c in footprint(b.type, b.cell):
@@ -1989,6 +1981,7 @@ func remove(b: B) -> void:
 ## Разобрать здание: стоимость и содержимое возвращаются герою.
 ## Можно ли поставить здание поверх другого как улучшение (лента Mk1 → Mk2, плавильня → плавильня Mk2).
 func reinforce(b: B, level: int) -> void:
+	bus_rev=-1
 	b.bstate["belt_level"] = level
 	b.period = 1.0 / (belt_rate(b.type) * level)
 	if b.deco == null:
@@ -2008,7 +2001,6 @@ func upgrade_target(t: String, cell: Vector2i):
 		return old
 	if old == null or old.beh == "foundation" or old == hq or old.type == t or old.cell != World.wc(cell):
 		return null
-	if router_blocked(t,cell):return null
 	if Tech.building_locked(t) and not game.flags.get("free_build", false):
 		return null
 	var d := DB.building(t)
@@ -2412,6 +2404,70 @@ func _process(delta: float) -> void:
 
 
 # Endpoint links are rebuilt on topology edits, never per transfer.
+# One graph vertex per router, two independent lanes per crossing. Edges
+# represent working ports, not mere adjacency. Distances count router hops.
+func _lane(b:B, direction:int)->int:
+	return b.get_instance_id()*2 + (((direction-b.dir)&1) if b.beh=="junction" else 0)
+
+func _can_route(src:B,dst:B)->bool:
+	if dst.type=="bus_receive":return src.type=="bus_send" and src.next==dst
+	if dst.next==src and dst.beh in ["belt","merger","splitter"]:return false
+	if dst.beh=="belt" and not _belt_starts_at(dst,src):return false
+	if dst.beh=="hq_link" and (link_mode(dst)!="send" or (dst.pon and not _at_input(dst,src))):return false
+	if src.beh=="hq_link" and link_mode(src)!="take":return false
+	if src.beh=="splitter":return dst.cell in split_cells(src)
+	if src.beh=="junction":return true
+	return src.next==dst or (src.beh=="hq_link" and dst in src.nexts)
+
+func _router_rates()->void:
+	var edges:Dictionary={}
+	var periods:Dictionary={}
+	var routers:Array[B]=[]
+	for b:B in all:
+		if b.dead or b.beh not in ROUTERS:continue
+		routers.append(b)
+		for d in 4:
+			var t:B=grid.get(World.wc(b.cell+DIRS[d]))
+			if t==null or t.dead:continue
+			var key:=_lane(b,d)
+			if t.beh=="belt":
+				if _can_route(b,t) or _can_route(t,b):
+					periods[key]=minf(periods.get(key,INF),t.period)
+			elif d<2 and t.beh in ROUTERS and (_can_route(b,t) or _can_route(t,b)):
+				var other:=_lane(t,d)
+				edges.get_or_add(key,[]).append(other)
+				edges.get_or_add(other,[]).append(key)
+		if b.type=="bus_send" and b.next!=null and b.next.type=="bus_receive" and b.cell.distance_squared_to(b.next.cell)>1:
+			edges.get_or_add(_lane(b,0),[]).append(_lane(b.next,0))
+			edges.get_or_add(_lane(b.next,0),[]).append(_lane(b,0))
+	# Settle the entire layer before propagating the fastest tie to the next.
+	var layer:=periods.keys()
+	while not layer.is_empty():
+		var wave:Dictionary={}
+		for key in layer:
+			if not edges.has(key):continue
+			for other in edges[key]:
+				if not periods.has(other):wave[other]=minf(wave.get(other,INF),periods[key])
+		periods.merge(wave)
+		layer=wave.keys()
+	var fallback:=1.0/belt_rate("belt")
+	for b:B in routers:
+		var period:float=periods.get(_lane(b,b.dir),fallback)
+		if b.beh=="junction":
+			var transverse:float=periods.get(_lane(b,b.dir+1),fallback)
+			if b.cross_free>sim_time:b.cross_free=sim_time+maxf(0,b.cross_free-sim_time-b.cross_period+transverse)
+			if b.t_free>sim_time:b.t_free=sim_time+maxf(0,b.t_free-sim_time-b.period+period)
+			b.cross_period=transverse
+		if b.period!=period:
+			b.period=period
+			if b.beh=="hq_link":b.link_credit=0.0
+			if b.item!="":_schedule(b,tick_i+1)
+
+func router_speed(b:B)->String:
+	var value:=str(roundi(60.0/b.period))
+	if b.beh=="junction":value+=" / "+str(roundi(60.0/b.cross_period))
+	return value+" "+Lang.t("ед./мин")
+
 func _link_bus() -> void:
 	bus_rev = rev
 	if bus_lines != null: bus_lines.visible = false
@@ -2445,7 +2501,9 @@ func _link_bus() -> void:
 
 
 func _tick(dt: float) -> void:
-	if bus_rev != rev: _link_bus()
+	if bus_rev != rev:
+		_link_bus()
+		_router_rates()
 	var pf: bool = game.prof_on
 	var _q := Time.get_ticks_usec() if pf else 0
 	if power_dirty:
@@ -2720,7 +2778,7 @@ static func link_mode(b) -> String:
 func _link_budget(b: B) -> int:
 	if b.link_at != sim_time:
 		var elapsed := TICK if b.link_at < 0 else clampf(sim_time - b.link_at, 0.0, TICK)
-		var rate := maxf(0.0, float(link_cfg().get("take_per_min", 20000.0))) / 60.0
+		var rate := 1.0/b.period
 		var carried := b.link_credit if elapsed < TICK - 0.000001 else fmod(b.link_credit, 1.0)
 		b.link_credit = minf(ceilf(TICK * rate) + 1.0, carried + elapsed * rate * sat_c(b))
 		b.link_at = sim_time
@@ -3106,7 +3164,8 @@ func _retry_split(b: B) -> void:
 		var t: B = b.adjacent[rel]
 		if t != null and t.beh == "junction":
 			if _cross_wait(b,t):continue
-			_schedule(b,tick_i + maxi(1,roundi(t.period / TRANSPORT_STEP)))
+			var lane_period:=t.cross_period if (t.adjacent.find(b)&1)!=0 else t.period
+			_schedule(b,tick_i + maxi(1,roundi(lane_period / TRANSPORT_STEP)))
 			return
 	# Full slots wake their senders in clear_item. Preserve short timers
 	# for priority, overflow, machine buffers and contested empty slots.
@@ -3299,7 +3358,7 @@ func accept(t: B, item: String, from) -> bool:
 			var ok := accept(out,item,t)
 			_jn_depth -= 1
 			if ok:
-				if cross: t.cross_free = sim_time + t.period
+				if cross: t.cross_free = sim_time + t.cross_period
 				else: t.t_free = sim_time + t.period
 				t.passed += 1
 			return ok
@@ -4318,8 +4377,10 @@ func rate_max(b: B, rid := "", tuned := true) -> float:
 	match b.beh:
 		"miner":
 			return minf(8.0 * 60.0 / TICK, miner_rate(b) * mult * Progress17.k(b) * tune_speed * clock(b))
-		"belt":
+		"belt","merger","splitter","hq_link":
 			return 60.0 / b.period
+		"junction":
+			return 60.0/b.period+60.0/b.cross_period
 		"crafter":
 			if rid == "":
 				rid = b.crafting if b.crafting != "" else (b.recipe if b.recipe != "" else b.last_rid)

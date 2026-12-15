@@ -20,7 +20,8 @@ func _init(g) -> void:
 func unit_price(item: String, side := "buy") -> float:
 	if side == "sell" and Blocks.econ_on():
 		return game.sell_value(item, "orders_k")   # 1.1.8: за проданное торговцы платят долю цены Чёрного рынка
-	return float(DB.item(item).get("price", 1)) * float(game.price_mult.get(item, 1.0)) * game.econ_mult(item, side == "buy")
+	var base:=float(DB.item(item).get("price",1))*float(game.price_mult.get(item,1.0))*float(game.econ_mult(item,side=="buy"))
+	return maxf(base,game.trade_floor(item)) if side=="buy" else base
 
 
 func place(side: String, item: String, n: int, price: int, strict:=false) -> Dictionary:

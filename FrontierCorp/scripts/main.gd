@@ -3779,9 +3779,6 @@ func _cmd_impl(name: String, a: Dictionary):
 			if jb == null or jb.dead or jb.beh != "belt":
 				return null
 			var jcell: Vector2i = jb.cell
-			if factory.router_blocked("mole_junction",jcell):
-				notify_once("router_spacing",Lang.t("Между узлами логистики нужна хотя бы одна клетка ленты"),Color.ORANGE)
-				return null
 			var jfree: bool = flags.get("free_build", false)
 			if Tech.building_locked("mole_junction") and not jfree:
 				return null
@@ -3800,6 +3797,7 @@ func _cmd_impl(name: String, a: Dictionary):
 			# настройки умного разделителя / соединителя, ручка тонкой настройки
 			var keep_q = a.b.cfg.get("qpair")
 			a.b.cfg = a.cfg.duplicate(true)
+			if a.b.beh=="hq_link":factory.bus_rev=-1
 			a.b.blocked_since = -1.0
 			a.b.overflow_since = -1.0
 			a.b.cfg.erase("qpair")   # номер квантовой пары меняет только сама игра
@@ -4555,6 +4553,8 @@ func info_text() -> String:
 	if not b.subs.is_empty():
 		t2 += "\n[color=#9fdcff]%s[/color]" % factory.fz.chain_text(b)
 	match b.beh:
+		"merger","splitter","junction","hq_link":
+			t2+="\n"+DB.tx("tp_speed","Скорость")+" · "+factory.router_speed(b)
 		"belt":
 			t2 += "\nГруз: %s" % (DB.item_name(b.item) if b.item != "" else "пусто")
 			t2 += "\n%s: %d %s" % [DB.tx("tp_speed", "Скорость"), int(round(factory.rate_max(b))), DB.tx("per_min", "в минуту")]
@@ -4626,7 +4626,7 @@ func _old_economy() -> void:
 ## 1.1.8: сколько платят за 1 штуку при экономике на кредитах: как Чёрный рынок × доля канала (станция, заказы),
 ## с учётом того, как цена просела от продаж. Дробное — доли кредита копятся.
 func sell_value(id: String, channel := "station_k") -> float:
-	return Blocks.bm_value(self, id, false) * price_mult.get(id, 1.0) * float(Blocks.econ().get(channel, 0.5))
+	return Blocks.bm_value(self, id) * price_mult.get(id, 1.0) * float(Blocks.econ().get(channel, 0.5))
 
 
 ## Кредиты для показа: 0.001, 0.25, 3.5, 120.
@@ -4649,8 +4649,13 @@ func sell_price(id: String) -> int:
 
 ## Купить всегда дороже, чем можно продать в любой момент (даже с бонусами к продаже) — без перепродажи.
 func buy_price(id: String) -> int:
-	var k := maxf(1.0, price_mult.get(id, 1.0) * econ_mult(id, true)) * 1.8 * (1.0 + maxf(0.0, bonus("sell")))
-	return maxi(2, ceili(float(DB.item(id).get("price", 1)) * k))
+	var k := maxf(1.0, price_mult.get(id, 1.0) * econ_mult(id, true)) * 1.6 * (1.0 + maxf(0.0, bonus("sell")))
+	return maxi(2, ceili(maxf(float(DB.item(id).get("price", 1)) * k,trade_floor(id))))
+
+func trade_floor(id:String)->float:
+	if not Blocks.econ_on():return 0.0
+	var spread:=float(DB.setting("order_spread",.12))
+	return 1.05*maxf(Blocks.bm_value(self,id),maxf(sell_value(id),sell_value(id,"orders_k")*(1.0+spread)))
 
 
 # ---- живая экономика: сезоны, события мира и «чего у вас много — то дешевле» (всё в «Данные → Настройки»)

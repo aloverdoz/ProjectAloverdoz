@@ -740,7 +740,8 @@ static func building_tip(id: String) -> String:
 		t += "\nУровень: Mk%d" % int(pr.tier)
 	if beh == "miner":
 		t += "\nДобыча: %d в минуту на нормальной залежи (×%s)" % [int(round(60.0 * float(pr.get("rate_mult", 1.0)))), str(pr.get("rate_mult", 1.0))]
-	if beh in ["belt", "splitter", "merger"] and pr.has("per_min"):
+	if beh in Factory.ROUTERS:t+="\n"+Lang.t("По ближайшей ленте")
+	if beh=="belt" and pr.has("per_min"):
 		t += "\nПропускает: %d предметов в минуту" % int(pr.per_min)
 	if beh == "crafter" and pr.has("speed"):
 		t += "\nСкорость работы: ×%s" % str(pr.speed)
@@ -902,7 +903,7 @@ static func report_form(v:Control, game=null)->void:
 	desc.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
 	desc.custom_minimum_size.y=125
 	v.add_child(desc)
-	var info:="Frontier Corp 0.7.13 · 46 · %s · %s · %s"%[OS.get_name(),Lang.current(),str(DisplayServer.window_get_size())]
+	var info:="Frontier Corp 0.7.13 · 47 · %s · %s · %s"%[OS.get_name(),Lang.current(),str(DisplayServer.window_get_size())]
 	if game!=null:
 		info+="\nDay %d · %d buildings · %s · %s · %d FPS"%[game.day_n,game.factory.all.size(),"island" if game.island!=null else "mainland",Net.mode if Net.mode!="" else "solo",Engine.get_frames_per_second()]
 	var data:=small(info)
@@ -918,7 +919,7 @@ static func report_form(v:Control, game=null)->void:
 		result.text=Lang.t("Скопировано"))
 	actions.add_child(copy)
 	var send:=button("Открыть черновик на GitHub",func():
-		var url:="https://github.com/aloverdoz/ProjectAloverdoz/issues/new?title="+("[46] "+title_edit.text).uri_encode()+"&body="+(desc.text+"\n\n"+info).uri_encode()
+		var url:="https://github.com/aloverdoz/ProjectAloverdoz/issues/new?title="+("[47] "+title_edit.text).uri_encode()+"&body="+(desc.text+"\n\n"+info).uri_encode()
 		if url.length()>7000 or OS.shell_open(url)!=OK:result.text=Lang.t("Скопируйте отчёт и откройте GitHub вручную."))
 	actions.add_child(send)
 	var validate:=func():
