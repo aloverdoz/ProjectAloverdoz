@@ -4504,6 +4504,9 @@ func _do_repair(c: Vector2i):
 # ---------------------------------------------------------------- подсказка под курсором
 
 func info_text() -> String:
+	if island!=null and brood.sea.damage.has(hover_cell):
+		var coast=brood.sea.damage[hover_cell]
+		return Lang.t("Берег")+" · %d / 1000   +%ds"%[ceili(coast[0]),ceili(coast[1])]
 	if world.nest_cells.has(hover_cell):
 		var hive=world.nests[world.nest_cells[hover_cell]]
 		return "Главная личинка · %d / %d"%[hive.hp,hive.max] if hive.alive else "Логово · ЛКМ — саркофаг"
@@ -5287,6 +5290,7 @@ func save_dict() -> Dictionary:
 	factory.sync_fluids()
 	for b in factory.all:
 		var e := {"t": b.type, "c": [b.cell.x, b.cell.y], "d": b.dir, "hp": b.hp, "r": b.recipe, "it": b.item}
+		if factory.sim_time-b.last_hit_at<60.0:e["hurt"]=factory.sim_time-b.last_hit_at
 		if b.famt > 0.0:
 			e["fl"] = [b.fluid, snappedf(b.famt, 0.01)]
 		if not b.cfg.is_empty():
@@ -5413,6 +5417,7 @@ func load_game(data: Dictionary) -> void:
 				continue
 			nb = factory.place(t, cell, int(b.d))
 		nb.hp = minf(float(b.get("hp", nb.maxhp)), nb.maxhp)
+		nb.last_hit_at=factory.sim_time-float(b.get("hurt",61.0))
 		nb.recipe = b.get("r", nb.recipe)
 		nb.cfg = b.get("cfg", {})
 		if nb.beh == "belt" and nb.cfg.has("belt_in_side"): factory._relink_around(nb)

@@ -6,7 +6,8 @@ const TYPES := ["crawler","crawler","runner","crawler","spitter","crawler","dron
 const DAYS := {"stone":5.0,"concrete":10.0}
 const DIR := [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]
 const SIDE := ["восток","юг","запад","север"]
-const FIELDS := ["hp","alive","span","strength","material","age","closed","cool","angered","batch","warned","rewarded","reserve"]
+const FIELDS := ["max","supply","hp","alive","span","strength","material","age","closed","cool","angered","batch","warned","rewarded","reserve"]
+var sea=preload("res://scripts/shoal.gd").new()
 var g
 var w
 var ships := []
@@ -52,10 +53,11 @@ func set_enabled(on:bool):
 
 func save() -> Dictionary:
 	var data:=packet()
+	data["sea"]=sea.save(g)
 	data["swarm"]=[]
 	for e in g.enemies.list:
 		if e.alive and e.brood:
-			data.swarm.append([e.type,e.pos.x,e.pos.z,e.hp,e.maxhp])
+			data.swarm.append([e.type,e.pos.x,e.pos.z,e.hp,e.maxhp,e.dmg])
 	return data
 
 func packet() -> Dictionary:
@@ -67,11 +69,12 @@ func packet() -> Dictionary:
 		var record := {"x":n.cell.x,"z":n.cell.y}
 		for k in FIELDS:record[k]=n.get(k)
 		nests.append(record)
-	return {"override":override_mode,"paused_at":suspended_at,"ships":fleet,"nests":nests,"stamp":clock,"init":initialized,"retry":next_launch}
+	return {"coast_hp":sea.stats(),"override":override_mode,"paused_at":suspended_at,"ships":fleet,"nests":nests,"stamp":clock,"init":initialized,"retry":next_launch}
 
 func restore(data: Dictionary):
 	w=g.world
 	if data.is_empty():return
+	sea.restore(g,data)
 	override_mode=int(data.get("override",-1))
 	suspended_at=float(data.get("paused_at",-1))
 	if not Net.is_client() and g.module("monsters"):
@@ -80,6 +83,7 @@ func restore(data: Dictionary):
 			if e:
 				e.hp=float(rec[3])
 				e.maxhp=float(rec[4])
+				if rec.size()>5:e.dmg=float(rec[5])
 				e.brood=true
 	initialized=bool(data.init)
 	clock=float(data.stamp)
@@ -113,14 +117,14 @@ func restore(data: Dictionary):
 func sync(force:=false):
 	if not Net.is_host():return
 	var d:=packet()
-	if force or d.nests.size() or d.ships.size(): Net._self().rpc("brood_state",d)
+	if force or g.island!=null or d.nests.size() or d.ships.size(): Net._self().rpc("brood_state",d)
 
-func clear_site(c: Vector2i,ignore=null) -> bool:
+func clear_site(c: Vector2i,ignore=null,spacing:=30) -> bool:
 	for n in w.nests:
 		if n.cell==c:return false
-		if not n.closed and World.dist(n.pos,World.cell_to_world(c))<30*World.C:return false
+		if not n.closed and World.dist(n.pos,World.cell_to_world(c))<spacing*World.C:return false
 	for b in ships:
-		if b!=ignore and b.c.distance_squared_to(c)<900:return false
+		if b!=ignore and b.c.distance_squared_to(c)<spacing*spacing:return false
 	return true
 
 func seed_land():
@@ -182,24 +186,26 @@ func position_ship(a:Dictionary):
 	a.node.position=World.cell_to_world(a.c)+Vector3.UP*.76+Vector3(1,0,1)*(a.s-1)*World.C*.5
 	a.sign.text=Lang.t("Рой %d×%d · %d жуков\n%s")%[a.s,a.s,FIRST[a.s],Lang.t("Ждёт места") if a.waiting else Lang.t("До берега: %d")%a.remaining]
 
-func launch():
+func launch(spacing:=30):
 	var dirs:=DIR.duplicate()
 	dirs.shuffle()
 	for a in ships:dirs.erase(DIR[a.dir])
 	for d in dirs:
-		var s:=1 if g.day_n<50 else (2 if g.day_n<150 else randi_range(1,3))
+		var s:=1 if g.day_n<50 else (2 if g.day_n<100 else (3 if g.day_n<150 else randi_range(1,3)))
 		var coast:Array=g.island.shore.duplicate()
 		if coast.is_empty():return
 		coast.shuffle()
 		var edge:int=coast.map(func(c):return c.x*d.x+c.y*d.y).max()
 		for p in coast:
 			if p.x*d.x+p.y*d.y!=edge:continue
-			var c:Vector2i=p+d*21+Vector2i(mini(d.x,0),mini(d.y,0))*(s-1)
-			if not clear_site(c):continue
-			var a:={"c":c,"s":s,"dir":DIR.find(d),"next":now()+1,"waiting":false,"remaining":20}
+			var c:Vector2i=p+d*11+Vector2i(mini(d.x,0),mini(d.y,0))*(s-1)
+			if not clear_site(c,null,spacing):continue
+			var a:={"c":c,"s":s,"dir":DIR.find(d),"next":now()+1,"waiting":false,"remaining":10}
 			ships.append(a)
 			draw_ship(a)
 			return
+
+	if spacing==30:launch(4)
 
 func warning():
 	var threats:=[]
@@ -241,12 +247,12 @@ func move_ships():
 		var moved:=false
 		if a.remaining>0:
 			for step in steps:
-				if step==Vector2i.ZERO or not clear_site(a.c+step,a):continue
+				if step==Vector2i.ZERO or not clear_site(a.c+step,a,4):continue
 				a.c+=step
 				moved=true
 				break
 		goal(a)
-		if a.remaining==0 and clear_site(a.c,a):
+		if a.remaining==0 and clear_site(a.c,a,4):
 			var land:Array=w.field_cells(a.c,a.s)
 			if land.all(func(c):return w.water_at(c) and not g.factory.grid.has(c) and not g.factory.found.has(c)):
 				g.island.change_land(land,[])
@@ -255,6 +261,11 @@ func move_ships():
 				g.fx.dirt(World.cell_to_world(a.c)+Vector3.UP*.8,float(a.s))
 				var n:Dictionary=w.nests.back()
 				n.span=a.s
+				n.max=float(n.max)*[0.0,1.0,1.5,2.0][int(a.s)]*minf(1.5,1.0+maxi(0,g.day_n-150)*.002)
+				n.hp=n.max
+				for d in DIR:
+					var src=g.factory.grid.get(a.c+d)
+					if src!=null and src.beh=="belt" and src.item!="":g.factory._schedule(src,g.factory.tick_i+1)
 				n.cool=2.0
 				n["fresh"]=true
 				hatch(n,FIRST[a.s])
@@ -263,6 +274,16 @@ func move_ships():
 				arrived=true
 				g.notify(Lang.t("Рой высадился! +%d клеток. Уничтожьте главную личинку.")%land.size(),Color.CORAL)
 				continue
+		if not moved and due:
+			# Slide along a blocked coastline until the full footprint can dock.
+			var tangent:Vector2i=DIR[(int(a.dir)+1)%4]
+			var lateral:Vector2i=tangent*int(a.get("slide",1))
+			var alt:Vector2i=a.c+lateral
+			if clear_site(alt,a,4) and w.field_cells(alt,a.s).all(func(c):return w.water_at(c) and not g.factory.grid.has(c) and not g.factory.found.has(c)):
+				a.c=alt
+				goal(a)
+				moved=true
+			else:a.slide=-int(a.get("slide",1))
 		if not moved and not a.waiting:g.notify("Рой ждёт у берега. Освободите место для логова или запечатайте старое.",Color.ORANGE)
 		a.waiting=not moved
 		position_ship(a)
@@ -285,7 +306,12 @@ func hatch(n:Dictionary,amount:int):
 	for i in maxi(left,0):
 		var pos:Vector3=n.pos+Vector3.RIGHT.rotated(Vector3.UP,randf()*TAU)*randf_range(.15,.83)
 		var e=g.enemies.spawn(TYPES.pick_random(),pos)
-		if e:e.brood=true
+		if e:
+			e.brood=true
+			var evo:=clampf((g.day_n-1.0)/300.0,0.0,1.0)
+			e.hp*=1.0+evo*.7
+			e.maxhp=e.hp
+			e.dmg*=1.0+evo*.35
 	n.batch=0 # Do not bank missed reinforcements while at the population cap.
 
 func draw_nest(n:Dictionary,idx:int):
@@ -321,6 +347,34 @@ func down(n:Dictionary):
 	draw_nest(n,w.nests.find(n))
 	sync(true)
 
+func cost(n:Dictionary)->int:
+	return [0,1000,1500,2000][clampi(int(n.span),1,3)]
+
+func finish(n:Dictionary):
+	if n.closed:return
+	n.closed=true
+	if n.reserve>0:g.factory.refund({n.material:n.reserve})
+	n.reserve=0
+	draw_nest(n,w.nests.find(n))
+	g.notify("Логово запечатано навсегда.",Color.AQUAMARINE)
+	sync(true)
+	if g.victory_mode()=="nests" and w.nests.all(func(x):return x.closed):g.win()
+
+func feed(cell:Vector2i,item:String)->bool:
+	var n:Dictionary=g.world.nests[g.world.nest_cells[cell]]
+	if n.alive or n.closed or not item in DAYS or (n.material!="" and item!=n.material):return false
+	var cap:=cost(n)
+	if n.strength<=0:
+		n.material=item
+		n.supply=int(n.get("supply",0))+1
+		if n.supply>=cap:
+			n.supply=0
+			n.strength=1.0
+		return true
+	if n.reserve>=cap:return false
+	n.reserve+=1
+	return true
+
 func advance(n:Dictionary,days:float,seconds:float):
 	if n.closed:return
 	if n.get("fresh",false):
@@ -328,21 +382,26 @@ func advance(n:Dictionary,days:float,seconds:float):
 		return
 	if n.strength>0:
 		var duration:float=DAYS[n.material]
-		var worn:float=days/duration
-		var spent:=mini(n.reserve,floori(worn*1000+.00001))
+		var cap:=cost(n)
+		var worn:float=minf(days,maxf(0,20.0-n.age))/duration
+		var spent:=mini(n.reserve,floori(worn*cap+.00001))
 		n.reserve-=spent
-		n.strength-=worn-spent*.001
+		n.strength-=worn-float(spent)/cap
 		if n.reserve>0:
-			var top:=mini(n.reserve,floori((1.0-n.strength)*1000+.00001))
-			n.strength+=top*.001
+			var top:=mini(n.reserve,floori((1.0-n.strength)*cap+.00001))
+			n.strength+=float(top)/cap
 			n.reserve-=top
 		n.age+=days
+		if n.age>=19.999999 and n.strength>=-.000001:
+			finish(n)
+			return
 		if n.strength<=.500001 and not n.warned:
 			g.notify("Саркофаг повреждён. Жуки прорываются!",Color.SALMON)
 			n.warned=true
 		if n.strength<=.000001:
 			n.strength=0.0
 			n.age=0.0
+			n.material=""
 			n.alive=true
 			n.hp=n.max
 			n.warned=false
@@ -366,6 +425,7 @@ func advance(n:Dictionary,days:float,seconds:float):
 func update(dt:float):
 	w=g.world
 	if Net.is_client():return
+	if g.island!=null:sea.update(g,dt)
 	if not active():
 		clock=now()
 		return
@@ -438,23 +498,23 @@ func command(action:String,a:Dictionary):
 	var m:=str(a.get("material",""))
 	if m=="close":
 		if n.age<19.999999 or n.strength<=0:return false
-		n.closed=true
-		if n.reserve>0:g.factory.refund({n.material:n.reserve})
-		n.reserve=0
-		g.notify("Логово запечатано навсегда.",Color.AQUAMARINE)
-		if g.victory_mode()=="nests" and w.nests.all(func(x):return x.closed):g.win()
+		finish(n)
+		return true
 	elif m in DAYS:
-		if n.strength>0 and n.material!=m:return false
-		var amount:=1000
-		if n.strength>0:
-			amount=mini(1000-n.reserve+ceili((1.0-n.strength)*1000),mini(1000,g.factory.available(m)))
-		if amount<=0 or g.factory.available(m)<amount:
-			g.notify("Нужно 1 000 ед. материала из рюкзака и штаба.",Color.ORANGE)
+		if n.material!="" and n.material!=m:return false
+		var cap:=cost(n)
+		var repair_need:=ceili((1.0-n.strength)*cap-.000001)
+		var amount:=cap-int(n.get("supply",0))
+		if n.strength>0:amount=mini(cap-n.reserve+repair_need,mini(cap,g.factory.available(m)))
+		if amount<=0:return false
+		if g.factory.available(m)<amount:
+			g.notify("%s · %d / %d"%[DB.item_name(m),g.factory.available(m),amount],Color.ORANGE)
 			return false
 		g.factory.pay({m:amount})
 		n.material=m
-		var repair:=mini(amount,ceili(1000*(1.0-n.strength)))
-		n.strength=minf(1.0,n.strength+repair*.001)
+		var repair:=mini(amount,repair_need)
+		n.strength=1.0 if n.strength<=0 else minf(1.0,n.strength+float(repair)/cap)
+		n.supply=0
 		n.reserve+=amount-repair
 	else:return false
 	draw_nest(n,i)
@@ -480,12 +540,23 @@ func panel():
 		v.add_child(UI.small("При 50% прочности и ниже вырываются жуки. При разрушении возвращается личинка. Запас расходуется на автоматический ремонт."))
 		var site:Vector2i=n.cell
 		for mat in DAYS:
-			if n.strength>0 and n.material!=mat:continue
-			var text:=DB.item_name(mat)+" · "+(Lang.t("Установить за 1 000 · %d д.")%DAYS[mat] if n.strength<=0 else Lang.t("Ремонт и запас · до 1 000"))
+			if n.material!="" and n.material!=mat:continue
+			var text:=DB.item_name(mat)+" · "+(Lang.t("%d · %d д.")%[cost(n),DAYS[mat]] if n.strength<=0 else Lang.t("Ремонт и запас · до %d")%cost(n))
 			v.add_child(UI.button(text,func():g.cmd("hive_cover",{"cell":site,"material":mat})))
-		var close:=UI.button("Запечатать навсегда · после 20 суток",func():g.cmd("hive_cover",{"cell":site,"material":"close"}))
-		window.set_meta("seal",close)
-		v.add_child(close)
-	window.get_meta("seal").disabled=n.age<19.999999
+		v.add_child(UI.small("Лента → логово · установка и ремонт. Через 20 суток закроется само."))
 	window.get_meta("meter").value=100*n.strength
 	window.get_meta("details").text=Lang.t("Прочность %.1f%%   ·   Резерв %d   ·   %.2f / 20 д.\nКамень %d   ·   Бетон %d")%[100*n.strength,n.reserve,n.age,g.factory.available("stone"),g.factory.available("concrete")]
+	if n.strength<=0:window.get_meta("details").text+="\n%s %d / %d"%[Lang.t("Доставлено"),n.get("supply",0),cost(n)]
+
+func overview():
+	var box=g.hud.windows.hives.body
+	var rows:PackedStringArray=[]
+	for n in g.world.nests:
+		if n.closed:continue
+		var info:=Lang.t("Личинка · %d / %d")%[ceili(n.hp),n.max] if n.alive else ("%s %d / %d"%[Lang.t("Доставлено"),n.get("supply",0),cost(n)] if n.strength<=0 else "%s · %.1f%% · %d / %d · %.2f / 20"%[DB.item_name(n.material),100*n.strength,n.reserve,cost(n),n.age])
+		rows.append("%s   %d×%d   %s"%[n.cell,n.span,n.span,info])
+	if box.get_child_count()==0:
+		box.add_child(UI.small("Клетка · размер · материал · прочность · резерв · сутки"))
+		box.add_child(UI.label("",15))
+	var label=box.get_child(1)
+	label.text="\n".join(rows) if rows.size() else Lang.t("Нет активных логов")

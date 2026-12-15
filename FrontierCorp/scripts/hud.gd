@@ -6402,6 +6402,9 @@ func _open_stock() -> void:
 	_update_depot_bar()
 
 func _depot_controls(w: Win) -> void:
+	w.body.add_child(UI.button("Логова роя",func():
+		if not windows.has("hives"):_win("hives","Логова роя",580,game.brood.overview)
+		open("hives")))
 	w.body.add_child(UI.section("Запасы монумента"))
 	if not Net.is_client():
 		var cargo := CheckBox.new()

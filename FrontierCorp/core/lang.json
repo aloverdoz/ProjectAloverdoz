@@ -7534,7 +7534,18 @@
   "Нет публичного IPv4": "No public IPv4",
   "UPnP недоступен": "UPnP unavailable",
   "Повторить подключение": "Retry connection",
-  "Публикация комнаты не гарантирует вход. Игра пробует UPnP и прямое соединение через NAT. Статус у хозяина в меню Esc.": "Listing a room does not guarantee access. The game tries UPnP and direct NAT traversal. Hosts can check status in the Esc menu."
+  "Публикация комнаты не гарантирует вход. Игра пробует UPnP и прямое соединение через NAT. Статус у хозяина в меню Esc.": "Listing a room does not guarantee access. The game tries UPnP and direct NAT traversal. Hosts can check status in the Esc menu.",
+  "Логова роя": "Swarm nests",
+  "Нет активных логов": "No active nests",
+  "Лента → логово · установка и ремонт. Через 20 суток закроется само.": "Feed the nest by belt to build and repair the seal. Closes after 20 days.",
+  "Клетка · размер · материал · прочность · резерв · сутки": "Tile · size · material · durability · reserve · days",
+  "Доставлено": "Delivered",
+  "Ремонт и запас · до %d": "Repair and stock · up to %d",
+  "Рифовая акула": "Reef shark",
+  "Акула атакует берег": "Shark attacking the shore",
+  "Акула разрушила берег": "Shark destroyed a coastal tile",
+  "Берег": "Shore",
+  "%d · %d д.": "%d · %d d"
  },
  "es": {
   "РЕСУРСЫ · ЕСТЬ / НУЖНО": "RECURSOS · HAY / COSTE",
@@ -15071,7 +15082,18 @@
   "Нет публичного IPv4": "Sin IPv4 pública",
   "UPnP недоступен": "UPnP no disponible",
   "Повторить подключение": "Reintentar conexión",
-  "Публикация комнаты не гарантирует вход. Игра пробует UPnP и прямое соединение через NAT. Статус у хозяина в меню Esc.": "Publicar una sala no garantiza el acceso. El juego intenta usar UPnP y conexión directa por NAT. El anfitrión puede consultar el estado en Esc."
+  "Публикация комнаты не гарантирует вход. Игра пробует UPnP и прямое соединение через NAT. Статус у хозяина в меню Esc.": "Publicar una sala no garantiza el acceso. El juego intenta usar UPnP y conexión directa por NAT. El anfitrión puede consultar el estado en Esc.",
+  "Логова роя": "Nidos del enjambre",
+  "Нет активных логов": "No hay nidos activos",
+  "Лента → логово · установка и ремонт. Через 20 суток закроется само.": "Usa una cinta para instalar y reparar el sello. Se cierra tras 20 días.",
+  "Клетка · размер · материал · прочность · резерв · сутки": "Casilla · tamaño · material · resistencia · reserva · días",
+  "Доставлено": "Entregado",
+  "Ремонт и запас · до %d": "Reparar y almacenar · hasta %d",
+  "Рифовая акула": "Tiburón de arrecife",
+  "Акула атакует берег": "Tiburón atacando la costa",
+  "Акула разрушила берег": "Un tiburón destruyó una casilla",
+  "Берег": "Costa",
+  "%d · %d д.": "%d · %d d"
  },
  "fr": {
   "РЕСУРСЫ · ЕСТЬ / НУЖНО": "STOCK / COÛT",
@@ -22608,7 +22630,18 @@
   "Нет публичного IPv4": "Pas d’IPv4 publique",
   "UPnP недоступен": "UPnP indisponible",
   "Повторить подключение": "Réessayer la connexion",
-  "Публикация комнаты не гарантирует вход. Игра пробует UPnP и прямое соединение через NAT. Статус у хозяина в меню Esc.": "La publication ne garantit pas l’accès. Le jeu tente UPnP et la connexion directe via NAT. L’hôte peut vérifier l’état dans le menu Échap."
+  "Публикация комнаты не гарантирует вход. Игра пробует UPnP и прямое соединение через NAT. Статус у хозяина в меню Esc.": "La publication ne garantit pas l’accès. Le jeu tente UPnP et la connexion directe via NAT. L’hôte peut vérifier l’état dans le menu Échap.",
+  "Логова роя": "Nids de l’essaim",
+  "Нет активных логов": "Aucun nid actif",
+  "Лента → логово · установка и ремонт. Через 20 суток закроется само.": "Utilisez un convoyeur pour installer et réparer le sceau. Fermeture après 20 jours.",
+  "Клетка · размер · материал · прочность · резерв · сутки": "Case · taille · matériau · solidité · réserve · jours",
+  "Доставлено": "Livré",
+  "Ремонт и запас · до %d": "Réparer et stocker · jusqu’à %d",
+  "Рифовая акула": "Requin de récif",
+  "Акула атакует берег": "Requin à l’attaque",
+  "Акула разрушила берег": "Une case côtière a été détruite",
+  "Берег": "Rivage",
+  "%d · %d д.": "%d · %d j"
  },
  "de": {
   "РЕСУРСЫ · ЕСТЬ / НУЖНО": "VORRAT / BEDARF",
@@ -30145,6 +30178,17 @@
   "Нет публичного IPv4": "Keine öffentliche IPv4",
   "UPnP недоступен": "UPnP nicht verfügbar",
   "Повторить подключение": "Erneut verbinden",
-  "Публикация комнаты не гарантирует вход. Игра пробует UPnP и прямое соединение через NAT. Статус у хозяина в меню Esc.": "Ein gelisteter Raum ist nicht immer erreichbar. Das Spiel versucht UPnP und eine NAT-Direktverbindung. Der Host sieht den Status im Esc-Menü."
+  "Публикация комнаты не гарантирует вход. Игра пробует UPnP и прямое соединение через NAT. Статус у хозяина в меню Esc.": "Ein gelisteter Raum ist nicht immer erreichbar. Das Spiel versucht UPnP und eine NAT-Direktverbindung. Der Host sieht den Status im Esc-Menü.",
+  "Логова роя": "Schwarmnester",
+  "Нет активных логов": "Keine aktiven Nester",
+  "Лента → логово · установка и ремонт. Через 20 суток закроется само.": "Per Band bauen und reparieren. Nach 20 Tagen schließt sich das Nest.",
+  "Клетка · размер · материал · прочность · резерв · сутки": "Feld · Größe · Material · Haltbarkeit · Vorrat · Tage",
+  "Доставлено": "Geliefert",
+  "Ремонт и запас · до %d": "Reparatur und Vorrat · bis %d",
+  "Рифовая акула": "Riffhai",
+  "Акула атакует берег": "Hai greift die Küste an",
+  "Акула разрушила берег": "Hai hat Küstenfeld zerstört",
+  "Берег": "Küste",
+  "%d · %d д.": "%d · %d T."
  }
 }

@@ -323,6 +323,7 @@ func change_land(added: Array, removed: Array) -> void:
 	var cleared := {}
 	for c in removed:
 		cleared[c] = true
+		game.brood.sea.damage.erase(c)
 	# Decide the entire lost shoreline before touching any cells or footprints.
 	var slab_lost: bool = f.hq != null and f.footprint("tide_slab",f.hq.cell).any(func(c): return cleared.has(c))
 	for c in removed:

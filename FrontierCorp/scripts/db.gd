@@ -138,7 +138,7 @@ func load_all() -> void:
 	else:
 		_layer("core", "core", "res://core")
 		var pp := project_path()
-		project = {"name": "Frontier Corp" if project_id == "my_game" else project_id.capitalize(), "version": "1.1.20"}
+		project = {"name": "Frontier Corp" if project_id == "my_game" else project_id.capitalize(), "version": "0.7.13"}
 		if DirAccess.dir_exists_absolute(pp):
 			var pj = _read_json(pp.path_join("project.json"))
 			if pj is Dictionary:
@@ -525,7 +525,7 @@ func window_title() -> String:
 
 
 func game_version() -> String:
-	return str(project.get("version", "1.1.20"))
+	return str(project.get("version", "0.7.13"))
 
 
 # ---------------------------------------------------------------- сохранение (редактор)

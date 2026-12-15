@@ -18,6 +18,7 @@ class B:
 	var cell := Vector2i.ZERO
 	var dir := 0
 	var size := 1
+	var last_hit_at:=-61.0
 	var hp := 100.0
 	var maxhp := 100.0
 	# лента / разделитель
@@ -2275,6 +2276,7 @@ func damage(b: B, amount: float) -> void:
 		amount = game.defense.absorb(b.center(), amount)   # энергощит принимает урон на себя
 		if amount <= 0.0:
 			return
+	b.last_hit_at=sim_time
 	b.hp -= amount
 	b.flash = 0.8
 	flashing[b] = true
@@ -3798,7 +3800,7 @@ func _turrets(dt: float) -> void:
 		b.cd -= dt
 		var rng: float = float(b.p("range", 30)) * (1.0 + 0.1 * (b.lvl - 1))
 		var pos: Vector3 = b.center() + Vector3(0, 1.45, 0)
-		if b.target == null or not game.enemies.is_alive(b.target) or World.dist(game.enemies.pos_of(b.target), pos) > rng:
+		if b.target == null or not game.enemies.targetable(b.target) or World.dist(game.enemies.pos_of(b.target), pos) > rng:
 			b.target = game.enemies.nearest(pos, rng)
 		if b.target == null or b.cd > 0.0:
 			continue
@@ -4051,6 +4053,7 @@ func _auto_repair(dt: float) -> void:
 	for b in damaged.keys():
 		if b == null or b.dead or b.hp <= 0.0:
 			continue
+		if sim_time-b.last_hit_at<60.0:continue
 		repair(b, b.maxhp * pct / 100.0 / 60.0)   # раз в секунду: pct % прочности в минуту
 
 
@@ -4849,6 +4852,9 @@ func _transport_step() -> void:
 				continue
 			var t = b.next
 			if t == null:
+				if b.beh=="belt" and game.world.nest_cells.has(b.front()):
+					if game.brood.feed(b.front(),b.item):clear_item(b)
+					else:_schedule(b,tick_i+250)
 				continue
 			if t.beh == "belt":
 				if not _belt_starts_at(t, b): continue

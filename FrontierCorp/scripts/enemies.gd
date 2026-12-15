@@ -31,6 +31,7 @@ class E:
 	var alive := true
 	var flash := 0.0
 	var brood := false
+	var hunting := false
 	var guard := false
 	var home := Vector3.ZERO
 	var reward := 3
@@ -292,6 +293,11 @@ func bosses_allowed() -> bool:
 func _renderer(type: String) -> PartRenderer:
 	if renderers.has(type):
 		return renderers[type]
+	if type=="reef_shark":
+		var shark=preload("res://scripts/shoal.gd").skin()
+		add_child(shark)
+		renderers[type]=shark
+		return shark
 	var r := ModelLib.make_renderer(DB.data.enemies.get(type, {}).get("model", type), true, true, true)
 	var ed: Dictionary = DB.data.enemies.get(type, {})
 	if float(ed.get("tint_k", 0.0)) > 0.0:
@@ -336,7 +342,7 @@ func spawn(type: String, pos: Vector3, guard := false, from_net := false) -> E:
 		return null
 	if game.island != null and d.get("behavior", "") in preload("res://scripts/npcs.gd").KINDS:
 		return null
-	if game.island != null and not from_net and game.world.water_at(World.world_to_cell(pos)):
+	if type!="reef_shark" and game.island != null and not from_net and game.world.water_at(World.world_to_cell(pos)):
 		if guard: return null
 		pos = game.island.shore_spawn(pos)
 	var e := E.new()
@@ -399,7 +405,7 @@ func is_alive(e) -> bool:
 
 ## Можно ли выстрелить или ударить: НПС-мирных и червей под землёй не трогают.
 func targetable(e) -> bool:
-	return e.alive and not e.peaceful and e.under < 0.6
+	return e.alive and (e.type!="reef_shark" or e.hunting or Net.is_client()) and not e.peaceful and e.under < 0.6
 
 
 func pos_of(e) -> Vector3:
@@ -1102,6 +1108,7 @@ func update(delta: float) -> void:
 	var fno := Engine.get_process_frames()
 	for e in list.duplicate():
 		delta = dt0
+		if e.type=="reef_shark":continue
 		if game.island != null and not e.fly and _wet(World.world_to_cell(e.pos)):
 			if e.guard or e.roam:
 				vanish(e)
@@ -1302,6 +1309,7 @@ func update(delta: float) -> void:
 	if game.prof_on: game._prof("en.think", _pt); _pt = Time.get_ticks_usec()
 	# расталкивание
 	for e in list:
+		if e.type=="reef_shark":continue
 		var k := Vector2i(floori(e.pos.x / 3.0), floori(e.pos.z / 3.0))
 		var push := Vector3.ZERO
 		for dx in range(-1, 2):
@@ -1423,6 +1431,7 @@ func _update_rigs(delta: float) -> void:
 	var max_n := mini(int(DB.setting("anim_max", 40)), int(Prefs.get_value("live_anim_max", 14)))
 	var cand := []
 	for e in list:
+		if e.type=="reef_shark":continue
 		var md: Dictionary = ModelLib.model(str(DB.data.enemies.get(e.type, {}).get("model", e.type)))
 		if not md.has("rig") and not md.get("animated_colony", false):
 			continue

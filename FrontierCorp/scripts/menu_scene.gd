@@ -33,15 +33,12 @@ var fixed_cam := []    # 1.1.20: --menu_cam=x,y,z,x,y,z — неподвижна
 
 # 1.1.20: кинематографичные планы — длинные плавные проезды, низкие ракурсы, облёт штаба, волна мехов у стены.
 const SHOTS := [
-	# [откуда (начало), откуда (конец), куда смотреть (начало), куда (конец), секунд]
-	[Vector3(74, 42, -86), Vector3(52, 27, -58), Vector3(6, 2, 6), Vector3(2, 2, 6), 15.0],          # подлёт над лесом
-	[Vector3(35, 4.2, 9), Vector3(22, 3.8, 9), Vector3(12, 1.5, 2), Vector3(2, 1.5, 2), 12.0],    # вдоль линии железа (внутри стены)
-	[Vector3(-9, 8.5, -12), Vector3(7, 9.0, -13), Vector3(-3, 0.5, -50), Vector3(5, 0.5, -50), 12.0],  # из-за турелей на волну
-	[Vector3(16, 1.7, -58), Vector3(9, 1.9, -46), Vector3(0, 3.5, -20), Vector3(1, 3.5, -20), 11.0],   # с поля боя на стену
-	[Vector3(0, 9, 0), Vector3(0, 9, 0), Vector3(0, 2.5, 0), Vector3(0, 2.5, 0), 15.0],                # облёт штаба (особый)
-	[Vector3(-54, 12, 36), Vector3(-50, 9, 2), Vector3(-26, 3, 16), Vector3(-26, 3, 8), 12.0],         # энергетика
-	[Vector3(44, 7, 52), Vector3(22, 6, 50), Vector3(16, 3, 27), Vector3(4, 3, 27), 12.0],             # тяжёлая промышленность
-	[Vector3(34, 72, 66), Vector3(-30, 66, 70), Vector3(2, 0, 6), Vector3(2, 0, 6), 15.0],             # над всей базой
+	[Vector3(72,57,91),Vector3(44,40,73),Vector3(-12,1,12),Vector3(-9,3,12),12.0],
+	[Vector3(-3.8,3.8,45),Vector3(2.4,4.2,45),Vector3(-1,1.8,37),Vector3(.1,2.1,37),8.0],
+	[Vector3(37,13,16),Vector3(18,9,10),Vector3(4,2,2),Vector3(0,2,-4),11.0],
+	[Vector3(-42,14,-53),Vector3(32,9,-45),Vector3(0,2,-15),Vector3(5,2,-13),13.0],
+	[Vector3.ZERO,Vector3.ZERO,Vector3(2,2,2),Vector3(2,3,4),11.0],
+	[Vector3(-28,19,4),Vector3(-80,85,80),Vector3(0,1,6),Vector3(-8,0,4),14.0]
 ]
 
 
@@ -53,8 +50,11 @@ func _ready() -> void:
 		var sc := _splash_cfg()
 		clear_pt = Vector3(sc[0], 0, sc[2])
 		clear_r = 30.0
-	_forest()
 	_base()
+	for i in 22:
+		var x:float=rng.randf_range(-32,33)
+		if absf(x)>8.0:_put("tree_pine",Vector3(x,0,36+rng.randf_range(0,2)),rng.randf()*TAU)
+	_heroes(PackedFloat64Array([1,38,0,0,1.15]))
 	_defense()
 	cam = Camera3D.new()
 	cam.fov = 42
@@ -232,8 +232,15 @@ void fragment(){
 	vec3 conc=mix(vec3(0.27,0.26,0.24),vec3(0.35,0.34,0.31),fbm(p*0.7))*(1.0-seam*0.35);
 	conc=mix(conc,vec3(0.33,0.27,0.2),smoothstep(0.5,0.8,fbm(p*0.12+3.0))*0.6);
 	c=mix(c,conc,pad);
-	ALBEDO=c;
-	ROUGHNESS=0.95;
+	float coast=dbox-7.5-n1*.65;
+	float wave=sin(coast*2.7-TIME*1.6+fbm(p*.16)*3.);
+	float rip=fbm(p*.5+vec2(TIME*.24,TIME*.13));
+	vec3 sea=mix(vec3(.015,.39,.45),vec3(.008,.066,.15),smoothstep(.0,28.,coast+4.*rip));
+	float foam=(1.-smoothstep(.1,3.8,coast))*(.5+.5*wave)*smoothstep(.29,.64,rip);
+	sea=mix(sea,vec3(.78,1.,.97),foam+.65*smoothstep(.72,.86,rip));
+	c=mix(c,vec3(.61,.43,.26),smoothstep(-2.,-.3,coast));
+	ALBEDO=mix(c,sea,smoothstep(-.4,.0,coast));
+	ROUGHNESS=mix(.95,.26,smoothstep(-.4,0.,coast));
 }"""
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
@@ -633,9 +640,8 @@ func _heroes(v: PackedFloat64Array) -> void:
 	if v.size() < 3:
 		return
 	# [герой, предмет, ход, фаза, удар, смещение x, z, поворот]
-	var list := [["hero_valera", "iron_pickaxe", 0.0, 0.0, 0.32, -3.2, 0.6, 0.5], ["hero_lu", "iron_axe", 0.0, 0.3, -1.0, -1.6, -1.0, 0.2],
-		["hero_harry", "", 0.0, 0.0, -1.0, 0.0, 0.8, 0.0], ["hero_castiel", "iron_pickaxe", 0.0, 0.7, -1.0, 1.7, -0.7, -0.25],
-		["hero_anime", "", 0.0, 0.0, -1.0, 3.3, 0.9, -0.45], ["hero_klara", "iron_axe", 0.0, 0.0, 0.55, 5.0, -0.4, -0.7]]
+	var list := [["hero_valera","",0.,0.,-1.,-2.25,0.,.21],["hero_lu","",0.,.3,-1.,-.75,-.4,.15],
+		["hero_harry","",0.,.5,-1.,.75,-.35,-.1],["hero_klara","",0.,.7,-1.,2.25,0.,-.23]]
 	var base := Basis(Vector3.UP, float(v[2]))
 	for e in list:
 		var pl = load("res://scripts/player.gd").new()
@@ -687,8 +693,7 @@ func _defense() -> void:
 				hd.append([c, c.transform])
 		heads.append([n, hd, e[1], 0.0, DB.color(DB.bparam(e[0], "beam_color", "#ffd060"))])
 	_lamp(Vector3(2, 6, -20), Color(1.0, 0.85, 0.6), 2.0, 16.0)
-	for i in 9:
-		_spawn_mech(i)
+	_bput("tide_slab",Vector3(1,0,-29))
 
 
 ## Длинная сторона модели — по X?

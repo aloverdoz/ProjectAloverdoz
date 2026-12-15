@@ -3418,5 +3418,6 @@
   "quantum": true,
   "tint": "#a070ff",
   "tint_k": 0.85
- }
+ },
+ "reef_shark": {"name":"Рифовая акула","model":"drop_box","hp":250,"damage":25,"radius":0.65,"speed":8,"spawn_weight":0,"xp":12,"reward":60}
 }

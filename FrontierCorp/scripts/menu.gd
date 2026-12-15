@@ -85,7 +85,7 @@ func _ready() -> void:
 	v.add_child(title)
 	var st := DB.t(DB.menu("subtitle", ""))
 	var sub := UI.label(st if st != "" else "%s %s" % [DB.tx("version", "версия"), DB.game_version()], 15, UI.DIM)
-	sub.text="BUILD 40    /    "+Lang.t("Подготовка к открытой бете")+"    ·    "+sub.text
+	sub.text="BUILD 41    /    "+Lang.t("Подготовка к открытой бете")+"    ·    "+sub.text
 	sub.add_theme_color_override("font_color",Color("#9be2d9"))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	v.add_child(sub)
@@ -197,9 +197,6 @@ func _splash() -> void:
 	if _splash_done or not bool(DB.menu("splash_on", true)) or "--nosplash" in OS.get_cmdline_user_args() or (_shot_path != "" and not "--splash_test" in OS.get_cmdline_user_args()):
 		return
 	_splash_done = true
-	if live_view != null:
-		_splash_live()
-		return
 	var tex = ModelLib.texture(str(DB.menu("splash_image", "res://ui/splash.png")))
 	if tex == null:
 		return
@@ -365,9 +362,6 @@ void fragment(){
 	sm.set_shader_parameter("moving", 1.0 if bool(DB.menu("bg_animated", true)) else 0.0)
 	bg.material = sm
 	add_child(bg)
-	if _live_on():
-		_make_live_bg()
-		return
 	var img: String = str(DB.menu("bg_image", ""))
 	if img != "":
 		var tex = ModelLib.texture(img)
@@ -378,6 +372,7 @@ void fragment(){
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 			add_child(tr)
+	if _live_on():_make_live_bg()
 
 
 ## 1.3: живой фон — 3D-база (scripts/menu_scene.gd) в своём мире за интерфейсом.
@@ -407,11 +402,7 @@ func on_pref_changed(key: String) -> void:
 		if live_view == null and _live_on():
 			var n := get_child_count()
 			_make_live_bg()
-			for c in get_children():
-				if c is TextureRect:
-					c.queue_free()   # статичная картинка фона больше не нужна
-			for i in range(get_child_count() - 1, n - 1, -1):   # живой фон — сразу над заливкой, под кнопками
-				move_child(get_child(get_child_count() - 1), 1)
+			for idx in range(n,get_child_count()):move_child(get_child(idx),2+idx-n)
 		elif live_view != null and not _live_on():
 			live_view.get_parent().queue_free()
 			if _live_shade:
@@ -456,10 +447,10 @@ func _make_live_bg() -> void:
 	var sh := Shader.new()
 	sh.code = """shader_type canvas_item;
 void fragment(){
-	vec2 d=(UV-vec2(0.5,0.5))*vec2(1.0/0.42,1.0/0.6);
+	vec2 d=(UV-vec2(0.07,0.5))*vec2(1.0/0.42,1.0/0.6);
 	float m=exp(-dot(d,d));
 	float v=smoothstep(0.45,1.0,length((UV-0.5)*vec2(1.3,1.0)));
-	COLOR=vec4(0.0,0.01,0.03,clamp(m*0.42+v*0.55,0.0,0.85));
+	COLOR=vec4(0.0,0.01,0.03,clamp(m*0.54+v*0.26,0.0,0.85));
 }"""
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
@@ -514,6 +505,21 @@ func _make_buttons() -> void:
 		_btn(str(names.get("settings", "Настройки")), _page_settings)
 
 
+func _flag(code:String)->Texture2D:
+	var im:=Image.create(30,18,false,Image.FORMAT_RGBA8)
+	var palette:Dictionary={"ru":["ffffff","2255bf","d93742"],"de":["171719","d42330","ffcc20"],"fr":["174398","ffffff","e83340"],"es":["bd152d","ffca28","bd152d"]}
+	if code=="en":
+		for y in 18:im.fill_rect(Rect2i(0,y,30,1),Color("#c22e43") if y%3!=1 else Color.WHITE)
+		im.fill_rect(Rect2i(0,0,14,10),Color("#244384"))
+		for i in 4:
+			for j in 3:im.set_pixel(2+i*3,1+j*3,Color.WHITE)
+	else:
+		for i in 3:
+			var r:=Rect2i(i*10,0,10,18) if code=="fr" else Rect2i(0,i*6,30,6)
+			im.fill_rect(r,Color(palette[code][i]))
+		if code=="es":im.fill_rect(Rect2i(0,4,30,10),Color("#ffca28"))
+	return ImageTexture.create_from_image(im)
+
 func _make_flags(show := true) -> void:
 	var picker := OptionButton.new()
 	picker.name = "Flags"
@@ -524,8 +530,16 @@ func _make_flags(show := true) -> void:
 	picker.offset_right = -18
 	picker.offset_top = 16
 	picker.offset_bottom = 56
-	for title in Lang.NAMES:
-		picker.add_item(title)
+	var caption:=UI.label("Language",16,Color.WHITE)
+	caption.visible=show
+	caption.auto_translate_mode=Node.AUTO_TRANSLATE_MODE_DISABLED
+	caption.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	caption.offset_left=-290
+	caption.offset_top=23
+	caption.add_theme_constant_override("outline_size",6)
+	add_child(caption)
+	for i in Lang.NAMES.size():
+		picker.add_icon_item(_flag(Lang.SUPPORTED[i]),Lang.NAMES[i])
 	picker.select(Lang.SUPPORTED.find(Lang.current()))
 	picker.item_selected.connect(func(i): _set_language(Lang.SUPPORTED[i]))
 	add_child(picker)

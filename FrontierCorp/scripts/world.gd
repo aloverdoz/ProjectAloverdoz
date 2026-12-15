@@ -1474,7 +1474,7 @@ func _make_nests(nd: Dictionary) -> void:
 
 func add_nest(c: Vector2i) -> void:
 	for n in nests:
-		if not n.closed and dist(n.pos,cell_to_world(c))<30*C:return
+		if not n.closed and dist(n.pos,cell_to_world(c))<(4 if ocean else 30)*C:return
 	nest_cells[c]=nests.size()
 	var node := _nest_node()
 	node.position = cell_to_world(c)
