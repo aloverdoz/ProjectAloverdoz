@@ -58,11 +58,11 @@ func _ready() -> void:
 	add_child(mscroll)
 	var center := MarginContainer.new()
 	center.add_theme_constant_override("margin_left",32)
-	center.add_theme_constant_override("margin_top",32)
+	center.add_theme_constant_override("margin_top",14)
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mscroll.add_child(center)
-	var v := UI.vbox(18)
+	var v := UI.vbox(5)
 	center.add_child(v)
 	get_window().title = DB.window_title() + (" (Demo)" if Tech.demo_max() >= 0 else "")
 	call_deferred("_splash")
@@ -78,13 +78,15 @@ func _ready() -> void:
 			tr.custom_minimum_size = Vector2(0, 140)
 			v.add_child(tr)
 	var tt := DB.t(DB.menu("title", ""))
-	var title := UI.label((tt if tt != "" else DB.display_name()).to_upper(), 64, UI.ACCENT)
+	var title := UI.label((tt if tt != "" else DB.display_name()).to_upper(), 44, UI.ACCENT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
 	title.add_theme_constant_override("outline_size", 12)
 	v.add_child(title)
 	var st := DB.t(DB.menu("subtitle", ""))
 	var sub := UI.label(st if st != "" else "%s %s" % [DB.tx("version", "версия"), DB.game_version()], 15, UI.DIM)
+	sub.text="BUILD 40    /    "+Lang.t("Подготовка к открытой бете")+"    ·    "+sub.text
+	sub.add_theme_color_override("font_color",Color("#9be2d9"))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	v.add_child(sub)
 	if Tech.demo_max() >= 0:
@@ -93,7 +95,7 @@ func _ready() -> void:
 		v.add_child(dl)
 	var h := UI.hbox(24)
 	v.add_child(h)
-	box = UI.vbox(10)
+	box = UI.vbox(4)
 	box.custom_minimum_size = Vector2(300, 0)
 	var nav := UI.panel(.96)
 	h.add_child(nav)
@@ -103,10 +105,28 @@ func _ready() -> void:
 	page.visible = false
 	h.add_child(page)
 	# галочка «Меньше растительности» — первой, чтобы игрок сразу её видел, если игра лагает
-	var ft := UI.flora_toggle(18)
+	var ft := UI.flora_toggle(15)
 	ft.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(ft)
 	_make_buttons()
+	var compact:=GridContainer.new()
+	compact.columns=2
+	compact.add_theme_constant_override("h_separation",6)
+	compact.add_theme_constant_override("v_separation",4)
+	var pos:=-1
+	for control in box.get_children():
+		if control.get_meta("secondary",false):
+			if pos<0:pos=control.get_index()
+			box.remove_child(control)
+			compact.add_child(control)
+			control.custom_minimum_size.x=125
+			control.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			control.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+			control.tooltip_text=control.text
+	if pos>=0:
+		box.add_child(compact)
+		box.move_child(compact,maxi(0,box.get_child_count()-3))
+	else:compact.free()
+	box.add_child(ft)
 	_make_flags(mscroll.visible)
 	if not DB.errors.is_empty():
 		var e := UI.rich("[color=#ff6b5a]Ошибки в модах:[/color]\n" + "\n".join(DB.errors.slice(0, 6)), 13)
@@ -481,7 +501,9 @@ func _make_buttons() -> void:
 			"hero": _btn(txt, _page_hero)
 			"help": _btn(txt, _page_help)
 			"credits": _btn(txt, _page_credits)
-			"quit": _btn(txt, func(): preload("res://scripts/music_deck.gd").quit_cleanly(get_tree()))
+			"quit":
+				_btn("Сообщить об ошибке",_page_report)
+				_btn(txt, func(): preload("res://scripts/music_deck.gd").quit_cleanly(get_tree()))
 			"command":
 				var cmd := str(e.get("command", ""))
 				_btn(txt, func(): _menu_command(cmd))
@@ -527,10 +549,19 @@ func _menu_command(cmd: String) -> void:
 
 
 func _btn(t: String, cb: Callable) -> Button:
-	var b := UI.button(t, cb)
-	b.custom_minimum_size = Vector2(270, 40)
+	var b := UI.button(Lang.t("Моды") if cb.get_method()==&"_page_mods" else t, cb)
+	b.custom_minimum_size = Vector2(270, 36)
+	if cb.get_method() in [&"_page_hero",&"_editor",&"_page_mods",&"_page_credits",&"_page_settings",&"_page_help"]:
+		b.set_meta("secondary",true)
+	if cb.get_method() in [&"_continue",&"_page_new",&"_page_net"]:
+		var panel_style:=b.get_theme_stylebox("normal").duplicate()
+		if panel_style is StyleBoxFlat:
+			panel_style.border_width_left=4
+			panel_style.border_color=Color("#62decc") if cb.get_method()==&"_page_net" else UI.ACCENT
+			panel_style.bg_color=Color("#203444")
+			b.add_theme_stylebox_override("normal",panel_style)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", 20)
+	b.add_theme_font_size_override("font_size", 17)
 	box.add_child(b)
 	return b
 
@@ -766,13 +797,16 @@ func _refresh_save_buttons() -> void:
 
 ## Сетевая игра: ник и цвет героя, комнаты в вашей сети, вход по коду, создание своей комнаты.
 func _page_net() -> void:
-	page.visible = true
-	UI.clear(page)
 	Net.lan_listen(true)
-	var v := UI.vbox(8)
-	page.add_child(v)
-	v.add_child(UI.title(DB.tx("net_title", "СЕТЕВАЯ ИГРА"), 22))
-	var r1 := UI.hbox(8)
+	var panes:=_scroll_page(DB.tx("net_title","СЕТЕВАЯ ИГРА"),680,200)
+	var v:VBoxContainer=panes[1]
+	var wrap_text:=func(txt:String):
+		var label:=UI.small(txt)
+		label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		return label
+	var r1 := HFlowContainer.new()
+	r1.custom_minimum_size.x=0
 	r1.add_child(UI.label("Ваш ник"))
 	var nick_e := LineEdit.new()
 	nick_e.text = str(Prefs.get_value("net_nick", "Игрок"))
@@ -795,7 +829,7 @@ func _page_net() -> void:
 	v.add_child(r1)
 	var st := UI.small("")
 	st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	st.custom_minimum_size = Vector2(640, 0)
+	st.custom_minimum_size = Vector2(0, 0)
 	# 18: общий список комнат в интернете, с поиском
 	var lb = Net.lobby
 	v.add_child(UI.section("Комнаты в интернете"))
@@ -815,7 +849,7 @@ func _page_net() -> void:
 	rs.add_child(c_fr)
 	v.add_child(rs)
 	var isc := ScrollContainer.new()
-	isc.custom_minimum_size = Vector2(660, 150)
+	isc.custom_minimum_size = Vector2(0, 150)
 	isc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var ilist := UI.vbox(4)
 	ilist.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -833,7 +867,7 @@ func _page_net() -> void:
 		UI.clear(ilist)
 		if found.is_empty():
 			var t: String = lb.msg if lb.msg != "" else ("Ищем комнаты…" if lb.updated_at == 0 else ("Ничего не найдено." if q_e.text.strip_edges() != "" else "Сейчас открытых комнат нет. Создайте свою — её увидят все."))
-			ilist.add_child(UI.small(t))
+			ilist.add_child(wrap_text.call(t))
 		var starts := {"together": "все у одного штаба", "nearby": "свои базы рядом", "far": "свои базы далеко"}
 		for d in found:
 			var row := UI.hbox(8)
@@ -843,6 +877,8 @@ func _page_net() -> void:
 			lbl.tooltip_text = "Адрес %s:%d%s" % [str(d.get("ip", "")), int(d.get("port", Net.PORT)), "" if bool(d.get("upnp", false)) else "\nРоутер хозяина не открыл порт сам — игра попробует «пробить» его. Если не пустит: хозяину открыть порт %d UDP или играть через Radmin VPN / ZeroTier." % int(d.get("port", Net.OPEN_PORT))]
 			lbl.mouse_filter = Control.MOUSE_FILTER_PASS
 			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lbl.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			lbl.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			row.add_child(lbl)
 			var pe := LineEdit.new()
 			pe.placeholder_text = "пароль"
@@ -863,16 +899,16 @@ func _page_net() -> void:
 	c_fr.toggled.connect(func(_b): irefill.call())
 	var ir := UI.hbox(8)
 	ir.add_child(UI.button("Обновить", func(): if lb: lb.refresh()))
-	var ihint := UI.small("Открытые комнаты всех игроков. Список обновляется сам. Порт у хозяина открывать не обязательно: игра сама «пробивает» роутер через сервер объявлений. Не вышло (мобильный интернет, строгий роутер) — хозяину включить UPnP или открыть порт комнаты (UDP), или играть через Radmin VPN / ZeroTier.")
+	var ihint := UI.small("Публикация комнаты не гарантирует вход. Игра пробует UPnP и прямое соединение через NAT. Статус у хозяина в меню Esc.")
 	ihint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ihint.custom_minimum_size = Vector2(540, 0)
+	ihint.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	ir.add_child(ihint)
 	v.add_child(ir)
-	if lb:
+	if lb and lb.enabled():
 		lb.listing = true
 		lb.refresh()
 	v.add_child(UI.section("Комнаты в вашей сети"))
-	v.add_child(UI.small("Дома по Wi-Fi, в компьютерном клубе или вместе в Radmin VPN / ZeroTier — комнаты видны сами."))
+	v.add_child(wrap_text.call("Дома по Wi-Fi, в компьютерном клубе или вместе в Radmin VPN / ZeroTier — комнаты видны сами."))
 	var list := UI.vbox(4)
 	v.add_child(list)
 	var shown := [""]
@@ -885,13 +921,15 @@ func _page_net() -> void:
 		shown[0] = sig
 		UI.clear(list)
 		if keys.is_empty():
-			list.add_child(UI.small(Net.lan_msg if Net.lan_msg != "" else "Пока никого. Комната появится здесь, как только кто-то в вашей сети её создаст."))
+			list.add_child(wrap_text.call(Net.lan_msg if Net.lan_msg != "" else "Пока никого. Комната появится здесь, как только кто-то в вашей сети её создаст."))
 		for k in keys:
 			var d: Dictionary = Net.lan_rooms[k]
 			var row := UI.hbox(8)
 			var starts := {"together": "все у одного штаба", "nearby": "свои базы рядом", "far": "свои базы далеко"}
 			row.add_child(UI.label("%s — %s · %d/%d · %s%s" % [str(d.get("name", "")), str(d.get("host", "")), int(d.get("players", 0)), int(d.get("max", 8)),
 				starts.get(str(d.get("start", "")), ""), (" · с паролем" if d.get("pass", false) else "") + (" · выделенный сервер" if d.get("ded", false) else "")], 15))
+			row.get_child(0).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			row.get_child(0).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			var pe := LineEdit.new()
 			pe.placeholder_text = "пароль"
 			pe.secret = true
@@ -909,7 +947,7 @@ func _page_net() -> void:
 			list.add_child(row)
 	refill.call()
 	v.add_child(UI.section("Войти по коду комнаты"))
-	v.add_child(UI.small("Код показывает хозяин (в меню комнаты и в игре справа), в нём уже есть порт. Подойдёт и адрес вида 192.168.1.5 или 192.168.1.5:443 (адрес:порт)."))
+	v.add_child(wrap_text.call("Код показывает хозяин (в меню комнаты и в игре справа), в нём уже есть порт. Подойдёт и адрес вида 192.168.1.5 или 192.168.1.5:443 (адрес:порт)."))
 	var r3 := UI.hbox(8)
 	var code_e := LineEdit.new()
 	code_e.placeholder_text = "Код, например K7Q2M-9XAB3"
@@ -1009,10 +1047,11 @@ func _page_room(adm := false) -> void:
 		c.custom_minimum_size = Vector2(380, 0)
 		c.tooltip_text = tip
 		g.add_child(c)
-	var world_e := LineEdit.new()
-	world_e.placeholder_text = "Мир"
-	world_e.max_length = 40
+	var world_e:LineEdit
 	if adm:
+		world_e=LineEdit.new()
+		world_e.placeholder_text = "Мир"
+		world_e.max_length = 40
 		# 1.6: мир создаётся на выделенном сервере, у мира своё имя (в списке миров сервера)
 		var ad: Dictionary = _adm_info.get("defaults", {})
 		for k in ["size", "res", "start", "access", "wallets"]:
@@ -1035,6 +1074,13 @@ func _page_room(adm := false) -> void:
 	var vis_l := [["public", "Открытая: видна в списке комнат"], ["private", "Закрытая: только по коду"]]
 	var vis := opt.call(vis_l, "public" if bool(rm.get("public", true)) else "private")
 	row.call("Кто видит", vis)
+	if not adm:
+		var disclosure:=UI.small("В общем списке видны название, ник, внешний IP и порт. Пароль не публикуется. При CGNAT прямой вход может не работать.")
+		disclosure.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		disclosure.custom_minimum_size.x=420
+		disclosure.visible=vis.selected==0
+		vis.item_selected.connect(func(idx):disclosure.visible=idx==0)
+		v.add_child(disclosure)
 	var pass_e := LineEdit.new()
 	pass_e.placeholder_text = "без пароля"
 	pass_e.text = str(rm.get("password", ""))
@@ -1087,8 +1133,8 @@ func _page_room(adm := false) -> void:
 		return cb
 	var ct := chk.call("Торговля между игроками (рынки, энергия, переводы)", bool(rm.get("trade", true)))
 	var cpk := chk.call("Подколы (снежки, краска, подушки, кирпичи…)", bool(rm.get("pranks", true)))
-	var cu := chk.call("Открыть порт на роутере сам (UPnP) — для игры через интернет", bool(rm.get("upnp", true)))
-	var cph := chk.call("Пробивать роутер для друзей из интернета (без UPnP и ручного порта)", bool(rm.get("punch", true)))
+	var cu := chk.call("Автоматически открывать игровой порт (UPnP)", bool(rm.get("upnp", true)))
+	var cph := chk.call("Пробовать прямое соединение через NAT", bool(rm.get("punch", true)))
 	var csc := chk.call("Изученное в сканере — общее для всех (выключите — каждый изучает сам)", bool(rm.get("shared_scan", true)))
 	for cb in [ct, cpk, cu, cph, csc]:
 		v.add_child(cb)
@@ -1849,6 +1895,10 @@ func _hero_spin(d: float) -> void:
 	if _hero_pivot != null and is_instance_valid(_hero_pivot) and _hero_pivot.is_inside_tree():
 		_hero_pivot.rotation.y = sin(Time.get_ticks_msec() * 0.0005) * 0.9
 
+
+func _page_report()->void:
+	var parts:=_scroll_page("Сообщить об ошибке",570,260)
+	UI.report_form(parts[1])
 
 func _page_help() -> void:
 	page.visible = true

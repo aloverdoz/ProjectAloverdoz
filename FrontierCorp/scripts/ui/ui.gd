@@ -879,3 +879,44 @@ static func apply_game_icon() -> void:
 	var img := Image.load_from_file(full) if FileAccess.file_exists(full) else null
 	if img != null and not img.is_empty():
 		DisplayServer.set_icon(img)
+
+
+# The player reviews the entire payload before choosing to share it.
+static func report_form(v:Control, game=null)->void:
+	var note:=small("Публикации на GitHub открыты всем. Не указывайте пароли и адреса. Сохранение и журнал не прикрепляются.")
+	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x=ws(360)
+	v.add_child(note)
+	var title_edit:=LineEdit.new()
+	title_edit.placeholder_text=Lang.t("Краткое описание ошибки")
+	title_edit.max_length=80
+	v.add_child(title_edit)
+	var desc:=TextEdit.new()
+	desc.placeholder_text=Lang.t("Что вы сделали? Что ожидали и что произошло?")
+	desc.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+	desc.custom_minimum_size.y=125
+	v.add_child(desc)
+	var info:="Frontier Corp 40 · %s · %s · %s"%[OS.get_name(),Lang.current(),str(DisplayServer.window_get_size())]
+	if game!=null:
+		info+="\nDay %d · %d buildings · %s · %s · %d FPS"%[game.day_n,game.factory.all.size(),"island" if game.island!=null else "mainland",Net.mode if Net.mode!="" else "solo",Engine.get_frames_per_second()]
+	var data:=small(info)
+	data.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(data)
+	var actions:=hbox(8)
+	v.add_child(actions)
+	var result:=small("")
+	result.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(result)
+	var copy:=button("Копировать",func():
+		DisplayServer.clipboard_set(title_edit.text+"\n"+desc.text+"\n\n"+info)
+		result.text=Lang.t("Скопировано"))
+	actions.add_child(copy)
+	var send:=button("Открыть черновик на GitHub",func():
+		var url:="https://github.com/aloverdoz/ProjectAloverdoz/issues/new?title="+("[40] "+title_edit.text).uri_encode()+"&body="+(desc.text+"\n\n"+info).uri_encode()
+		if url.length()>7000 or OS.shell_open(url)!=OK:result.text=Lang.t("Скопируйте отчёт и откройте GitHub вручную."))
+	actions.add_child(send)
+	var validate:=func():
+		send.disabled=title_edit.text.strip_edges()=="" or desc.text.strip_edges()==""
+	desc.text_changed.connect(validate)
+	title_edit.text_changed.connect(func(_value):validate.call())
+	validate.call()

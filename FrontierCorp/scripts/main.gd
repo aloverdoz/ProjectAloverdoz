@@ -459,7 +459,7 @@ func _ready() -> void:
 	_make_shuttle()
 	_setup_quests()
 	cam_focus = player.position
-	if island != null and not ng.has("save"):
+	if island != null and not strategy and not ng.has("save"):
 		notify("Первая смена · Возьмите удочку [1] и забросьте в воду. При поклёвке нажмите ЛКМ ещё раз. Подсказки — H.", UI.ACCENT)
 	if island == null and not ng.has("save") and Prefs.get_value("show_hints", true) and not tutorial.active:
 		hud.open("help")

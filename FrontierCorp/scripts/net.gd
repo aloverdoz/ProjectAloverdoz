@@ -298,9 +298,6 @@ func join_direct(a: String, pt: int, local_port := 0) -> String:
 func leave() -> void:
 	if multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
-	if upnp_ok and _upnp != null:
-		_upnp.delete_port_mapping(port, "UDP")
-	upnp_ok = false
 	_reset()
 	# B-8 r6: записи игроков, кошельки и баны — принадлежат комнате; новая комната начинается с чистого листа
 	saved.clear()
@@ -310,6 +307,9 @@ func leave() -> void:
 
 
 func _reset() -> void:
+	if mode=="host":
+		_close_mapping()
+		if lobby!=null:lobby.publish_closed()
 	_reset_flows()
 	_pend.clear()
 	if multiplayer.multiplayer_peer != null and mode != "":
@@ -374,6 +374,14 @@ func _on_peer_connected(id: int) -> void:
 	if mode == "host":
 		_long_timeout(id)   # дальше ждём hello
 
+
+# A reconnect can arrive before ENet times out the previous socket.
+# Forced removal skips peer_disconnected, so also retire the SceneMultiplayer entry.
+func _retire_peer(id:int)->void:
+	var mp:=multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if mp!=null and id in multiplayer.get_peers():
+		mp.disconnect_peer(id,true)
+		if id in multiplayer.get_peers():mp.peer_disconnected.emit(id)
 
 func _on_peer_disconnected(id: int) -> void:
 	_flow_watchers.erase(id)
@@ -563,7 +571,7 @@ func _assign_nick(n: String, uid: String, id: int) -> String:
 				var old_nick := str(peers[k].nick)
 				_on_peer_disconnected(k)
 				if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
-					(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(k)
+					_retire_peer(k)
 				return old_nick
 	var holder := -1
 	for k in peers:
@@ -574,7 +582,7 @@ func _assign_nick(n: String, uid: String, id: int) -> String:
 	if holder >= 0 and holder != 1 and uid != "" and str(uids.get(holder, "")) == uid:
 		_on_peer_disconnected(holder)   # тот же игрок вернулся, старое подключение ещё не отвалилось
 		if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
-			(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(holder)
+			_retire_peer(holder)
 		return n
 	if uid != "":
 		for sn in saved:
@@ -669,6 +677,7 @@ func welcome(bytes: PackedByteArray, raw_size: int) -> void:
 ## Мир загружен (main.gd вызывает в конце _ready).
 func attach(g) -> void:
 	game = g
+	if mode=="client":status=Lang.t("В сети")
 	if mode == "host" and not _early_hello.is_empty():
 		get_tree().create_timer(3.0).timeout.connect(_replay_hello)   # B-1 r8: мир готов — через пару секунд, когда всё встанет на места
 	# 1.1.15: команды хозяина, пришедшие пока мир гостя грузился, применяем сейчас (раньше терялись насовсем)
@@ -2185,6 +2194,10 @@ func ev_start(id: String) -> void:
 # ---------------------------------------------------------------- цикл
 
 func _process(delta: float) -> void:
+	if _upnp_thread!=null and not _upnp_thread.is_alive():_collect_mapping(true)
+	if _renew_at>0 and Time.get_ticks_msec()>=_renew_at and mode=="host" and _upnp_thread==null:
+		_renew_at=0
+		_start_upnp(port)
 	_poll_lan()
 	if mode == "client" and _join_t >= 0.0:
 		_join_t += delta
@@ -2395,7 +2408,9 @@ func _update_list() -> void:
 	var lines := ["«%s» · игроков %d из %d" % [str(room.get("name", "")), peers.size(), int(room.get("max_players", 8))]]
 	if mode == "host":
 		var cd := codes()
-		lines.append("Код: %s" % (cd.get("net", cd.get("lan", "—"))))
+		lines.append(room_status())
+		if cd.has("net"):lines.append("Internet  ·  "+str(cd.net))
+		if cd.has("lan"):lines.append("LAN  ·  "+str(cd.lan))
 	var tl: Dictionary = game.coop.titles() if game and game.coop else {}
 	for id in peers:
 		var p: Dictionary = peers[id]
@@ -2867,7 +2882,7 @@ static func no_answer_text() -> String:
 
 
 static func _private_ip(ip: String) -> bool:
-	return ip.begins_with("10.") or ip.begins_with("192.168.") or ip.begins_with("100.") or ip == "" or (ip.begins_with("172.") and int(ip.get_slice(".", 1)) >= 16 and int(ip.get_slice(".", 1)) <= 31)
+	return ip.begins_with("10.") or ip.begins_with("192.168.") or (ip.begins_with("100.") and int(ip.get_slice(".",1))>=64 and int(ip.get_slice(".",1))<=127) or ip.begins_with("169.254.") or ip.begins_with("127.") or ip.begins_with("0.") or ip.count(".")!=3 or not ip.is_valid_ip_address() or (ip.begins_with("172.") and int(ip.get_slice(".", 1)) >= 16 and int(ip.get_slice(".", 1)) <= 31)
 
 
 # ---------------------------------------------------------------- UPnP (порт на роутере)
@@ -2880,40 +2895,68 @@ func _start_upnp(port: int) -> void:
 	_upnp_thread.start(_upnp_work.bind(port))
 
 
-func _upnp_work(port: int) -> void:
-	var u := UPNP.new()
-	var r := u.discover(2000, 2, "InternetGatewayDevice")
-	var ok := false
-	var ip := ""
-	var msg := ""
-	if r != UPNP.UPNP_RESULT_SUCCESS or u.get_gateway() == null or not u.get_gateway().is_valid_gateway():
-		msg = "Роутер не ответил на UPnP. Друзья в вашей сети (или в Radmin VPN / ZeroTier) видят комнату в списке; через интернет — откройте на роутере порт %d UDP." % port
-	elif u.add_port_mapping(port, port, "Project Aloverdoz", "UDP", 0) != UPNP.UPNP_RESULT_SUCCESS:
-		msg = "Роутер не дал открыть порт (UPnP выключен в его настройках). Откройте порт %d UDP вручную или играйте через Radmin VPN / ZeroTier." % port
-	else:
-		ip = u.query_external_address()
-		ok = true
-		if _private_ip(ip):
-			msg = "Порт открыт, но у провайдера общий адрес (%s) — из интернета к вам не подключиться. Выход: Radmin VPN / ZeroTier." % ip
-			ok = false
-		else:
-			msg = "Порт %d открыт на роутере (UPnP), внешний адрес %s." % [port, ip]
-	call_deferred("_upnp_done", u, ok, ip, msg)
+func retry_publication()->void:
+	if mode!="host":return
+	if lobby!=null and lobby.enabled():
+		lobby.address_changed()
+	if _upnp_thread==null and not upnp_ok and room.get("upnp",true) and not OS.get_cmdline_user_args().has("--no_upnp"):
+		_start_upnp(port)
 
+func room_status()->String:
+	var state:="Закрытая комната"
+	if room.get("public",true):
+		state="Только локальная сеть"
+		if lobby!=null and lobby.enabled():state=lobby.publication()
+	var route:="Порт не проверен"
+	if upnp_ok:route="UPnP · UDP %d"%port
+	elif _upnp_thread!=null:route="UPnP…"
+	elif _upnp!=null:route="Нет публичного IPv4"
+	elif upnp_msg!="":route="UPnP недоступен"
+	elif lobby!=null and lobby.punch_on() and room.get("punch",true):route="Прямое соединение через NAT"
+	return Lang.t(state)+"  /  "+Lang.t(route)
 
-func _upnp_done(u: UPNP, ok: bool, ip: String, msg: String) -> void:
-	if _upnp_thread:
-		_upnp_thread.wait_to_finish()
-		_upnp_thread = null
-	_upnp = u
-	upnp_ok = ok and mode == "host"
-	ext_ip = ip
-	upnp_msg = msg
-	if game != null and is_instance_valid(game) and mode == "host":
-		game.notify(msg, Color(0.6, 0.9, 1) if ok else Color(1, 0.8, 0.5))
+func _upnp_work(pt:int)->Dictionary:
+	var u:=UPNP.new()
+	for filter in ["InternetGatewayDevice","ssdp:all"]:
+		if u.discover(1800,2,filter)==UPNP.UPNP_RESULT_SUCCESS and u.get_gateway()!=null and u.get_gateway().is_valid_gateway():
+			break
+	if u.get_device_count()==0 or u.get_gateway()==null or not u.get_gateway().is_valid_gateway():return {}
+	# Some IGDs reject a lease duration, others require a positive one.
+	var rc:=u.add_port_mapping(pt,pt,"Frontier Corp","UDP",0)
+	var lease:=false
+	if rc!=UPNP.UPNP_RESULT_SUCCESS:
+		rc=u.add_port_mapping(pt,pt,"Frontier Corp","UDP",3600)
+		lease=rc==UPNP.UPNP_RESULT_SUCCESS
+	if rc!=UPNP.UPNP_RESULT_SUCCESS:return {}
+	return {"u":u,"ip":u.query_external_address(),"lease":lease}
 
+var _renew_at:=0
+func _collect_mapping(apply:bool)->void:
+	var result:Dictionary=_upnp_thread.wait_to_finish()
+	_upnp_thread=null
+	if result.has("u"):_upnp=result.u
+	if not apply:return
+	_renew_at=Time.get_ticks_msec()+3000000 if result.get("lease",false) else 0
+	var ip:=str(result.get("ip",""))
+	upnp_ok=result.has("u") and not _private_ip(ip)
+	ext_ip=ip if upnp_ok else ""
+	upnp_msg=Lang.t("Роутер не подтвердил открытие порта.")
+	if upnp_ok:upnp_msg=Lang.t("Роутер открыл порт UDP %d. Доступ извне не проверен.")%port
+	elif result.has("u"):upnp_msg=Lang.t("У роутера нет публичного IPv4. Может понадобиться ретранслятор.")
+	if lobby!=null:lobby.address_changed()
+	if is_instance_valid(game) and mode=="host":game.notify(upnp_msg,Color(0.6,0.9,1) if upnp_ok else Color(1,0.8,0.5))
 
-# ---------------------------------------------------------------- список комнат в локальной сети
+func _close_mapping()->void:
+	if _upnp_thread!=null:_collect_mapping(false)
+	if _upnp!=null:_upnp.delete_port_mapping(port,"UDP")
+	_upnp=null
+	_renew_at=0
+	upnp_ok=false
+	ext_ip=""
+	upnp_msg=""
+
+func _exit_tree()->void:
+	_close_mapping()
 
 func _announce() -> void:
 	var cd := codes()

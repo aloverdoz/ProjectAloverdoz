@@ -895,7 +895,8 @@ func _build_windows() -> void:
 	_win("records", "РЕКОРДЫ И МАСТЕРСТВО", 600, _refresh_records)
 	_win("scan", "СКАНЕР РЕСУРСОВ", 600, _refresh_scan)
 	_win("settings", "НАСТРОЙКИ", 640, _refresh_settings)
-	_win("pause", "ПАУЗА", 320, _refresh_pause)
+	_win("pause", "ПАУЗА", 360, _refresh_pause)
+	_win("report","Сообщить об ошибке",530,_refresh_report)
 	_win("layout","Панели интерфейса",420,_layout_editor)
 	_win("help", "КАК ИГРАТЬ", 620, _refresh_help)
 	_win("saves", "СОХРАНЕНИЯ", 600)
@@ -4696,11 +4697,33 @@ func _refresh_blueprints() -> void:
 	w.body.add_child(UI.small("G — выделить здания мышью · R — повернуть · ЛКМ — поставить · ПКМ — убрать чертёж из руки"))
 
 
+func _refresh_report()->void:
+	var w:Win=windows.report
+	if w.body.get_child_count()==0:UI.report_form(w.body,game)
+
 func _refresh_pause() -> void:
 	var w: Win = windows.pause
 	if w.body.get_child_count() > 0:
 		return
 	w.title_lbl.text = DB.tx("pause_title", "ПАУЗА")
+	if Net.mode=="host":
+		var state:=UI.small(Net.room_status())
+		state.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		state.custom_minimum_size.x=280
+		w.body.add_child(state)
+		var pulse:=Timer.new()
+		state.add_child(pulse)
+		pulse.process_mode=Node.PROCESS_MODE_ALWAYS
+		pulse.timeout.connect(func():
+			if state.is_visible_in_tree():state.text=Net.room_status())
+		pulse.start(1.0)
+		var retry:=UI.button("Повторить подключение",func():Net.retry_publication())
+		w.body.add_child(retry)
+		retry.pressed.connect(func():
+			retry.disabled=true
+			var timer:=get_tree().create_timer(10.0)
+			timer.timeout.connect(func():
+				if is_instance_valid(retry):retry.disabled=false))
 	var list: Array = DB.menu("pause_buttons", [])
 	if list.is_empty():
 		list = [{"id": "resume"}, {"id": "save"}, {"id": "load"}, {"id": "settings"}, {"id": "help"}, {"id": "menu"}, {"id": "quit"}]
@@ -4734,6 +4757,7 @@ func _refresh_pause() -> void:
 		if id == "settings":
 			w.body.add_child(UI.button("Управление фабрикой · F5",func():close("pause");game.works.toggle()))
 			w.body.add_child(UI.button("Панели интерфейса",func(): close("pause"); open("layout")))
+			w.body.add_child(UI.button("Сообщить об ошибке",func():close("pause");open("report")))
 		var b := UI.button(txt, cb)
 		b.custom_minimum_size = Vector2(0, 40)
 		w.body.add_child(b)

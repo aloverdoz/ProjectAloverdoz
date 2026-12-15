@@ -34,7 +34,7 @@
   {
    "id": "net",
    "text": "@m_net",
-   "show": false
+   "show": true
   },
   {
    "id": "editor",

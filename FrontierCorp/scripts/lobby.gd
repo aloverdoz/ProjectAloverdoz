@@ -112,7 +112,7 @@ func _process(delta: float) -> void:
 		var np: int = net.peers.size()
 		if _pub_t <= 0.0 or (np != _last_players and _pub_t < float(cfg().get("lobby_every", 240)) - 30.0):
 			publish()
-	elif my_id != "" and net.mode != "host":
+	elif my_id != "":
 		publish_closed()
 	if listing:
 		_get_t -= delta
@@ -141,7 +141,22 @@ static func _key_hash(k: String) -> String:
 	return k.sha256_text().left(16)
 
 
+var _listed:=false
+var _pending_close:Dictionary={}
+var _sending_close:=false
+func publication()->String:
+	if _pub_failed:return "Ошибка публикации комнаты"
+	if _listed:return "Комната в общем списке"
+	if pub_ip=="" and get_parent().ext_ip=="":return "Определяем внешний адрес"
+	return "Публикуем комнату…"
+
+func address_changed()->void:
+	_pub_t=0.0
+
 func publish() -> void:
+	if _busy_pub:
+		_pub_t=1.0
+		return
 	var net = get_parent()
 	_pub_t = float(cfg().get("lobby_every", 240))
 	_last_players = net.peers.size()
@@ -158,7 +173,12 @@ func publish() -> void:
 func publish_closed() -> void:
 	if my_id == "":
 		return
-	_send({"fc": 18, "id": my_id, "closed": true, "t": int(Time.get_unix_time_from_system()), "key": _key})
+	var closing:={"fc":18,"id":my_id,"closed":true,"t":int(Time.get_unix_time_from_system()),"key":_key}
+	if _busy_pub:_pending_close=closing
+	else:_send(closing)
+	_listed=false
+	_pub_failed=false
+	_pub_t=0.0
 	my_id = ""
 	_last_players = -1
 
@@ -167,13 +187,22 @@ func _send(d: Dictionary) -> void:
 	if _busy_pub:
 		return
 	_busy_pub = true
+	_sending_close=d.get("closed",false)
 	var err := _pub.request("%s/%s" % [base_url(), topic()], ["Content-Type: text/plain"], HTTPClient.METHOD_POST, JSON.stringify(d))
 	if err != OK:
 		_busy_pub = false
+		_pub_failed=true
+		_pub_t=5.0
 
 
 func _on_pub(result: int, code: int, _h, _b) -> void:
 	_busy_pub = false
+	if not _pending_close.is_empty():
+		var closing:=_pending_close
+		_pending_close={}
+		_send(closing)
+		return
+	if _sending_close:return
 	var net = get_parent()
 	if result != HTTPRequest.RESULT_SUCCESS or code >= 300:
 		if net.mode == "host" and net.game != null:
@@ -182,7 +211,8 @@ func _on_pub(result: int, code: int, _h, _b) -> void:
 		_pub_failed = true
 	else:
 		_pub_failed = false
-
+		if not _listed and is_instance_valid(net.game):net.game.notify(Lang.t("Комната в общем списке"),Color("#72e3c2"))
+		_listed=true
 
 func _ask_ip() -> void:
 	var u := str(cfg().get("ip_url", "https://api.ipify.org"))
@@ -193,14 +223,18 @@ func _ask_ip() -> void:
 
 func _on_ip(result: int, code: int, _h, body: PackedByteArray) -> void:
 	var s := body.get_string_from_utf8().strip_edges()
-	if result == HTTPRequest.RESULT_SUCCESS and code < 300 and s.is_valid_ip_address():
+	if result == HTTPRequest.RESULT_SUCCESS and code < 300 and s.is_valid_ip_address() and not Net._private_ip(s):
 		pub_ip = s
+		address_changed()
 	else:
 		pub_ip = ""
 
 
 ## Обновить список (страница «Сетевая игра» делает это сама раз в 15 с; кнопка «Обновить» — сразу).
 func refresh() -> void:
+	if not enabled():
+		msg=Lang.t("Только локальная сеть")
+		return
 	_get_t = 15.0
 	if _busy_get:
 		return

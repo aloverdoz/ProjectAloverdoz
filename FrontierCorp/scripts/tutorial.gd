@@ -32,6 +32,21 @@ static func steps(island_mode := false) -> Array:
 	return s if s is Array else []
 
 
+var _strategy_steps:Array=[]
+func _course()->Array:
+	var island:bool=game!=null and game.island!=null
+	if not island or not game.strategy:return steps(island)
+	if _strategy_steps.is_empty():
+		_strategy_steps=[
+			{"title":"Первая смена","goal":"have","item":"stone","n":5,"text":"Удерживайте ЛКМ на стартовом месторождении у монумента. Соберите пять камней.","can_skip":true},
+			{"title":"Груз на горизонте","goal":"next","text":"Нажмите на ящик или бочку в воде. В стратегии добыча сразу попадёт в рюкзак. Удочка не нужна."},
+			{"title":"Заказ монумента","goal":"open","window":"building","text":"Нажмите на монумент. Сверьте заказ с запасами и внесите припасы до срока, чтобы сохранить берег.","can_skip":true},
+			{"title":"Участок 1×1","goal":"island_expand","text":"Выберите расширение острова в монументе. R меняет размер участка. Цена видна слева. Купите клетку у берега.","can_skip":true},
+			{"title":"Первая плавка","goal":"build","building":"furnace","text":"Откройте строительство (B). Поставьте каменную печь и загрузите железную руду и топливо.","can_skip":true},
+			{"title":"Управление фабрикой","goal":"open","window":"works","text":"Нажмите F5 и выберите ресурс. График сравнивает выпуск и расход на рецепты. В диагностике можно подсветить заторы.","can_skip":true},
+			{"title":"Следующая технология","goal":"open","window":"tech","text":"Нажмите J и выберите технологию. В мирной игре лаборатория даёт очки исследований за железные слитки.","can_skip":true}]
+	return _strategy_steps
+
 func setup(g) -> void:
 	game = g
 	glow = Glow.new()
@@ -46,8 +61,8 @@ func setup(g) -> void:
 func start_new() -> void:
 	step = 0
 	walked = 0.0
-	done = not bool(cfg().get("enabled", true)) or steps(game != null and game.island != null).is_empty()
-	if game != null and bool(game.get("strategy")):
+	done = not bool(cfg().get("enabled", true)) or _course().is_empty()
+	if game != null and game.island==null and bool(game.get("strategy")):
 		done = true   # A16-5: обучение — для героя; в «Стратегии» героя нет
 	active = not done
 	_enter()
@@ -55,7 +70,7 @@ func start_new() -> void:
 
 func restart() -> void:
 	done = false
-	active = not steps(game != null and game.island != null).is_empty()
+	active = not _course().is_empty()
 	step = 0
 	walked = 0.0
 	_enter()
@@ -81,7 +96,7 @@ func load_dict(d) -> void:
 		card.visible = false
 		return
 	step = int(d.get("step", 0))
-	done = bool(d.get("done", false)) or step >= steps(game != null and game.island != null).size()
+	done = bool(d.get("done", false)) or step >= _course().size()
 	active = not done
 	_enter()
 	walked = float(d.get("walked", 0.0))   # A-6 r10: после _enter (он обнуляет пройденное на новом шаге)
@@ -92,7 +107,7 @@ func _enter() -> void:
 	_done_t = -1.0
 	_sig = ""
 	demolished = 0
-	if active and step >= steps(game != null and game.island != null).size():
+	if active and step >= _course().size():
 		active = false
 		done = true
 	card.visible = active
@@ -105,7 +120,7 @@ func _enter() -> void:
 
 
 func cur() -> Dictionary:
-	var s := steps(game != null and game.island != null)
+	var s := _course()
 	return s[step] if step < s.size() and s[step] is Dictionary else {}
 
 
@@ -226,7 +241,7 @@ func _build_card() -> void:
 	var v := UI.vbox(8)
 	card.add_child(v)
 	var top := UI.hbox(8)
-	var tag := UI.label("ОБУЧЕНИЕ · ШАГ %d ИЗ %d" % [step + 1, steps(game != null and game.island != null).size()], 12, UI.ACCENT)
+	var tag := UI.label("ОБУЧЕНИЕ · ШАГ %d ИЗ %d" % [step + 1, _course().size()], 12, UI.ACCENT)
 	tag.add_theme_font_override("font", UI.bold())
 	top.add_child(tag)
 	top.add_child(UI.spacer())
@@ -234,9 +249,14 @@ func _build_card() -> void:
 	sk.add_theme_font_size_override("font_size", UI.fs(12))
 	top.add_child(sk)
 	v.add_child(top)
+	var heading:=UI.hbox(7)
+	if s.has("item"):heading.add_child(UI.item_icon(str(s.item),32))
+	elif s.has("building"):heading.add_child(UI.building_icon(str(s.building),36))
 	var t := UI.title(DB.t(str(s.get("title", ""))), 21)
+	t.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(t)
+	heading.add_child(t)
+	v.add_child(heading)
 	var body := UI.rich(keys(Lang.t(DB.t(str(s.get("text", ""))))), 15)   # A-3 r5: сначала перевод, потом клавиши
 	body.custom_minimum_size = Vector2(UI.ws(370), 0)
 	v.add_child(body)
