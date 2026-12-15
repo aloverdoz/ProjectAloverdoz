@@ -161,8 +161,19 @@ class Win extends PanelContainer:
 		if room < 180.0:
 			room = maxf(180.0, bottom - 16.0 - chrome)   # совсем мало места — тогда окно поднимается
 		var want := room if id == "building" else minf(body.get_combined_minimum_size().y, room)
-		if id == "inventory" and user_size.x <= 0.0:
-			custom_minimum_size.x = minf(vs.x-12.0, maxf(480.0,vs.x*.56))
+		if id=="inventory" or id=="building":
+			var width:=user_size.x if user_size.x>0 else (maxf(480.0,vs.x*.56) if id=="inventory" else base_w)
+			if hud.is_open("building") and hud.is_open("inventory"):
+				var right:Win=hud.windows.inventory
+				var left:Win=hud.windows.building
+				var room_x:=vs.x-28.0
+				var reserved:=maxf(440.0,right.get_minimum_size().x)
+				var left_width:=clampf(left.user_size.x if left.user_size.x>0 else left.base_w,320.0,maxf(320.0,room_x-reserved))
+				width=left_width if id=="building" else minf(width,room_x-maxf(left_width,left.get_minimum_size().x))
+			width=clampf(width,220.0,maxf(220.0,vs.x-12.0))
+			if absf(custom_minimum_size.x-width)>.5:
+				custom_minimum_size.x=width
+				size.x=width
 		if user_size.y > 0.0:
 			want = clampf(user_size.y - chrome, 60.0, maxf(60.0, room))
 		if absf(scroll.custom_minimum_size.y - want) > 1.0:
@@ -865,7 +876,7 @@ func _win(id: String, title: String, w: float, refresher := Callable()) -> Win:
 	win.body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	win.scroll = ScrollContainer.new()
 	win.scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
-	win.scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	win.scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if id=="building" else ScrollContainer.SCROLL_MODE_DISABLED
 	win.scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	win.scroll.add_child(win.body)
 	v.add_child(win.scroll)
@@ -1339,6 +1350,19 @@ func update(delta: float) -> void:
 			refreshers[id].call()
 		if windows[id].visible and windows[id] is Win:
 			windows[id].fit(vs, bottom)
+	if is_open("building") and is_open("inventory"):
+		var left:Win=windows.building
+		var right:Win=windows.inventory
+		if left.home_y>=0 and right.home_y>=0 and left.position.x+left.size.x+12>right.position.x:
+			var space:=vs.x-left.size.x-right.size.x
+			if space>=20:
+				left.position.x=floorf((space-12)*.5)
+				right.position.x=left.position.x+left.size.x+12
+			elif _auto_inv:
+				close("inventory")
+			else:
+				var upper:Win=right if right.get_index()>left.get_index() else left
+				close("building" if upper==right else "inventory")
 	_update_custom_windows()
 
 
@@ -4366,7 +4390,7 @@ func _refresh_trade() -> void:
 	w.title_lbl.text = DB.tx("trade_title", "ТОРГОВАЯ СТАНЦИЯ «ОРБИТА-7»")
 	var hd: RichTextLabel = w.get_meta("head")
 	hd.text = DB.t(DB.tx("trade_head", "Кредиты: [color=#ffd36b]{credits}[/color]. Станция забирает товар сначала со склада штаба, потом из рюкзака, и присылает челнок."), {"credits": game.credits}) + (
-		"\n[color=#ff8aa0]Станция платит вдвое меньше Чёрного рынка — продавать выгоднее там.[/color]" if Blocks.econ_on() else "")
+		"\n[color=#ff8aa0]Чёрный рынок платит больше станции.[/color]" if Blocks.econ_on() else "")
 	var stored: Dictionary = hq.inv.totals() if hq else {}
 	var carried: Dictionary = game.player.inv.totals()
 	for r in w.get_meta("rows"):
@@ -6402,6 +6426,12 @@ func _open_stock() -> void:
 	_update_depot_bar()
 
 func _depot_controls(w: Win) -> void:
+	if game.island!=null and not Net.is_client():
+		var sharks:=CheckBox.new()
+		sharks.text=Lang.t("Акулы у берега")
+		sharks.button_pressed=game.brood.sea.sharks_on(game)
+		sharks.toggled.connect(func(on):game.brood.sea.toggle_sharks(game,on))
+		w.body.add_child(sharks)
 	w.body.add_child(UI.button("Логова роя",func():
 		if not windows.has("hives"):_win("hives","Логова роя",580,game.brood.overview)
 		open("hives")))

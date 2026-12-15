@@ -7,9 +7,9 @@ if exist FrontierCorp-Windows (
  exit /b 1
 )
 set "bundle=FrontierCorp-Windows-x64.zip"
-if not exist "%bundle%" curl.exe -fL --retry 3 -o "%bundle%.part" "https://github.com/aloverdoz/ProjectAloverdoz/releases/download/frontier-ocean-45/FrontierCorp-Windows-x64.zip" || goto failed
+if not exist "%bundle%" curl.exe -fL --retry 3 -o "%bundle%.part" "https://github.com/aloverdoz/ProjectAloverdoz/releases/download/frontier-ocean-46/FrontierCorp-Windows-x64.zip" || goto failed
 if exist "%bundle%.part" move /y "%bundle%.part" "%bundle%" >nul || goto failed
-certutil -hashfile "%bundle%" SHA256 | findstr /i b6a58ece6e9fa3e3aaf7a226826bf3819662165b2d1b2529732c3ac32811ddca >nul || goto failed
+certutil -hashfile "%bundle%" SHA256 | findstr /i 206f662b6e89bf0dc1424d39a4ffa992e3791b9d7f423b116a6e1e73db7f974b >nul || goto failed
 mkdir FrontierCorp-Windows || goto failed
 tar.exe -xf "%bundle%" -C FrontierCorp-Windows || goto failed
 echo Ready. Open FrontierCorp-Windows and run FrontierCorp.exe.

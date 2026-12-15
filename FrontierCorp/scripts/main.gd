@@ -3779,6 +3779,9 @@ func _cmd_impl(name: String, a: Dictionary):
 			if jb == null or jb.dead or jb.beh != "belt":
 				return null
 			var jcell: Vector2i = jb.cell
+			if factory.router_blocked("mole_junction",jcell):
+				notify_once("router_spacing",Lang.t("Между узлами логистики нужна хотя бы одна клетка ленты"),Color.ORANGE)
+				return null
 			var jfree: bool = flags.get("free_build", false)
 			if Tech.building_locked("mole_junction") and not jfree:
 				return null
@@ -4113,7 +4116,7 @@ func placement_requirements() -> Array:
 		var need := int(price[id])
 		if need <= 0: continue
 		var have := int(credits if field_selection >= 0 else count.call(id))
-		var title := Lang.t("Кредиты" if field_selection >= 0 else DB.item_name(id))
+		var title := Lang.t("Кредиты" if id=="credits" else DB.item_name(id))
 		rows.append([id, title, have, need])
 	return rows
 
@@ -4144,6 +4147,7 @@ func _scaled_cost(t: String) -> Dictionary:
 	var out := {}
 	for id in cost:
 		out[id] = maxi(1, ceili(int(cost[id]) * k))
+		if id=="credits":out[id]=int(cost[id])
 		if id == "crystal" and t in ["bus_send","bus_receive"]: out[id] = int(cost[id])
 	return out
 
@@ -4622,7 +4626,7 @@ func _old_economy() -> void:
 ## 1.1.8: сколько платят за 1 штуку при экономике на кредитах: как Чёрный рынок × доля канала (станция, заказы),
 ## с учётом того, как цена просела от продаж. Дробное — доли кредита копятся.
 func sell_value(id: String, channel := "station_k") -> float:
-	return Blocks.bm_value(self, id) * price_mult.get(id, 1.0) * float(Blocks.econ().get(channel, 0.5))
+	return Blocks.bm_value(self, id, false) * price_mult.get(id, 1.0) * float(Blocks.econ().get(channel, 0.5))
 
 
 ## Кредиты для показа: 0.001, 0.25, 3.5, 120.

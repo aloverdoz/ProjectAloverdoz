@@ -85,7 +85,7 @@ func _ready() -> void:
 	v.add_child(title)
 	var st := DB.t(DB.menu("subtitle", ""))
 	var sub := UI.label(st if st != "" else "%s %s" % [DB.tx("version", "версия"), DB.game_version()], 15, UI.DIM)
-	sub.text="BUILD 45    /    "+Lang.t("Подготовка к открытой бете")+"    ·    "+sub.text
+	sub.text="BUILD 46    /    "+Lang.t("Подготовка к открытой бете")+"    ·    "+sub.text
 	sub.add_theme_color_override("font_color",Color("#9be2d9"))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	v.add_child(sub)

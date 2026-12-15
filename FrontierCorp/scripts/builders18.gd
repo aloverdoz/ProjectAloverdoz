@@ -203,6 +203,9 @@ func _can_pay(cost: Dictionary) -> String:
 		return "нет штаба"
 	var miss := []
 	for k in cost:
+		if k=="credits":
+			if game.credits<int(cost[k]):miss.append(DB.item_name(k)+" "+str(int(cost[k])-game.credits))
+			continue
 		if f.hq.inv.count(k) < int(cost[k]):
 			miss.append("%s %d" % [DB.item_name(k), int(cost[k]) - f.hq.inv.count(k)])
 	return ", ".join(miss)
@@ -435,7 +438,8 @@ func _rebuild(b, s: Dictionary, r: Dictionary) -> void:
 	var free_was: bool = game.flags.get("free_build", false)
 	if not free_was:
 		for k in cost:
-			f.hq.inv.remove(k, int(cost[k]))
+			if k=="credits":game.credits-=int(cost[k])
+			else:f.hq.inv.remove(k, int(cost[k]))
 	game.flags["free_build"] = true
 	var own0 := str(r.get("owner", ""))
 	var nb = game.cmd("place", {"type": r.type, "cell": r.cell, "dir": r.dir, "owner": own0 if own0 != "" else str(b.bstate.get("owner", Net._self().nick if Net.active() else ""))})
@@ -444,7 +448,8 @@ func _rebuild(b, s: Dictionary, r: Dictionary) -> void:
 		# не встало — вернуть ресурсы
 		if not free_was:
 			for k in cost:
-				f.hq.inv.add(k, int(cost[k]))
+				if k=="credits":game.credits+=int(cost[k])
+				else:f.hq.inv.add(k, int(cost[k]))
 		r.claim = null
 		return
 	nb.paid = {} if free_was else cost

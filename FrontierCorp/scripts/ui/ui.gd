@@ -519,6 +519,11 @@ static func item_option(menu:OptionButton,id:String,index:=-1,caption:=""):
 
 
 static func item_icon(id: String, size := 36) -> Control:
+	if id=="credits":
+		var coin:=label("₵",size,Color.GOLD)
+		coin.custom_minimum_size=Vector2(size,size)
+		coin.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		return coin
 	if not DB.is_known(id):
 		# ещё не найденный ресурс — знак вопроса
 		var q := Panel.new()
@@ -666,6 +671,7 @@ static func item_links(id: String) -> Dictionary:
 
 ## Подсказка к предмету: что это, свойства, откуда берётся, куда идёт.
 static func item_tip(id: String, n := 0) -> String:
+	if id=="credits":return Lang.t("Кредиты")
 	if not DB.is_known(id):
 		return "Неизвестный ресурс\nНайдите его, чтобы узнать, что это"
 	var it := DB.item(id)
@@ -896,7 +902,7 @@ static func report_form(v:Control, game=null)->void:
 	desc.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
 	desc.custom_minimum_size.y=125
 	v.add_child(desc)
-	var info:="Frontier Corp 0.7.13 · 45 · %s · %s · %s"%[OS.get_name(),Lang.current(),str(DisplayServer.window_get_size())]
+	var info:="Frontier Corp 0.7.13 · 46 · %s · %s · %s"%[OS.get_name(),Lang.current(),str(DisplayServer.window_get_size())]
 	if game!=null:
 		info+="\nDay %d · %d buildings · %s · %s · %d FPS"%[game.day_n,game.factory.all.size(),"island" if game.island!=null else "mainland",Net.mode if Net.mode!="" else "solo",Engine.get_frames_per_second()]
 	var data:=small(info)
@@ -912,7 +918,7 @@ static func report_form(v:Control, game=null)->void:
 		result.text=Lang.t("Скопировано"))
 	actions.add_child(copy)
 	var send:=button("Открыть черновик на GitHub",func():
-		var url:="https://github.com/aloverdoz/ProjectAloverdoz/issues/new?title="+("[45] "+title_edit.text).uri_encode()+"&body="+(desc.text+"\n\n"+info).uri_encode()
+		var url:="https://github.com/aloverdoz/ProjectAloverdoz/issues/new?title="+("[46] "+title_edit.text).uri_encode()+"&body="+(desc.text+"\n\n"+info).uri_encode()
 		if url.length()>7000 or OS.shell_open(url)!=OK:result.text=Lang.t("Скопируйте отчёт и откройте GitHub вручную."))
 	actions.add_child(send)
 	var validate:=func():

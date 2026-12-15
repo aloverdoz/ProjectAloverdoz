@@ -7555,7 +7555,12 @@
   "Проверка конвейера": "Check your belt",
   "Следите за стрелками. У ленты один вход. Для двух источников нужен соединитель. Если выпуск остановился, проверьте свободное место на выходе и откройте диагностику (F5).": "Follow the arrows. A belt has one input. Use a merger for two sources. If production stops, check the output for free space and open diagnostics (F5).",
   "Оборона берега": "Coastal defense",
-  "Резерв %d / %d · осталось %.1f сут.": "Reserve %d / %d · %.1f days left"
+  "Резерв %d / %d · осталось %.1f сут.": "Reserve %d / %d · %.1f days left",
+  "Акулы у берега": "Coastal sharks",
+  "Главная шина": "Main bus",
+  "Чёрный рынок платит больше станции.": "The black market pays more than the station.",
+  "Между узлами логистики нужна хотя бы одна клетка ленты": "Leave at least one belt tile between logistics nodes",
+  "10 000 ед./мин за 100 000 кредитов на клетку. Подключайте линии через соединители. Повторная установка усиливает шину до ×10.": "10,000/min for 100,000 credits per tile. Connect lines with mergers. Build on top to upgrade up to ×10."
  },
  "es": {
   "РЕСУРСЫ · ЕСТЬ / НУЖНО": "RECURSOS · HAY / COSTE",
@@ -15113,7 +15118,12 @@
   "Проверка конвейера": "Revisa la cinta",
   "Следите за стрелками. У ленты один вход. Для двух источников нужен соединитель. Если выпуск остановился, проверьте свободное место на выходе и откройте диагностику (F5).": "Sigue las flechas. La cinta tiene una entrada. Para dos fuentes usa un combinador. Si la producción se detiene, comprueba el espacio de salida y abre el diagnóstico (F5).",
   "Оборона берега": "Defensa costera",
-  "Резерв %d / %d · осталось %.1f сут.": "Reserva %d / %d · quedan %.1f días"
+  "Резерв %d / %d · осталось %.1f сут.": "Reserva %d / %d · quedan %.1f días",
+  "Акулы у берега": "Tiburones costeros",
+  "Главная шина": "Cinta troncal",
+  "Чёрный рынок платит больше станции.": "El mercado negro paga más que la estación.",
+  "Между узлами логистики нужна хотя бы одна клетка ленты": "Deja al menos una casilla de cinta entre nodos logísticos",
+  "10 000 ед./мин за 100 000 кредитов на клетку. Подключайте линии через соединители. Повторная установка усиливает шину до ×10.": "10 000/min por 100 000 créditos por casilla. Usa combinadores. Construye encima para mejorar hasta ×10."
  },
  "fr": {
   "РЕСУРСЫ · ЕСТЬ / НУЖНО": "STOCK / COÛT",
@@ -22671,7 +22681,12 @@
   "Проверка конвейера": "Vérifier le convoyeur",
   "Следите за стрелками. У ленты один вход. Для двух источников нужен соединитель. Если выпуск остановился, проверьте свободное место на выходе и откройте диагностику (F5).": "Suivez les flèches. Un convoyeur a une entrée. Reliez deux sources avec un combineur. En cas d’arrêt, vérifiez l’espace en sortie et ouvrez le diagnostic (F5).",
   "Оборона берега": "Défense côtière",
-  "Резерв %d / %d · осталось %.1f сут.": "Réserve %d / %d · reste %.1f j"
+  "Резерв %d / %d · осталось %.1f сут.": "Réserve %d / %d · reste %.1f j",
+  "Акулы у берега": "Requins côtiers",
+  "Главная шина": "Convoyeur principal",
+  "Чёрный рынок платит больше станции.": "Le marché noir paie plus que la station.",
+  "Между узлами логистики нужна хотя бы одна клетка ленты": "Laissez au moins une case de convoyeur entre les nœuds logistiques",
+  "10 000 ед./мин за 100 000 кредитов на клетку. Подключайте линии через соединители. Повторная установка усиливает шину до ×10.": "10 000/min pour 100 000 crédits par case. Utilisez des combineurs. Superposez les segments pour atteindre ×10."
  },
  "de": {
   "РЕСУРСЫ · ЕСТЬ / НУЖНО": "VORRAT / BEDARF",
@@ -30229,6 +30244,11 @@
   "Проверка конвейера": "Förderband prüfen",
   "Следите за стрелками. У ленты один вход. Для двух источников нужен соединитель. Если выпуск остановился, проверьте свободное место на выходе и откройте диагностику (F5).": "Achte auf die Pfeile. Ein Band hat einen Eingang. Verbinde zwei Quellen mit einem Zusammenführer. Bei Stillstand prüfe den Platz am Ausgang und öffne die Diagnose (F5).",
   "Оборона берега": "Küstenverteidigung",
-  "Резерв %d / %d · осталось %.1f сут.": "Vorrat %d / %d · noch %.1f Tage"
+  "Резерв %d / %d · осталось %.1f сут.": "Vorrat %d / %d · noch %.1f Tage",
+  "Акулы у берега": "Haie vor der Küste",
+  "Главная шина": "Hauptband",
+  "Чёрный рынок платит больше станции.": "Der Schwarzmarkt zahlt mehr als die Station.",
+  "Между узлами логистики нужна хотя бы одна клетка ленты": "Zwischen Logistikknoten muss mindestens ein Förderbandfeld liegen.",
+  "10 000 ед./мин за 100 000 кредитов на клетку. Подключайте линии через соединители. Повторная установка усиливает шину до ×10.": "10.000/min für 100.000 Credits pro Feld. Nutze Zusammenführer. Überbauen erhöht die Leistung bis auf ×10."
  }
 }

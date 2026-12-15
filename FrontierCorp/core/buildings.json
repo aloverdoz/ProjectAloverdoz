@@ -4130,5 +4130,22 @@
    "buildable": false,
    "landmark": true
   }
+ },
+ "main_bus": {
+  "name": "Главная шина",
+  "desc": "10 000 ед./мин за 100 000 кредитов на клетку. Подключайте линии через соединители. Повторная установка усиливает шину до ×10.",
+  "category": "logistics",
+  "behavior": "belt",
+  "cost": {
+   "credits": 100000
+  },
+  "model": "belt_mk5",
+  "hp": 400,
+  "size": 1,
+  "params": {
+   "per_min": 10000,
+   "any_ground": true
+  },
+  "sounds": {}
  }
 }

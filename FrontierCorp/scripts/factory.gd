@@ -379,6 +379,7 @@ func _make_belt_renderer(bt: String) -> void:
 	var parts := ModelLib.parts_of(belt_model, false)
 	if parts.size() > 0:
 		edge = parts[0][3]
+	if bt=="main_bus":edge=Color("#24d6e5")
 	var sp := belt_rate(bt)
 	for k in [0, 1, -1]:
 		var bm := ShaderMaterial.new()
@@ -394,7 +395,7 @@ func _make_belt_renderer(bt: String) -> void:
 				var m: Material = pt[1]
 				if m is ShaderMaterial and (m as ShaderMaterial).shader == ModelLib.BELT_SHADER:
 					m = bm
-				r.add_part(pt[0], m, pt[2], pt[3], false, pt[4], pt[5])
+				r.add_part(pt[0], m, pt[2], edge if bt=="main_bus" else pt[3], false, pt[4], pt[5])
 		else:
 			r.add_part(_arc_mesh(k), bm, Transform3D.IDENTITY, edge, false)
 			# 13.10: у поворота те же борта, планки, стойки, ролики и ножки, что у прямого куска — изогнутые по дуге
@@ -871,6 +872,14 @@ func walkable(b: B) -> bool:
 	return b.beh in WALKABLE or DB.building(b.type).get("walkable", false)
 
 
+const ROUTERS := ["merger","splitter","junction","hq_link"]
+func router_blocked(type:String,cell:Vector2i)->bool:
+	if loading or DB.building(type).get("behavior","") not in ROUTERS:return false
+	for direction in DIRS:
+		var other:B=grid.get(World.wc(cell+direction))
+		if other!=null and not other.dead and other.beh in ROUTERS:return true
+	return false
+
 func can_place(type: String, cell: Vector2i) -> String:
 	var d := DB.building(type)
 	if d.is_empty():
@@ -881,6 +890,8 @@ func can_place(type: String, cell: Vector2i) -> String:
 		return DB.tx("strat_no_b", "В «Стратегии» это здание не нужно")
 	var player_cells: Array = game.player.occupied_cells() if game.player and not game.strategy else []   # в стратегии героя нет
 	var is_f: bool = d.get("behavior", "") == "foundation"
+	if router_blocked(type,cell):
+		return Lang.t("Между узлами логистики нужна хотя бы одна клетка ленты")
 	if type == "orbital_elevator" and game.island != null and all.any(func(b): return b.type == type):
 		return "Орбитальный лифт уже построен"
 	for c in footprint(type, cell):
@@ -1031,6 +1042,7 @@ func _store() -> Inventory:
 
 ## Сколько предметов доступно для стройки: инвентарь героя + склад штаба (или своей базы).
 func available(id: String, use_store := true) -> int:
+	if id=="credits":return game.credits
 	var n: int = game.player.inv.count(id)
 	var st := _store() if use_store else null
 	if st != null:
@@ -1063,6 +1075,9 @@ func can_afford(type: String) -> bool:
 func pay(cost: Dictionary, use_store := true) -> void:
 	for k in cost:
 		var need := int(cost[k])
+		if k=="credits":
+			game.credits-=need
+			continue
 		need -= game.player.inv.take_up_to(k, need)
 		if need > 0 and use_store and _store() != null:
 			_store().take_up_to(k, need)
@@ -1074,6 +1089,9 @@ func refund(cost: Dictionary) -> void:
 
 
 func give_player(id: String, n: int) -> void:
+	if id=="credits":
+		if not Net.is_client():game.credits+=n
+		return
 	# у подключившегося возврат за чужую команду не нужен: рюкзак и склад пришлёт хозяин
 	if Net.is_client() and Net._self().applying:
 		return
@@ -1335,6 +1353,7 @@ func _refresh_lifts(around: Array) -> void:
 
 
 func set_dir(b: B, d: int) -> void:
+	if b.dir!=d and b.beh=="belt":b.cfg.erase("held_inlet")
 	b.dir = d
 	bus_rev = -1
 	set_ports(b)
@@ -1653,6 +1672,12 @@ func _update_kind(b: B) -> void:
 		if rank > best:
 			best = rank
 			k = turn
+	# Keep a disconnected inlet even when another neighbour offers cargo.
+	if b.cfg.has("held_inlet"):
+		var held:=int(b.cfg.held_inlet)
+		k=posmod(held-b.dir-2,4)
+		if k==3:k=-1
+		if k==2:k=0
 	if k == b.kind:
 		return
 	_belt_r(b).remove(b)
@@ -1950,6 +1975,10 @@ func remove(b: B) -> void:
 		_link(nb)
 	for nb in around:
 		if nb.beh == "belt":
+			var side:int=(nb.dir+2+nb.kind)%4
+			if World.wc(nb.cell+DIRS[side]) in footprint(b.type,b.cell):
+				nb.cfg["held_inlet"]=side
+				nb.cfg["belt_in_side"]=side
 			_update_kind(nb)
 			_update_ports(nb)
 		elif nb.beh == "pipe":
@@ -1979,6 +2008,7 @@ func upgrade_target(t: String, cell: Vector2i):
 		return old
 	if old == null or old.beh == "foundation" or old == hq or old.type == t or old.cell != World.wc(cell):
 		return null
+	if router_blocked(t,cell):return null
 	if Tech.building_locked(t) and not game.flags.get("free_build", false):
 		return null
 	var d := DB.building(t)

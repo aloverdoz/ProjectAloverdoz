@@ -13,6 +13,26 @@ var defenses:=-1
 var repair_tick:=0.0
 var loaded:Dictionary={}
 
+var shark_mode:=-1
+func sharks_on(g)->bool:
+	return shark_mode==1 or (shark_mode<0 and g.brood.active())
+
+func toggle_sharks(g,on:bool):
+	if Net.is_client():return
+	shark_mode=1 if on else 0
+	if not on:
+		events.clear()
+		pending=0
+		loaded.clear()
+		for id in slots:
+			var s=slots[id]
+			if s.mob!=null and s.mob.alive:g.enemies.remove_silent(s.mob)
+			s.mob=null
+			s.mode=0
+	else:
+		day=-1
+	g.brood.sync(true)
+
 var rebuild:=false
 var lost:Dictionary={}
 var labels:Dictionary={}
@@ -82,7 +102,7 @@ func save(g)->Dictionary:
 	for c in lost:missing.append([c.x,c.y,lost[c]])
 	for id in loaded:
 		if not slots.has(id):rows.append(loaded[id])
-	return {"lost":missing,"rebuild":rebuild,"slots":rows,"day":day,"events":events.duplicate(),"pending":pending}
+	return {"shark_mode":shark_mode,"lost":missing,"rebuild":rebuild,"slots":rows,"day":day,"events":events.duplicate(),"pending":pending}
 
 func restore(g,data):
 	damage.clear()
@@ -90,6 +110,7 @@ func restore(g,data):
 	remote_targets=data.get("targets",[])
 	refresh_marks(g)
 	if Net.is_client() or not data.has("sea"):return
+	shark_mode=int(data.sea.get("shark_mode",-1))
 	rebuild=data.sea.get("rebuild",false)
 	lost.clear()
 	for r in data.sea.get("lost",[]):lost[Vector2i(r[0],r[1])]=float(r[2])
@@ -210,7 +231,7 @@ func update(g,dt:float):
 		rebuild_one(g,repair_tick)
 		refresh_marks(g)
 		repair_tick=0
-	var total:int=clampi(floori((g.world.island_cells.size()-10)/20.0),0,50) if g.brood.active() else 0
+	var total:int=clampi(floori((g.world.island_cells.size()-10)/20.0),0,50) if sharks_on(g) else 0
 	if total==0 and slots.is_empty():return
 	if count!=g.world.island_cells.size() or defenses!=g.factory.rev:bounds(g)
 	var now:float=g.brood.now()

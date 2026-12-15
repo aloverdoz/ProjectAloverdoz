@@ -338,7 +338,7 @@ func spawn(type: String, pos: Vector3, guard := false, from_net := false) -> E:
 	if Net.is_client() and not from_net:
 		return null
 	# 16: «Монстры на карте» выключены — враждебные роботы не появляются (торговцы и путники остаются)
-	if not from_net and game and not game.module("monsters") and not str(d.get("behavior", "")) in ["trader", "traveler"]:
+	if type!="reef_shark" and not from_net and game and not game.module("monsters") and not str(d.get("behavior", "")) in ["trader", "traveler"]:
 		return null
 	if game.island != null and d.get("behavior", "") in preload("res://scripts/npcs.gd").KINDS:
 		return null

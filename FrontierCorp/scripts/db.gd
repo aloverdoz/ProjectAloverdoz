@@ -311,6 +311,7 @@ func item(id: String) -> Dictionary:
 
 
 func item_name(id: String) -> String:
+	if id=="credits":return Lang.t("Кредиты")
 	if discovery and not is_known(id):
 		return "Неизвестный ресурс"
 	return data.items.get(id, {}).get("name", id)
