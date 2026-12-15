@@ -7545,7 +7545,17 @@
   "Акула атакует берег": "Shark attacking the shore",
   "Акула разрушила берег": "Shark destroyed a coastal tile",
   "Берег": "Shore",
-  "%d · %d д.": "%d · %d d"
+  "%d · %d д.": "%d · %d d",
+  "Красный знак на карте — атака акулы. Жёлтое кольцо — остров роя.": "A red marker warns of a shark attack. A gold ring marks a swarm island.",
+  "После гибели личинки подведите ленту с бетоном или камнем. Поддерживайте саркофаг 20 суток.": "Once the larva dies, feed concrete or stone into the nest by conveyor. Maintain the seal for 20 days.",
+  "Восстанавливать берег из запасов штаба": "Rebuild the shore with HQ supplies",
+  "Через минуту после атаки списывается цена клетки. Здания нужно отстроить заново.": "One minute after a tile is lost, HQ pays its current price if supplies are available. Rebuild structures manually.",
+  "Атакуют %d · повреждено %d": "Attacking sharks %d · damaged tiles %d",
+  "Потеряно %d": "Lost tiles %d",
+  "Проверка конвейера": "Check your belt",
+  "Следите за стрелками. У ленты один вход. Для двух источников нужен соединитель. Если выпуск остановился, проверьте свободное место на выходе и откройте диагностику (F5).": "Follow the arrows. A belt has one input. Use a merger for two sources. If production stops, check the output for free space and open diagnostics (F5).",
+  "Оборона берега": "Coastal defense",
+  "Резерв %d / %d · осталось %.1f сут.": "Reserve %d / %d · %.1f days left"
  },
  "es": {
   "РЕСУРСЫ · ЕСТЬ / НУЖНО": "RECURSOS · HAY / COSTE",
@@ -15093,7 +15103,17 @@
   "Акула атакует берег": "Tiburón atacando la costa",
   "Акула разрушила берег": "Un tiburón destruyó una casilla",
   "Берег": "Costa",
-  "%d · %d д.": "%d · %d d"
+  "%d · %d д.": "%d · %d d",
+  "Красный знак на карте — атака акулы. Жёлтое кольцо — остров роя.": "La señal roja indica un ataque de tiburón. El anillo dorado marca una isla del enjambre.",
+  "После гибели личинки подведите ленту с бетоном или камнем. Поддерживайте саркофаг 20 суток.": "Tras matar a la larva, lleva hormigón o piedra al nido por cinta. Mantén el sello 20 días.",
+  "Восстанавливать берег из запасов штаба": "Reconstruir la costa con recursos de la base",
+  "Через минуту после атаки списывается цена клетки. Здания нужно отстроить заново.": "Un minuto después de perder una casilla, la base paga el precio actual si hay recursos. Reconstruye los edificios a mano.",
+  "Атакуют %d · повреждено %d": "Tiburones al ataque %d · casillas dañadas %d",
+  "Потеряно %d": "Casillas perdidas %d",
+  "Проверка конвейера": "Revisa la cinta",
+  "Следите за стрелками. У ленты один вход. Для двух источников нужен соединитель. Если выпуск остановился, проверьте свободное место на выходе и откройте диагностику (F5).": "Sigue las flechas. La cinta tiene una entrada. Para dos fuentes usa un combinador. Si la producción se detiene, comprueba el espacio de salida y abre el diagnóstico (F5).",
+  "Оборона берега": "Defensa costera",
+  "Резерв %d / %d · осталось %.1f сут.": "Reserva %d / %d · quedan %.1f días"
  },
  "fr": {
   "РЕСУРСЫ · ЕСТЬ / НУЖНО": "STOCK / COÛT",
@@ -22641,7 +22661,17 @@
   "Акула атакует берег": "Requin à l’attaque",
   "Акула разрушила берег": "Une case côtière a été détruite",
   "Берег": "Rivage",
-  "%d · %d д.": "%d · %d j"
+  "%d · %d д.": "%d · %d j",
+  "Красный знак на карте — атака акулы. Жёлтое кольцо — остров роя.": "Une alerte rouge signale une attaque de requin. Un cercle doré indique une île de l’essaim.",
+  "После гибели личинки подведите ленту с бетоном или камнем. Поддерживайте саркофаг 20 суток.": "Après la mort de la larve, acheminez du béton ou de la pierre au nid par convoyeur. Entretenez le sarcophage pendant 20 jours.",
+  "Восстанавливать берег из запасов штаба": "Restaurer la côte avec les stocks du QG",
+  "Через минуту после атаки списывается цена клетки. Здания нужно отстроить заново.": "Une minute après la perte d’une case, le QG paie son prix actuel si le stock suffit. Reconstruisez les bâtiments manuellement.",
+  "Атакуют %d · повреждено %d": "Requins en attaque %d · cases touchées %d",
+  "Потеряно %d": "Cases perdues %d",
+  "Проверка конвейера": "Vérifier le convoyeur",
+  "Следите за стрелками. У ленты один вход. Для двух источников нужен соединитель. Если выпуск остановился, проверьте свободное место на выходе и откройте диагностику (F5).": "Suivez les flèches. Un convoyeur a une entrée. Reliez deux sources avec un combineur. En cas d’arrêt, vérifiez l’espace en sortie et ouvrez le diagnostic (F5).",
+  "Оборона берега": "Défense côtière",
+  "Резерв %d / %d · осталось %.1f сут.": "Réserve %d / %d · reste %.1f j"
  },
  "de": {
   "РЕСУРСЫ · ЕСТЬ / НУЖНО": "VORRAT / BEDARF",
@@ -30189,6 +30219,16 @@
   "Акула атакует берег": "Hai greift die Küste an",
   "Акула разрушила берег": "Hai hat Küstenfeld zerstört",
   "Берег": "Küste",
-  "%d · %d д.": "%d · %d T."
+  "%d · %d д.": "%d · %d T.",
+  "Красный знак на карте — атака акулы. Жёлтое кольцо — остров роя.": "Rot warnt vor einem Haiangriff. Ein goldener Ring markiert eine Schwarminsel.",
+  "После гибели личинки подведите ленту с бетоном или камнем. Поддерживайте саркофаг 20 суток.": "Leite nach dem Tod der Larve Beton oder Stein per Förderband zum Nest. Erhalte die Versiegelung 20 Tage lang.",
+  "Восстанавливать берег из запасов штаба": "Küste mit Vorräten der Zentrale wiederherstellen",
+  "Через минуту после атаки списывается цена клетки. Здания нужно отстроить заново.": "Eine Minute nach dem Verlust bezahlt die Zentrale den aktuellen Feldpreis, sofern der Vorrat reicht. Gebäude musst du selbst neu bauen.",
+  "Атакуют %d · повреждено %d": "Angreifende Haie %d · beschädigte Felder %d",
+  "Потеряно %d": "Verlorene Felder %d",
+  "Проверка конвейера": "Förderband prüfen",
+  "Следите за стрелками. У ленты один вход. Для двух источников нужен соединитель. Если выпуск остановился, проверьте свободное место на выходе и откройте диагностику (F5).": "Achte auf die Pfeile. Ein Band hat einen Eingang. Verbinde zwei Quellen mit einem Zusammenführer. Bei Stillstand prüfe den Platz am Ausgang und öffne die Diagnose (F5).",
+  "Оборона берега": "Küstenverteidigung",
+  "Резерв %d / %d · осталось %.1f сут.": "Vorrat %d / %d · noch %.1f Tage"
  }
 }

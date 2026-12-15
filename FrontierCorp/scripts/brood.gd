@@ -69,7 +69,7 @@ func packet() -> Dictionary:
 		var record := {"x":n.cell.x,"z":n.cell.y}
 		for k in FIELDS:record[k]=n.get(k)
 		nests.append(record)
-	return {"coast_hp":sea.stats(),"override":override_mode,"paused_at":suspended_at,"ships":fleet,"nests":nests,"stamp":clock,"init":initialized,"retry":next_launch}
+	return {"targets":sea.targets(),"coast_hp":sea.stats(),"override":override_mode,"paused_at":suspended_at,"ships":fleet,"nests":nests,"stamp":clock,"init":initialized,"retry":next_launch}
 
 func restore(data: Dictionary):
 	w=g.world
@@ -114,10 +114,18 @@ func restore(data: Dictionary):
 		if not ships.is_empty() and active():warning()
 	for a in ships:a.node.visible=active()
 
+var last_state:Dictionary={}
+var refresh_at:=0
 func sync(force:=false):
 	if not Net.is_host():return
 	var d:=packet()
-	if force or g.island!=null or d.nests.size() or d.ships.size(): Net._self().rpc("brood_state",d)
+	var stamp=d.stamp
+	d.erase("stamp")
+	if not force and Time.get_ticks_msec()<refresh_at and d==last_state:return
+	refresh_at=Time.get_ticks_msec()+10000
+	last_state=d.duplicate(true)
+	d.stamp=stamp
+	Net._self().rpc("brood_state",d)
 
 func clear_site(c: Vector2i,ignore=null,spacing:=30) -> bool:
 	for n in w.nests:
@@ -427,6 +435,11 @@ func update(dt:float):
 	if Net.is_client():return
 	if g.island!=null:sea.update(g,dt)
 	if not active():
+		if Net.is_host():
+			repl+=dt
+			if repl>=1:
+				repl=0
+				sync()
 		clock=now()
 		return
 	tick+=dt
@@ -550,13 +563,58 @@ func panel():
 
 func overview():
 	var box=g.hud.windows.hives.body
-	var rows:PackedStringArray=[]
+	var rows:=[]
 	for n in g.world.nests:
-		if n.closed:continue
-		var info:=Lang.t("Личинка · %d / %d")%[ceili(n.hp),n.max] if n.alive else ("%s %d / %d"%[Lang.t("Доставлено"),n.get("supply",0),cost(n)] if n.strength<=0 else "%s · %.1f%% · %d / %d · %.2f / 20"%[DB.item_name(n.material),100*n.strength,n.reserve,cost(n),n.age])
-		rows.append("%s   %d×%d   %s"%[n.cell,n.span,n.span,info])
+		if not n.closed:rows.append(n)
 	if box.get_child_count()==0:
-		box.add_child(UI.small("Клетка · размер · материал · прочность · резерв · сутки"))
-		box.add_child(UI.label("",15))
-	var label=box.get_child(1)
-	label.text="\n".join(rows) if rows.size() else Lang.t("Нет активных логов")
+		box.add_child(UI.title(Lang.t("Логова роя"),16))
+		box.add_child(UI.vbox(8))
+		if g.island!=null:
+			box.add_child(UI.label("",15,UI.ACCENT))
+			box.add_child(UI.rich(Lang.t("Красный знак на карте — атака акулы. Жёлтое кольцо — остров роя.")))
+			box.add_child(UI.rich(Lang.t("После гибели личинки подведите ленту с бетоном или камнем. Поддерживайте саркофаг 20 суток.")))
+			if not Net.is_client():
+				var opt:=CheckBox.new()
+				opt.text=Lang.t("Восстанавливать берег из запасов штаба")
+				opt.button_pressed=sea.rebuild
+				opt.toggled.connect(func(on):sea.rebuild=on)
+				box.add_child(opt)
+				box.add_child(UI.rich(Lang.t("Через минуту после атаки списывается цена клетки. Здания нужно отстроить заново.")))
+	if g.island!=null:
+		box.get_child(2).text=Lang.t("Атакуют %d · повреждено %d")%[sea.targets().size(),sea.damage.size()]
+		if not Net.is_client():box.get_child(2).text+="   "+Lang.t("Потеряно %d")%sea.lost.size()
+	var list=box.get_child(1)
+	box.get_child(0).text=Lang.t("Нет активных логов") if rows.is_empty() else Lang.t("Логова роя")+" · "+str(rows.size())
+	while list.get_child_count()>rows.size():
+		var old=list.get_child(-1)
+		list.remove_child(old)
+		old.queue_free()
+	for i in rows.size():
+		var n=rows[i]
+		var sealed:bool=n.strength>0
+		var stage:=0 if n.alive else (2 if sealed else 1)
+		if i>=list.get_child_count():
+			var card:=UI.panel(.84)
+			list.add_child(card)
+			var column:=UI.vbox(4)
+			card.add_child(column)
+			column.add_child(UI.label("",15,UI.ACCENT))
+			column.add_child(UI.rich("",14))
+			UI.bar(column,Color.AQUAMARINE,7)
+		var body=list.get_child(i).get_child(0)
+		body.get_child(0).text="%s   ·   %d×%d"%[n.cell,n.span,n.span]
+		var status:String
+		var ratio:float
+		if stage==0:
+			status=Lang.t("Личинка · %d / %d")%[ceili(n.hp),n.max]
+			ratio=float(n.hp)/maxf(1,n.max)
+		elif stage==1:
+			status="%s   %d / %d"%[Lang.t("Доставлено"),n.get("supply",0),cost(n)]
+			ratio=float(n.get("supply",0))/cost(n)
+		else:
+			status="%s · %.1f%%   ·   "%[Lang.t(DB.item_name(n.material)),100*n.strength]+Lang.t("Резерв %d / %d · осталось %.1f сут.")%[n.reserve,cost(n),maxf(0,20-n.age)]
+			ratio=n.strength
+		body.get_child(1).text=status
+		var meter=body.get_child(2)
+		meter.value=100*ratio
+		meter.modulate=Color(1.7,.45,.4) if stage==0 or (stage==2 and ratio<=.5) else Color.WHITE

@@ -323,6 +323,7 @@ func rebuild_visuals() -> void:
 	arm_keys.clear()
 	renderers.clear()
 	item_renderers.clear()
+	cargo_styles.clear()
 	belt_item_key.clear()
 	_belt_meshes.clear()
 	port_rs.clear()
@@ -1695,10 +1696,12 @@ func split_cells(f: B) -> Array:
 # Белые детали красятся в цвет предмета, детали со свечением светятся.
 
 var pending_cargo:Dictionary={}
+var cargo_styles:Dictionary={}
 var batch_cargo:=false
+var headless_transport:=DisplayServer.get_name()=="headless"
 
 func _show_item(b:B)->void:
-	if DisplayServer.get_name()=="headless":return
+	if headless_transport:return
 	if batch_cargo:
 		pending_cargo[b]=true
 		return
@@ -1707,18 +1710,25 @@ func _show_item(b:B)->void:
 func _draw_cargo(b: B) -> void:
 	if b.lift:
 		return   # 1.1.8: груз в лифте не виден (он внутри короба)
-	var model := str(DB.item(b.item).get("model", "drop_box"))
-	if not DB.data.models.has(model):
-		model = "drop_box"
-	var ms := snappedf(clampf(float(DB.item(b.item).get("model_scale", 1.0)), 0.2, 3.0), 0.05)
-	var mk := "%d|%s" % [b.kind, 1.0 / b.period]
-	var key := "%s|%s|%s" % [mk, model, ms]
-	if belt_item_key.get(b, "") != key:
+	# Reuse model, tint and shader group for identical cargo on the same belt variant.
+	var kinds:Dictionary=cargo_styles.get_or_add(b.item,{})
+	var speeds:Dictionary=kinds.get_or_add(b.kind,{})
+	var style=speeds.get(b.period)
+	if style==null:
+		var data:Dictionary=DB.item(b.item)
+		var model:=str(data.get("model","drop_box"))
+		if not DB.data.models.has(model):model="drop_box"
+		var ms:=snappedf(clampf(float(data.get("model_scale",1.0)),.2,3.0),.05)
+		var mk:="%d|%s"%[b.kind,1.0/b.period]
+		var key:="%s|%s|%s"%[mk,model,ms]
+		style=[key,DB.item_color(b.item),_item_r(mk,model,ms,key)]
+		speeds[b.period]=style
+	var r:PartRenderer=style[2]
+	if belt_item_key.get(b,"")!=style[0]:
 		_drop_item_visual(b)
-		_item_r(mk, model, ms, key).add(b, _xform(b), 0.0, 0.0)
-		belt_item_key[b] = key
-	var r: PartRenderer = item_renderers[key]
-	var c := DB.item_color(b.item)
+		r.add(b,_xform(b),0.0,0.0)
+		belt_item_key[b]=style[0]
+	var c:Color=style[1]
 	r.set_part_color(b, 0, Color(1, 1, 1, 1))
 	r.set_part_custom(b, 0, Color(c.r, c.g, c.b, b.t_in))
 
@@ -4850,7 +4860,7 @@ func _transport_step() -> void:
 				continue
 			if sim_time + 0.001 < b.t_in + b.period:
 				continue
-			var t = b.next
+			var t:B = b.next
 			if t == null:
 				if b.beh=="belt" and game.world.nest_cells.has(b.front()):
 					if game.brood.feed(b.front(),b.item):clear_item(b)
@@ -4862,6 +4872,20 @@ func _transport_step() -> void:
 					if t.next != b:
 						if t.kind != 0 and _spill(t, b.item):
 							clear_item(b)
+						elif b.beh=="belt" and (batch_cargo or headless_transport):
+							# One slot changes hands. Preserve the exact arrival time and wake order.
+							var finish:=b.t_in+b.period
+							t.item=b.item
+							t.t_in=finish if finish>=0 and finish>sim_time-TICK*2.0 else sim_time
+							_schedule(t,tick_i+maxi(1,ceili((t.t_in+t.period-sim_time)/TRANSPORT_STEP-.001)))
+							b.item=""
+							b.passed+=1
+							b.t_free=minf(sim_time,finish)
+							if not headless_transport:
+								pending_cargo[t]=true
+								pending_cargo[b]=true
+							if not b.waiters.is_empty():_wake(b)
+							if b.supply_cell!=null and b.period<TICK:_supply_again(b)
 						else:
 							set_item(t, b.item, b.t_in + b.period)
 							clear_item(b)

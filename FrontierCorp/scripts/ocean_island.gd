@@ -321,6 +321,8 @@ func change_land(added: Array, removed: Array) -> void:
 	var w = game.world
 	var f = game.factory
 	var cleared := {}
+	for c in added:game.brood.sea.lost.erase(c)
+	game.brood.sea.count=-1
 	for c in removed:
 		cleared[c] = true
 		game.brood.sea.damage.erase(c)

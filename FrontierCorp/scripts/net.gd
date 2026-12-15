@@ -1704,7 +1704,10 @@ func _send_monsters() -> void:
 	for e in game.enemies.list:
 		if not e.alive:
 			continue
-		arr.append_array([e.nid, types.find(e.type), e.pos.x, e.pos.y, e.pos.z, e.yaw, e.hp / maxf(1.0, e.maxhp), (1.0 if e.moving else 0.0) + 2.0 * roundf(e.under * 20.0)])
+		# Sharks never burrow. Negative flags carry max HP and attack state in the same slot.
+		var flags:float=(1.0 if e.moving else 0.0)+2.0*roundf(e.under*20.0)
+		if e.type=="reef_shark":flags=-2.0*e.maxhp-(1.0 if e.hunting else 0.0)
+		arr.append_array([e.nid, types.find(e.type), e.pos.x, e.pos.y, e.pos.z, e.yaw, e.hp / maxf(1.0, e.maxhp), flags])
 	rpc("mon_snap", arr, game.enemies.wave, game.enemies.wave_timer)
 
 
@@ -1737,6 +1740,14 @@ func mon_snap(arr: PackedFloat32Array, wave: int, wave_timer: float) -> void:
 			e.net_t = tnow
 			e.net_pos = p
 			e.net_yaw = arr[i + 5]
+			if t=="reef_shark" and arr[i+7]<0:
+				e.maxhp=floorf(-arr[i+7]*.5)
+				e.hunting=int(-arr[i+7])%2==1
+				e.hp=arr[i+6]*e.maxhp
+				e.moving=true
+				e.under=0
+				i+=8
+				continue
 			e.hp = arr[i + 6] * e.maxhp
 			e.moving = int(arr[i + 7]) % 2 == 1
 			e.under = float(int(arr[i + 7]) / 2) / 20.0   # червь под землёй

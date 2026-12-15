@@ -896,7 +896,7 @@ static func report_form(v:Control, game=null)->void:
 	desc.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
 	desc.custom_minimum_size.y=125
 	v.add_child(desc)
-	var info:="Frontier Corp 0.7.13 · 41 · %s · %s · %s"%[OS.get_name(),Lang.current(),str(DisplayServer.window_get_size())]
+	var info:="Frontier Corp 0.7.13 · 45 · %s · %s · %s"%[OS.get_name(),Lang.current(),str(DisplayServer.window_get_size())]
 	if game!=null:
 		info+="\nDay %d · %d buildings · %s · %s · %d FPS"%[game.day_n,game.factory.all.size(),"island" if game.island!=null else "mainland",Net.mode if Net.mode!="" else "solo",Engine.get_frames_per_second()]
 	var data:=small(info)
@@ -912,7 +912,7 @@ static func report_form(v:Control, game=null)->void:
 		result.text=Lang.t("Скопировано"))
 	actions.add_child(copy)
 	var send:=button("Открыть черновик на GitHub",func():
-		var url:="https://github.com/aloverdoz/ProjectAloverdoz/issues/new?title="+("[41] "+title_edit.text).uri_encode()+"&body="+(desc.text+"\n\n"+info).uri_encode()
+		var url:="https://github.com/aloverdoz/ProjectAloverdoz/issues/new?title="+("[45] "+title_edit.text).uri_encode()+"&body="+(desc.text+"\n\n"+info).uri_encode()
 		if url.length()>7000 or OS.shell_open(url)!=OK:result.text=Lang.t("Скопируйте отчёт и откройте GitHub вручную."))
 	actions.add_child(send)
 	var validate:=func():

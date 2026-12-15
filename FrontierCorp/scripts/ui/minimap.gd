@@ -144,6 +144,15 @@ func _draw() -> void:
 			col = Color(0.72, 0.7, 0.64)
 		var hs := maxf(1.5, b.size * World.C * px * 0.5)
 		draw_rect(Rect2(sp - Vector2(hs, hs), Vector2(hs, hs) * 2.0), col)
+	if game.island!=null and game.brood!=null:
+		for r in game.brood.sea.targets():
+			var alert:=_clamp_edge(to_screen(World.cell_to_world(Vector2i(r[0],r[1]))))
+			draw_circle(alert,8,Color("#351320"))
+			draw_arc(alert,7,0,TAU,20,Color("#ff594f"),2,true)
+			draw_line(alert+Vector2.UP*4,alert+Vector2.DOWN,Color.WHITE,2)
+			draw_circle(alert+Vector2.DOWN*4,1.3,Color.WHITE)
+		for ship in (game.brood.ships if game.brood.active() else []):
+			draw_arc(_clamp_edge(to_screen(World.cell_to_world(ship.c))),5,0,TAU,16,Color.GOLD,2,true)
 	# штаб
 	if game.factory.hq:
 		var hp := to_screen(game.factory.hq.center())

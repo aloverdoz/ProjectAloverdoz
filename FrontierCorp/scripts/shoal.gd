@@ -13,6 +13,57 @@ var defenses:=-1
 var repair_tick:=0.0
 var loaded:Dictionary={}
 
+var rebuild:=false
+var lost:Dictionary={}
+var labels:Dictionary={}
+var remote_targets:Array=[]
+var retry:=0.0
+
+func targets()->Array:
+	if Net.is_client():return remote_targets
+	var result:=[]
+	for id in slots:
+		var s=slots[id]
+		if s.mode in [1,2] and s.mob!=null and s.mob.alive:result.append([s.cell.x,s.cell.y])
+	return result
+
+func refresh_marks(g):
+	if DisplayServer.get_name()=="headless":return
+	for c in labels.keys():
+		if not damage.has(c):
+			labels[c].queue_free()
+			labels.erase(c)
+	for c in damage:
+		if not labels.has(c):
+			var mark:=Label3D.new()
+			g.world.add_child(mark)
+			mark.position=World.cell_to_world(c)+Vector3.UP*1.6
+			mark.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+			mark.outline_size=9
+			mark.pixel_size=.013
+			mark.visibility_range_end=85
+			labels[c]=mark
+		var hp:=ceili(damage[c][0])
+		labels[c].text="%d / 1000"%hp
+		labels[c].modulate=Color.CORAL if hp<=500 else Color.GOLD
+
+func rebuild_one(g,elapsed:float):
+	if lost.is_empty():return
+	for c in lost:lost[c]=maxf(0,lost[c]-elapsed)
+	if not rebuild or g.factory.hq==null:return
+	var stock=g.factory.hq.inv
+	for c in lost.keys():
+		if lost[c]>0 or g.island.parcel(c).is_empty():continue
+		var price:Dictionary=g.island.parcel_price(c,1)
+		var enough:=true
+		for k in price:
+			if stock.count(k)<int(price[k]):enough=false
+		if not enough:continue
+		for k in price:stock.remove(k,int(price[k]))
+		g.island.change_land([c],[])
+		g.island.sync([c],[])
+		break
+
 func stats()->Array:
 	var result:=[]
 	for c in damage:result.append([c.x,c.y,damage[c][0],damage[c][1]])
@@ -27,12 +78,21 @@ func save(g)->Dictionary:
 			rows.append([id,s.until if e==null else g.brood.now()+.5])
 		else:
 			rows.append([id,0,s.phase,e.pos.x,e.pos.z,e.hp,e.maxhp,s.mode,s.cell.x,s.cell.y,s.dir,s.timer,s.gate.x,s.gate.z])
-	return {"slots":rows,"day":day,"events":events.duplicate(),"pending":pending}
+	var missing:=[]
+	for c in lost:missing.append([c.x,c.y,lost[c]])
+	for id in loaded:
+		if not slots.has(id):rows.append(loaded[id])
+	return {"lost":missing,"rebuild":rebuild,"slots":rows,"day":day,"events":events.duplicate(),"pending":pending}
 
 func restore(g,data):
 	damage.clear()
 	for r in data.get("coast_hp",[]):damage[Vector2i(r[0],r[1])]=[r[2],r[3]]
+	remote_targets=data.get("targets",[])
+	refresh_marks(g)
 	if Net.is_client() or not data.has("sea"):return
+	rebuild=data.sea.get("rebuild",false)
+	lost.clear()
+	for r in data.sea.get("lost",[]):lost[Vector2i(r[0],r[1])]=float(r[2])
 	day=int(data.sea.day)
 	events=data.sea.events.duplicate()
 	pending=int(data.sea.pending)
@@ -78,6 +138,13 @@ func choose(g)->bool:
 			var d:Vector2i=Factory.DIRS[i]
 			var key:=Vector2i(i,c.x if d.x==0 else c.y)
 			if not edges.has(key) or (c.x-edges[key].x)*d.x+(c.y-edges[key].y)*d.y>0:edges[key]=c
+	var towers:Array[Vector3]=[]
+	var ranges:PackedFloat32Array=[]
+	for b in g.factory.turrets:
+		if b.dead or b.hp<=0 or g.factory.sat_c(b)<.3:continue
+		var reach:float=float(b.p("range",30))*(1.0+.1*(b.lvl-1))
+		towers.append(b.center())
+		ranges.append(reach*reach)
 	var score:=INF
 	var target:=Vector2i.ZERO
 	var side:=-1
@@ -86,10 +153,9 @@ func choose(g)->bool:
 		if g.world.nest_cells.has(c) or g.factory.grid.get(c)==g.factory.hq:continue
 		var point:=World.cell_to_world(c+Factory.DIRS[key.x])
 		var risk:=float(damage.get(c,[1000])[0])+randf()*12
-		for b in g.factory.turrets:
-			if b.dead or b.hp<=0 or g.factory.sat_c(b)<.3:continue
-			var r:float=float(b.p("range",30))*(1.0+.1*(b.lvl-1))
-			if point.distance_squared_to(b.center())<r*r:risk+=1500.0
+		for i in towers.size():
+			if point.distance_squared_to(towers[i])<ranges[i]:risk+=1500.0
+			if risk>=score:break
 		if risk<score:
 			score=risk
 			target=c
@@ -141,8 +207,10 @@ func update(g,dt:float):
 			state[1]=maxf(0,state[1]-repair_tick)
 			if state[1]<=0:state[0]+=1000.0*pct/6000.0*repair_tick
 			if state[0]>=1000 or not g.world.island_cells.has(c):damage.erase(c)
+		rebuild_one(g,repair_tick)
+		refresh_marks(g)
 		repair_tick=0
-	var total:int=clampi(floori((g.world.island_cells.size()-10)/20.0),0,50) if g.module("monsters") and (not g.enemies.peaceful() or g.brood.override_mode==1) else 0
+	var total:int=clampi(floori((g.world.island_cells.size()-10)/20.0),0,50) if g.brood.active() else 0
 	if total==0 and slots.is_empty():return
 	if count!=g.world.island_cells.size() or defenses!=g.factory.rev:bounds(g)
 	var now:float=g.brood.now()
@@ -166,6 +234,7 @@ func update(g,dt:float):
 			s.mob=null
 			if now>=s.until:slots.erase(id)
 	for id in total:
+		if slots.has(id) and slots[id].mob!=null:continue
 		var row:Array=loaded.get(id,[])
 		if not slots.has(id):
 			slots[id]={"mob":null,"until":float(row[1]) if row.size()==2 else 0.0,"mode":0,"phase":fposmod(id*1.527864+.26,4.0),"dir":0,"cell":Vector2i.ZERO,"timer":0.0,"gate":Vector3.ZERO}
@@ -179,7 +248,10 @@ func update(g,dt:float):
 			if s.mob!=null:
 				s.mob.hp=hp*clampf(s.mob.hp/maxf(s.mob.maxhp,1),0,1)
 				s.mob.maxhp=hp
-	if pending>0 and choose(g):pending-=1
+	retry-=dt
+	if pending>0 and retry<=0:
+		if choose(g):pending-=1
+		else:retry=1.0
 	for s in slots.values():
 		if s.mob!=null:swim(g,s,dt)
 
@@ -220,6 +292,8 @@ func swim(g,s,dt:float):
 			if hp<=0:
 				damage.erase(c)
 				g.island.change_land([],[c])
+				lost[c]=60.0
+				g.fx.dirt(World.cell_to_world(c),1.6)
 				g.island.sync([],[c])
 				g.notify(Lang.t("Акула разрушила берег")+" "+str(c),Color.CORAL)
 				s.mode=3

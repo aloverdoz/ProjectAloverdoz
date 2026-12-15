@@ -33,7 +33,18 @@ static func steps(island_mode := false) -> Array:
 
 
 var _strategy_steps:Array=[]
+var island_lessons:Array=[]
 func _course()->Array:
+	if game==null or game.island==null:return steps(false)
+	if island_lessons.is_empty():
+		island_lessons=_initial_steps().duplicate()
+		if not island_lessons.is_empty():
+			island_lessons.append({"title":"Проверка конвейера","goal":"next","item":"iron_ingot","text":"Следите за стрелками. У ленты один вход. Для двух источников нужен соединитель. Если выпуск остановился, проверьте свободное место на выходе и откройте диагностику (F5)."})
+			if game.enemies!=null and game.brood!=null and game.brood.active():
+				island_lessons.append({"title":"Оборона берега","goal":"next","item":"concrete","text":"Красный знак на карте — атака акулы. Жёлтое кольцо — остров роя.","hint":"После гибели личинки подведите ленту с бетоном или камнем. Поддерживайте саркофаг 20 суток."})
+	return island_lessons
+
+func _initial_steps()->Array:
 	var island:bool=game!=null and game.island!=null
 	if not island or not game.strategy:return steps(island)
 	if _strategy_steps.is_empty():
@@ -69,6 +80,7 @@ func start_new() -> void:
 
 
 func restart() -> void:
+	island_lessons.clear()
 	done = false
 	active = not _course().is_empty()
 	step = 0
