@@ -252,6 +252,7 @@ func move_ships():
 				g.island.change_land(land,[])
 				g.island.sync(land,[])
 				w.add_nest(a.c)
+				g.fx.dirt(World.cell_to_world(a.c)+Vector3.UP*.8,float(a.s))
 				var n:Dictionary=w.nests.back()
 				n.span=a.s
 				n.cool=2.0

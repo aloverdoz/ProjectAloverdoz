@@ -1872,7 +1872,7 @@ func sync_rules(ov:Dictionary,mods:Dictionary):
 
 func _send_world() -> void:
 	var td: Dictionary = game.tech.to_dict()
-	td["factory60"]=[game.factory.output60,game.factory.input60,game.factory.history.size()]
+	td["factory60"]=[game.factory.output60,game.factory.input60,game.factory.history.size(),game.factory.metrics_second,game.factory.history.slice(-3)]
 	var ocean_drift: Array = game.island.fishing.records() if game.island != null else []
 	var hq: Array = game.factory.hq.inv.to_array() if game.factory.hq else []
 	for pid in peers:
@@ -1906,7 +1906,13 @@ func world_tick(day_t: float, day_n: int, credits: int, prices: Dictionary, tech
 		game.factory.output60=tech.factory60[0]
 		game.factory.input60=tech.factory60[1]
 		game.factory.remote_seconds=tech.factory60[2]
-		game.factory.metrics_second+=1
+		if tech.factory60.size()>=5:
+			var tail:Array=tech.factory60[4]
+			var count:=clampi(int(tech.factory60[3])-int(game.factory.metrics_second),0,tail.size())
+			if count>0:game.factory.history.append_array(tail.slice(-count))
+			if game.factory.history.size()>60:game.factory.history=game.factory.history.slice(-60)
+			game.factory.metrics_second=int(tech.factory60[3])
+		else:game.factory.metrics_second+=1
 	game.tech.from_dict(tech)
 	if game.tech.done.size() + 1000 * game.tech.patterns.size() != was_done:
 		game.tech.refresh_locks()

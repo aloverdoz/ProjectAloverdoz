@@ -384,8 +384,11 @@ static func update(f, b, dt: float) -> void:
 						st[k] = 0.0
 						for it in rin:
 							b.inv.remove(it, int(rin[it]))
-						g.tech.research += int(bl.get("points", 5))
-						g.notify("Лаборатория: +%d очков исследований" % int(bl.get("points", 5)), Color(0.55, 0.9, 1.0))
+						var award:=int(bl.get("points",5))
+						if b.type=="research_lab" and rin.has("iron_ingot") and f.all.any(func(site):return site.type=="tech_terminal" and not site.dead):
+							award+=1
+						g.tech.research+=award
+						g.notify("Лаборатория: +%d очков исследований" % award, Color(0.55, 0.9, 1.0))
 			"carrier":
 				if str(bl.get("mode", "send")) != "send" or b.inv == null:
 					continue

@@ -12,6 +12,20 @@ var roles := {}
 var transport_lod := false
 var detailed: Array = []
 var lod_wait := 0.0
+static var lod_frame:=-1
+static var changes:=0
+
+func _allow_swap()->bool:
+	var frame:=Engine.get_process_frames()
+	if frame!=lod_frame:
+		lod_frame=frame
+		changes=0
+	if changes>=12:
+		lod_wait=.018+.006*float(get_instance_id()%5)
+		return false
+	changes+=1
+	return true
+
 var distance_level := 0
 var owners: Array = []         # объект по индексу
 var index_of: Dictionary = {}  # объект -> индекс
@@ -50,7 +64,7 @@ func _process(delta: float) -> void:
 	if transport_lod:
 		lod_wait = .15 + float(get_instance_id() % 7) * .013
 		var far_view := distance > (30.0 if distance_level == 0 else 26.0) * multiplier
-		if int(far_view) != distance_level:
+		if int(far_view) != distance_level and _allow_swap():
 			distance_level = int(far_view)
 			for p in parts:
 				p.mmi.visible = (p.role == "logistics_far") == far_view
@@ -59,7 +73,7 @@ func _process(delta: float) -> void:
 	var far_distance := 62.0 * multiplier
 	var hysteresis := 1.10 if distance_level == 0 else .90
 	var tier := 0 if distance < middle*hysteresis else (2 if distance > far_distance*(.9 if distance_level == 2 else 1.1) else 1)
-	if tier == distance_level:
+	if tier == distance_level or not _allow_swap():
 		return
 	distance_level = tier
 	for info in detailed:
@@ -75,7 +89,7 @@ func add_part(mesh: Mesh, mat: Material, local: Transform3D, color: Color, shado
 	mm.use_colors = true
 	mm.use_custom_data = true
 	mm.mesh = mesh
-	if mesh is ArrayMesh and mesh.has_meta("colony_lods") and mesh.get_surface_count() == 1 and mesh.surface_get_array_index_len(0) > 18000:
+	if mesh is ArrayMesh and mesh.has_meta("colony_lods") and mesh.get_surface_count() == 1 and mesh.surface_get_array_index_len(0) > 10500:
 		detailed.append({"original":mesh, "mm":mm})
 	mm.instance_count = 0
 	var mmi := MultiMeshInstance3D.new()
@@ -221,6 +235,7 @@ func add(owner, xf: Transform3D, active := 0.0, phase := -1.0) -> void:
 	var i := owners.size()
 	owners.append(owner)
 	if owners.size() == 1 and (transport_lod or not detailed.is_empty()):
+		lod_wait=.011*float(get_instance_id()%15)
 		for info in detailed:
 			if not info.has("middle"):
 				info.middle = DistanceMesh.variant(info.original,false)

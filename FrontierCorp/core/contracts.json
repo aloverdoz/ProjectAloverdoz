@@ -147,5 +147,57 @@
   ],
   "research": 30,
   "item": "canister_fuel"
+ },
+ "station_steel": {
+  "order": 11,
+  "name": "Каркас станции",
+  "text": "Передайте на орбиту 1200 ед. груза.",
+  "goal": "deliver",
+  "n": 1200,
+  "reward": 10000,
+  "requires": [
+   "t_mk3"
+  ],
+  "research": 25,
+  "item": "steel"
+ },
+ "station_circuit": {
+  "order": 12,
+  "name": "Сеть связи",
+  "text": "Передайте на орбиту 600 ед. груза.",
+  "goal": "deliver",
+  "n": 600,
+  "reward": 16000,
+  "requires": [
+   "t_mk3"
+  ],
+  "research": 35,
+  "item": "circuit"
+ },
+ "station_motor": {
+  "order": 13,
+  "name": "Орбитальный буксир",
+  "text": "Передайте на орбиту 250 ед. груза.",
+  "goal": "deliver",
+  "n": 250,
+  "reward": 43000,
+  "requires": [
+   "t_mk4"
+  ],
+  "research": 50,
+  "item": "motor"
+ },
+ "station_computer": {
+  "order": 14,
+  "name": "Центр навигации",
+  "text": "Передайте на орбиту 120 ед. груза.",
+  "goal": "deliver",
+  "n": 120,
+  "reward": 80000,
+  "requires": [
+   "t_mk5"
+  ],
+  "research": 75,
+  "item": "computer"
  }
 }

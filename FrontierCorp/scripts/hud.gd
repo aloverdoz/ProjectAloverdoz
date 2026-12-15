@@ -696,6 +696,26 @@ func _layout_editor() -> void:
 		check.button_pressed = opt.on
 		check.toggled.connect(func(on): opt.on = on; update_opt.call(); Prefs.save_file())
 		controls.add_child(check)
+		var sliders:={}
+		var pad:=ColorRect.new()
+		pad.color=Color("101c28")
+		pad.custom_minimum_size.y=112
+		pad.mouse_default_cursor_shape=Control.CURSOR_MOVE
+		controls.add_child(pad)
+		var ghost:=ColorRect.new()
+		ghost.color=Color("5fd1ba")
+		ghost.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		pad.add_child(ghost)
+		var project:=func():
+			ghost.size=(pad.size*p.size*p.scale/root.size.max(Vector2.ONE)).max(Vector2(12,8)).min(pad.size)
+			ghost.position=(pad.size-ghost.size)*Vector2(opt.x,opt.y)
+		pad.resized.connect(project)
+		pad.gui_input.connect(func(e):
+			if e is InputEventMouseMotion and e.button_mask&MOUSE_BUTTON_MASK_LEFT or e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
+				var xy:Vector2=((e.position-ghost.size*.5)/(pad.size-ghost.size).max(Vector2.ONE)).clamp(Vector2.ZERO,Vector2.ONE)
+				sliders.x.value=xy.x*100
+				sliders.y.value=xy.y*100
+			elif e is InputEventMouseButton and not e.pressed:Prefs.save_file())
 		for field in ["x","y","scale"]:
 			var row := UI.hbox(10)
 			var title := UI.label({"x":"X","y":"Y","scale":"Масштаб"}[field],14)
@@ -705,6 +725,7 @@ func _layout_editor() -> void:
 			slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			slider.min_value = 65 if field=="scale" else 0
 			slider.max_value = 145 if field=="scale" else 100
+			sliders[field]=slider
 			slider.value = opt[field]*100
 			row.add_child(slider)
 			var value := UI.label("%d%%" % int(slider.value),14,UI.GOOD)
@@ -713,7 +734,8 @@ func _layout_editor() -> void:
 			slider.value_changed.connect(func(x):
 				opt[field] = x/100.0
 				value.text = "%d%%" % int(x)
-				update_opt.call())
+				update_opt.call()
+				project.call())
 			slider.drag_ended.connect(func(_changed): Prefs.save_file())
 			controls.add_child(row)
 	pick.item_selected.connect(edit)
@@ -804,7 +826,7 @@ func _win(id: String, title: String, w: float, refresher := Callable()) -> Win:
 	var v := UI.vbox(10)
 	win.add_child(v)
 	var hb := UI.header_box()
-	var inks := {"inventory":"#61dfc3","craft":"#ffb451","tech":"#99baff","building":"#69dfd2","build":"#ffb451","trade":"#d8a4ff"}
+	var inks := {"works":"#6adecd","layout":"#99baff","orders":"#efbd76","settings":"#8cceff","pause":"#a6c1de","inventory":"#61dfc3","craft":"#ffb451","tech":"#99baff","building":"#69dfd2","build":"#ffb451","trade":"#d8a4ff"}
 	if hb.get_meta("fill",false) and inks.has(id):
 		var ink := hb.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
 		ink.bg_color = Color(inks[id])
@@ -815,9 +837,11 @@ func _win(id: String, title: String, w: float, refresher := Callable()) -> Win:
 	var mark := ColorRect.new()
 	var tint := UI.header_text() if hb.get_meta("fill",false) else Color(inks.get(id,"#ffb451"))
 	mark.color = tint
-	mark.custom_minimum_size = Vector2(5, UI.fs(22))
+	mark.custom_minimum_size = Vector2(4, UI.fs(20))
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(mark)
+	var badge:=UI.label({"inventory":"▦","craft":"⚙","tech":"◇","building":"▥","trade":"⇄","works":"▤","settings":"⚙","layout":"▦"}.get(id,"◆"),17,tint)
+	head.add_child(badge)
 	win.title_lbl = UI.title(title, 18)
 	win.title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	win.title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2657,6 +2681,9 @@ func _build_building_body(w: Win) -> void:
 	_pattern_panel(w)
 	if bld.type == "ruin_arch" and bld.bstate.has("cave_type") and DB.setting("cave_expeditions_enabled", false):
 		w.body.add_child(UI.button("Войти в пещеру", func(): game.enter_cave(bld)))
+	if bld.type in ["tech_terminal","research_lab"]:
+		w.body.add_child(_wrap(UI.small("Академия даёт +1 очко за опыт со слитками железа. Бонус не складывается.")))
+		w.body.add_child(_wrap(UI.small("Без охоты · ядро можно купить за 10 купонов в магазине утилизации.")))
 	if bld.type == "research_lab":
 		w.body.add_child(UI.button("Купить 1 очко исследований · 50 000 кр",func():
 			if game.credits<50000:game.notify("Нужно 50 000 кредитов",Color.ORANGE)
@@ -3846,6 +3873,8 @@ func _refresh_tech() -> void:
 	if not T.enabled():
 		w.body.add_child(UI.small("Дерево открытий выключено: всё открыто сразу (Правила игры → «Дерево открытий»)."))
 		return
+	if tech_tab == 0:
+		w.body.add_child(_wrap(UI.small("Академия даёт +1 очко за опыт со слитками железа. Бонус не складывается.")))
 	if tech_tab != 1:
 		var mode := UI.button("Карточки" if graph_mode else "Схема",func(): graph_mode = not graph_mode; _refresh_tech())
 		top.add_child(mode)
@@ -4055,7 +4084,7 @@ func _contracts_ui(body: VBoxContainer) -> void:
 		var v := UI.vbox(2)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(UI.label(("✔ " if st == "done" else "") + str(c.get("name", id)), 15, UI.GOOD if st == "done" else UI.TEXT))
-		var tl := UI.small(str(c.get("text", "")))
+		var tl := UI.small((Lang.t(DB.item_name(ic))+" · " if id.begins_with("station_") else "")+Lang.t(str(c.get("text", ""))))
 		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tl.custom_minimum_size = Vector2(560, 0)
 		v.add_child(tl)
@@ -4411,11 +4440,15 @@ func _refresh_orders() -> void:
 		pr.suffix = "кр"
 		pr.custom_minimum_size = Vector2(130, 0)
 		row.add_child(pr)
+		var strict:=CheckBox.new()
+		strict.text="Только сделки в пределах цены"
 		var market := UI.small("")
 		var upd := func():
 			var id: String = item.get_item_metadata(item.selected) if item.selected >= 0 else ""
 			if id != "":
 				market.text = "По рынку: %d кр" % roundi(O.unit_price(id, "sell" if side.selected == 0 else "buy") * n.value)
+				market.text+="   ·   "+Lang.t("Цена за штуку")+"  %.2f"%(pr.value/n.value)
+		pr.value_changed.connect(func(_v):upd.call())
 		item.item_selected.connect(func(_i): upd.call())
 		n.value_changed.connect(func(_v): upd.call())
 		side.item_selected.connect(func(_i): upd.call())
@@ -4426,11 +4459,12 @@ func _refresh_orders() -> void:
 		row.add_child(UI.button("Выставить", func():
 			var id: String = item.get_item_metadata(item.selected) if item.selected >= 0 else ""
 			if id != "":
-				O.place("sell" if side.selected == 0 else "buy", id, int(n.value), int(pr.value))
+				O.place("sell" if side.selected == 0 else "buy", id, int(n.value), int(pr.value),strict.button_pressed)
 				w.set_meta("sig", "")
 				_refresh_orders()))
 		w.body.add_child(row)
 		w.body.add_child(market)
+		w.body.add_child(strict)
 		var lst := UI.vbox(6)
 		w.body.add_child(lst)
 		w.set_meta("list", lst)
@@ -4460,6 +4494,7 @@ func _refresh_orders() -> void:
 		box.add_child(r)
 		for of in o.offers:
 			var r2 := UI.hbox(8)
+			if of.get("pay_item","")!="":r2.add_child(UI.item_icon(str(of.pay_item),26))
 			var l2 := UI.label("    → " + O.offer_text(o, of), 13)
 			l2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -6443,6 +6478,7 @@ func toggle_flows() -> void:
 
 
 class FlowView extends Control:
+	var faults:=false
 	var game
 	var sample := {}
 	var flags := {}
@@ -6517,6 +6553,7 @@ class FlowView extends Control:
 				if stop: jam = false
 			if stop: dead_ends += 1
 			if jam: stalls += 1
+			if faults and not stop and not jam and b!=hover:continue
 			var pos := b.center()+Vector3.UP*1.25
 			if cam.is_position_behind(pos): continue
 			var p: Vector2 = inverse*cam.unproject_position(pos)
@@ -6526,6 +6563,9 @@ class FlowView extends Control:
 			var v: Vector2 = inverse*cam.unproject_position(pos+Vector3(d.x,0,d.y)*Factory.C)-p
 			var u := v.normalized()
 			var r := clampf(v.length()*.22,3,12)
+			if jam or stop:
+				draw_circle(p,r+4,Color(col,.24))
+				draw_circle(p,r+4,col,false,1.4)
 			if b.beh=="junction":
 				draw_line(p-u*r,p+u*r,col,2)
 				draw_line(p-u.orthogonal()*r,p+u.orthogonal()*r,col,2)

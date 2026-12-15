@@ -1296,6 +1296,39 @@ func set_deposit(p: Vector2i, idx: int, col := Color.BLACK) -> void:
 
 ## Знак месторождения: модель из поля «Знак на земле» (кристаллы руды по краям клетки). Ставится в угол залежи,
 ## у залежи 2×2 — посередине. Бур встаёт прямо на неё.
+# Shared, faceted fragments around sedimentary deposits. One draw per visible bed.
+var mineral_rims:={}
+func _mineral_rim(node:Node3D,mid:String):
+	const TONES={"dep_sand":"#ecbf79","dep_clay":"#d78158","dep_salt":"#dbe9eb","dep_coal":"#435067","dep_sulfur":"#efd055","dep_limestone":"#bea890","dep_bauxite":"#ab533b","dep_alunite":"#d89b93"}
+	if not TONES.has(mid) or DisplayServer.get_name()=="headless":return
+	if not mineral_rims.has(mid):
+		var st:=SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var base:=Color(TONES[mid])
+		for i in 17:
+			var u:=Vector3.RIGHT.rotated(Vector3.UP,i*2.4)
+			var center:=u*(.68+.19*sin(i*3.7))
+			var tall:=.05+.12*absf(sin(i*7.3))
+			var top:=center+Vector3.UP*tall+u*.026
+			for j in 5:
+				st.set_color(base.darkened(.07*((i+j)%5)))
+				st.add_vertex(center+u.rotated(Vector3.UP,j*TAU/5)*.11)
+				st.add_vertex(top)
+				st.add_vertex(center+u.rotated(Vector3.UP,(j+1)*TAU/5)*.11)
+		st.generate_normals()
+		var mat:=StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo=true
+		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+		mat.roughness=.74
+		st.set_material(mat)
+		mineral_rims[mid]=st.commit()
+	var rim:=MeshInstance3D.new()
+	rim.mesh=mineral_rims[mid]
+	rim.visibility_range_end=32
+	rim.visibility_range_end_margin=3
+	rim.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_child(rim)
+
 func _dep_mark(p: Vector2i) -> void:
 	if dep_marks.has(p):
 		dep_marks[p].queue_free()
@@ -1311,6 +1344,7 @@ func _dep_mark(p: Vector2i) -> void:
 	if deposit.get(wc(p - Vector2i(1, 0)), -1) == idx or deposit.get(wc(p - Vector2i(0, 1)), -1) == idx:
 		return   # не угол залежи
 	var n := ModelLib.make_node(mid)
+	_mineral_rim(n,mid)
 	var cpos := cell_to_world(p) + Vector3((fp - 1) * C * 0.5, 0, (fp - 1) * C * 0.5)
 	# 1.3: плоское «пятно» знака лежало ровно в земле и мерцало с ней (то земля, то руда) — ставим чуть выше
 	# самой высокой точки земли под знаком

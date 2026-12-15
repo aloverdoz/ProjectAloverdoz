@@ -1998,7 +1998,7 @@ func _apply_sky() -> void:
 	var low := 1.0 - smoothstep(0.0, 0.45, h)
 	var elev := clampf(h, 0.05, 1.0) * deg_to_rad(54.0) + 0.12
 	sun.rotation = Vector3(-elev, day_t * TAU * 0.5 + 0.9, 0)
-	sun.light_energy = smoothstep(-0.02, 0.18, h) * 1.2
+	sun.light_energy = smoothstep(-0.04, 0.2, h) * lerpf(1.04,1.26,smoothstep(.04,.77,h))
 	var lk: Dictionary = World.look()
 	sun.light_color = DB.color(lk.get("sun_color", "#fff1d6")).lerp(Color(1.0, 0.62, 0.32), low * 0.85)
 	sun.visible = sun.light_energy > 0.01
@@ -2006,8 +2006,8 @@ func _apply_sky() -> void:
 	if island!=null and world.water_mat!=null:
 		world.water_mat.set_shader_parameter("daylight",dayk)
 		world.water_mat.set_shader_parameter("storm_level",clampf(events.storm,0,1) if events else 0.0)
-	moon.light_color=Color("#b4ceff")
-	moon.light_energy = (1.0 - dayk) * 0.37
+	moon.light_color=Color("#a6cafe")
+	moon.light_energy = (1.0 - dayk) * 0.42
 	sky_mat.sky_top_color = Color(0.02, 0.03, 0.08).lerp(DB.color(lk.get("sky_top", "#3f7fd9")), dayk)
 	sky_mat.sky_horizon_color = Color(0.06, 0.08, 0.15).lerp(DB.color(lk.get("sky_horizon", "#b8d8f0")).lerp(Color(0.95, 0.62, 0.42), low * 0.7), dayk)
 	sky_mat.sky_horizon_color=sky_mat.sky_horizon_color.lerp(Color("#ff986b"),twilight*.36)
@@ -3661,6 +3661,7 @@ func _cmd_impl(name: String, a: Dictionary):
 			if not (Net.active() and Net._self().applying) or (Net.is_client() and str(b.bstate.get("owner", "")) == str(Net._self().nick)):
 				factory.fz.check_offers(b)
 			fx.dirt(b.center(), 0.35 + 0.15 * b.size)
+			if b.size>1:fx.puff(b.center()+Vector3.UP*.35,"sparks",.65)
 			factory.pop_in(b)    # 1.3: здание «вырастает» с лёгким перехлёстом
 			sfx.play(DB.building(t).get("sounds", {}).get("place", "place"), b.center())
 			var xp_mine: bool = not (Net.is_host() and Net._self().actor != 0) and str(a.get("owner", "-")) != ""   # 1.1.15: опыт за постройку гостя (и за капсулу события) — не хозяину
@@ -3714,6 +3715,8 @@ func _cmd_impl(name: String, a: Dictionary):
 				var ms = a.b if hs == a.a else a.a
 				return factory.fz.fuse_into_sub(hs, ms)
 			var ok: bool = factory.fz.fuse_level(a.a, a.b) if kind == "level" else factory.fz.fuse_combo(a.a, a.b)
+			if ok:
+				fx.magic(a.a.center()+Vector3.UP*.8,Color("#5ff4d7"),1.15)
 			if not ok:
 				var why: String = factory.fz.level_why(a.a, a.b) if str(a.get("kind", "level")) == "level" else factory.fz.combo_why(a.a, a.b)
 				notify(why, Color(1, 0.6, 0.4))
@@ -3736,6 +3739,7 @@ func _cmd_impl(name: String, a: Dictionary):
 				factory.sink_out(b)  # 1.3: разбирается — оседает и уходит в землю
 				factory.deconstruct(b)
 				fx.dirt(b.center(), 0.5 + 0.2 * b.size)
+				if b.size>1:fx.puff(b.center()+Vector3.UP*.65,"sparks",.9)
 				fx.chips(b.center() + Vector3(0, 0.8, 0), Color(0.6, 0.55, 0.5))
 				add_trauma(0.12)
 				sfx.play("demolish", b.center())

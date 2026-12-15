@@ -48,7 +48,11 @@ void fragment(){
 	col=mix(col,vec3(.60,.85,.79),clamp(lace*(.76+.17*fine)+breakers*.33,0.,.95));
 	float crest = sin(6.7 * shoal + warp * .8 - t * 1.35);
 	float fringe = smoothstep(.34,.95,crest) * smoothstep(.025,.31,shoal) * smoothstep(-.55,.76,fine);
+	float wash = smoothstep(.36, .96, sin(14.0*shoal-t*1.87+warp*.9)) * smoothstep(.1,.45,shoal);
+	float bubbles = smoothstep(-.35,.8,fine+.35*detail.x);
 	col += vec3(.035,.105,.088) * fringe;
+	col=mix(col,vec3(.76,.97,.91),wash*bubbles*.42);
+	col+=vec3(.16,.19,.17)*daylight*pow(max(0.,dot(n,normalize(vec3(.12,1.,-.12)))),160.)*smoothstep(.42,.91,fine);
 	col=mix(col,vec3(.30,.58,.69),fresnel*.68);
 	col=mix(col,vec3(.047,.14,.19),storm_level*.52);
 	NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);

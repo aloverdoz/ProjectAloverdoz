@@ -52,6 +52,9 @@ void vertex() {
 	float ph = INSTANCE_CUSTOM.y * 6.2831 + MODEL_MATRIX[3].x * 0.13 + MODEL_MATRIX[3].z * 0.07;
 	float t = TIME * speed;
 	v_glow = 1.0;
+	if (anim==0 && emission>.05 && act>.01) {
+		v_glow=1.0+.17*sin(TIME*3.1+ph+VERTEX.y*2.7)*min(act,1.);
+	}
 	if (anim == 1) {
 		float a = t * act + ph;
 		float c = cos(a); float s = sin(a);

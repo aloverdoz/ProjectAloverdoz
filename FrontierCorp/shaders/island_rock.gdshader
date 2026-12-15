@@ -46,7 +46,9 @@ void fragment(){
 	}else{
 		vec2 face=vec2(abs(wn.x)>.5?wp.z:wp.x,wp.y);
 		float wet = 1.-smoothstep(.15,.55,wp.y+.09*noise(face*2.7));
-		ALBEDO=texture(basalt,face*.15).rgb*mix(.83,.46,wet);
+		float strata=.92+.08*sin(wp.y*17.+4.*noise(face*.8));
+		ALBEDO=texture(basalt,face*.15).rgb*mix(.86,.43,wet)*strata;
+		ALBEDO=mix(ALBEDO,vec3(.047,.14,.088),.32*wet*noise(face*3.));
 		ROUGHNESS=mix(.93,.31,wet);
 	}
 }

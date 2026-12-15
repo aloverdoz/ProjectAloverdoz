@@ -364,9 +364,9 @@
   "category": "logistics",
   "behavior": "merger",
   "cost": {
-   "steel": 8,
-   "circuit": 4,
-   "gear": 6,
+   "steel": 24,
+   "circuit": 10,
+   "gear": 12,
    "crystal": 1
   },
   "model": "bus_send",
@@ -384,9 +384,9 @@
   "category": "logistics",
   "behavior": "merger",
   "cost": {
-   "steel": 8,
-   "circuit": 4,
-   "gear": 6,
+   "steel": 24,
+   "circuit": 10,
+   "gear": 12,
    "crystal": 1
   },
   "model": "bus_receive",

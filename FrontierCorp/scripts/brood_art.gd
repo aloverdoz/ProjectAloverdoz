@@ -28,6 +28,10 @@ func build(id: String):
 			var u := Vector3.RIGHT.rotated(Vector3.UP,TAU*j/12)
 			spike(u*.63,u*.95+Vector3.UP*(.52+.22*(j%3)),.42,JOINT)
 			shell(u*.71+Vector3.UP*.23,Vector3(.32,.23,.32),"#c95a31")
+			if j%2==0:
+				shell(u*.49+Vector3.UP*.36,Vector3(.19,.28,.19),"#ff9b46",0,true)
+				parts[-1]["anim"]="pulse"
+				spike(u*.6+Vector3.UP*.24,u*1.17+Vector3.UP*.03,.18,DARK)
 		return
 	if id=="brood_seal":
 		spike(Vector3.ZERO,Vector3.UP*.45,2,"#505973",.92)
@@ -42,8 +46,10 @@ func build(id: String):
 			var p := Vector3(-.57+i*.159,.35+.025*i*i,0)
 			var r := .91-.042*i
 			shell(p,Vector3(.65,r,r),"#ecad79" if i%2 else "#ad605c",-i*9)
+			spike(p+Vector3(0,r*.31,0),p+Vector3(-.2,r*.66,0),.125,BONE)
 			for s in [-1,1]:
 				shell(p+Vector3(0,.1,s*r*.46),Vector3(.14,.14,.12),"#ffca55",0,true)
+				parts[-1]["anim"]="pulse"
 				spike(p+Vector3(0,0,s*.25),p+Vector3(.12,.34,s*.58),.16,JOINT)
 		shell(Vector3(.49,1.36,0),Vector3(.71,.71,.83),DARK)
 		for s in [-1,1]:
@@ -71,6 +77,9 @@ func build(id: String):
 			parts[-1]["anim"]=gait
 			parts[-2]["anim"]=gait
 			spike(knee,knee+Vector3(-.09,.19,s*.1),.115,BONE)
+		var tip:=Vector3(1.06,1.08,s*.46)
+		spike(Vector3(.61,.79,s*.17),tip,.055,JOINT,.23)
+		shell(tip,Vector3(.067,.067,.067),eye,0,true)
 		spike(Vector3(.51,.52,s*.22),Vector3(.95,.55,s*.39),.21,DARK,.62)
 		spike(Vector3(.95,.55,s*.39),Vector3(1.16,.71,s*.09),.14,BONE)
 		for j in 2: shell(Vector3(.68-j*.12,.72+j*.072,s*(.18+j*.048)),Vector3(.146,.11,.116),eye,0,true)

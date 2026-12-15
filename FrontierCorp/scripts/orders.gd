@@ -23,10 +23,10 @@ func unit_price(item: String, side := "buy") -> float:
 	return float(DB.item(item).get("price", 1)) * float(game.price_mult.get(item, 1.0)) * game.econ_mult(item, side == "buy")
 
 
-func place(side: String, item: String, n: int, price: int) -> Dictionary:
+func place(side: String, item: String, n: int, price: int, strict:=false) -> Dictionary:
 	if not DB.data.items.has(item) or n <= 0 or price <= 0:
 		return {}
-	var o := {"id": _next_id, "side": side, "item": item, "n": n, "price": price, "age": 0.0, "offers": []}
+	var o := {"limit":strict,"id": _next_id, "side": side, "item": item, "n": n, "price": price, "age": 0.0, "offers": []}
 	_next_id += 1
 	list.append(o)
 	return o
@@ -81,7 +81,11 @@ func _maybe_offer(o: Dictionary) -> void:
 	var chance := clampf(1.3 - g, 0.05, 0.95)
 	if randf() > chance:
 		return
-	o.offers.append(make_offer(o))
+	var quote:=make_offer(o)
+	if o.get("limit",false):
+		if o.side=="buy" and quote.credits>o.price:return
+		if o.side=="sell" and quote.credits<o.price:return
+	o.offers.append(quote)
 
 
 func make_offer(o: Dictionary) -> Dictionary:
@@ -92,7 +96,7 @@ func make_offer(o: Dictionary) -> Dictionary:
 	var from := _trader_name()
 	var of := {"from": from, "credits": maxi(1, roundi(value)), "pay_item": "", "pay_n": 0, "t": float(DB.setting("order_life", 600.0)) * 0.5}
 	# иногда за проданное платят другим товаром той же цены
-	if o.side == "sell" and randf() < 0.35 and not Blocks.econ_on():
+	if not o.get("limit",false) and o.side == "sell" and randf() < 0.35 and not Blocks.econ_on():
 		var cands := []
 		for id in DB.data.items:
 			var p := float(DB.item(id).get("price", 0))

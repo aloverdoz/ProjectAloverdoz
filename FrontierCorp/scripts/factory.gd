@@ -36,6 +36,9 @@ class B:
 	var smart := false
 	var scheduled_tick := -1
 	var waiters: Array = []
+	var route_key := ""
+	var route_cfg := {}
+	var routes := []
 	var kind := 0          # 0 прямая, +1 / -1 поворот
 	var rr := 0            # очередь выходов разделителя / входов соединителя
 	var cfg := {}          # настройки умных разделителей и соединителей (фильтры, приоритеты)
@@ -1556,6 +1559,7 @@ func takes_belt(t) -> bool:
 
 
 func _cache_ports(b: B) -> void:
+	b.routes.clear()
 	b.adjacent.resize(4)
 	for i in 4:
 		b.adjacent[i] = grid.get(World.wc(b.cell + DIRS[(b.dir+i)%4]))
@@ -1689,7 +1693,17 @@ func split_cells(f: B) -> Array:
 # Все детали модели сливаются в один меш, чтобы одинаковые предметы рисовались одним вызовом.
 # Белые детали красятся в цвет предмета, детали со свечением светятся.
 
-func _show_item(b: B) -> void:
+var pending_cargo:Dictionary={}
+var batch_cargo:=false
+
+func _show_item(b:B)->void:
+	if DisplayServer.get_name()=="headless":return
+	if batch_cargo:
+		pending_cargo[b]=true
+		return
+	_draw_cargo(b)
+
+func _draw_cargo(b: B) -> void:
 	if b.lift:
 		return   # 1.1.8: груз в лифте не виден (он внутри короба)
 	var model := str(DB.item(b.item).get("model", "drop_box"))
@@ -1700,7 +1714,7 @@ func _show_item(b: B) -> void:
 	var key := "%s|%s|%s" % [mk, model, ms]
 	if belt_item_key.get(b, "") != key:
 		_drop_item_visual(b)
-		_item_r(mk, model, ms, key).add(b, _xform(b))
+		_item_r(mk, model, ms, key).add(b, _xform(b), 0.0, 0.0)
 		belt_item_key[b] = key
 	var r: PartRenderer = item_renderers[key]
 	var c := DB.item_color(b.item)
@@ -1821,7 +1835,9 @@ func clear_item(b: B) -> void:
 		if b.beh in ["belt","merger","splitter"]:
 			b.t_free = minf(sim_time, b.t_in + b.period)
 	b.item = ""
-	if b.beh == "belt" and belt_item_key.has(b):
+	if b.beh=="belt" and batch_cargo:
+		pending_cargo[b]=true
+	elif b.beh == "belt" and belt_item_key.has(b):
 		item_renderers[belt_item_key[b]].set_part_color(b, 0, Color(1, 1, 1, 0))
 	_wake(b)
 	if b.supply_cell != null and b.period < TICK:
@@ -2329,6 +2345,7 @@ func _process(delta: float) -> void:
 		return
 	acc += delta
 	var steps := 0
+	batch_cargo=true
 	while acc >= TICK and steps < 4:
 		acc -= TICK
 		var t0 := Time.get_ticks_usec()
@@ -2336,6 +2353,12 @@ func _process(delta: float) -> void:
 		prof_tick += Time.get_ticks_usec() - t0
 		prof_ticks += 1
 		steps += 1
+	batch_cargo=false
+	for b:B in pending_cargo:
+		if b.dead:continue
+		if b.item!="":_draw_cargo(b)
+		elif belt_item_key.has(b):item_renderers[belt_item_key[b]].set_part_color(b,0,Color(1,1,1,0))
+	pending_cargo.clear()
 	var _pt := Time.get_ticks_usec()
 	for k in item_mats:
 		item_mats[k].set_shader_parameter("now", sim_time + acc)
@@ -2968,18 +2991,26 @@ func _split(b: B) -> void:
 		if not _try_outs(b, OUT_RELS): _retry_split(b)
 		return
 	_seen(b)
-	var spec := []
-	var preferred := []
-	var common := []
-	var over := []
-	for rel in OUT_RELS:
-		var m := out_mode(b,rel)
-		match str(m.get("mode","any")):
-			"items":
-				if b.item in m.get("items",[]): spec.append(rel)
-			"first": preferred.append(rel)
-			"any","rest": common.append(rel)
-			"overflow": over.append(rel)
+	# Store only the most recent routing table. Config and item changes invalidate it.
+	var route_key:=b.item
+	if b.routes.is_empty() or b.route_key!=route_key or b.route_cfg!=b.cfg:
+		if b.route_cfg!=b.cfg:b.route_cfg=b.cfg.duplicate(true)
+		b.route_key=route_key
+		b.routes=[[],[],[],[]]
+		for rel in OUT_RELS:
+			var m:=out_mode(b,rel)
+			match str(m.get("mode","any")):
+				"items":
+					if b.item in m.get("items",[]):b.routes[0].append(rel)
+				"first":b.routes[1].append(rel)
+				"any","rest":b.routes[2].append(rel)
+				"overflow":b.routes[3].append(rel)
+		if b.cfg.get("balance",false) and b.cfg.get("double_front",false) and b.routes[2].size()>1 and b.routes[2].has(0):
+			b.routes[2].insert(2,0)
+	var spec:Array=b.routes[0]
+	var preferred:Array=b.routes[1]
+	var common:Array=b.routes[2]
+	var over:Array=b.routes[3]
 	if not spec.is_empty():
 		if not _try_outs(b,spec): _retry_split(b)
 		return
@@ -2994,8 +3025,6 @@ func _split(b: B) -> void:
 			return
 	if b.cfg.get("balance",false) and common.size() > 1:
 		# In a four-machine manifold the next pair needs half the flow.
-		if b.cfg.get("double_front",false) and common.has(0):
-			common.insert(mini(2,common.size()),0)
 		# Strict rotation among connected outputs, including a busy one.
 		for i in common.size():
 			var index := (b.rr+i)%common.size()
@@ -3034,7 +3063,20 @@ func _retry_split(b: B) -> void:
 	for rel in OUT_RELS:
 		var t: B = b.adjacent[rel]
 		if t != null and t.beh == "junction":
+			if _cross_wait(b,t):continue
 			_schedule(b,tick_i + maxi(1,roundi(t.period / TRANSPORT_STEP)))
+			return
+	# Full slots wake their senders in clear_item. Preserve short timers
+	# for priority, overflow, machine buffers and contested empty slots.
+	if not b.smart:
+		var waits:=true
+		for rel in OUT_RELS:
+			var receiver:B=b.adjacent[rel]
+			if receiver!=null and receiver.beh!="junction" and receiver.next!=b and receiver.item=="":
+				waits=false
+				break
+		if waits:
+			_schedule(b,tick_i+600+(b.cell.x*7+b.cell.y*13)%127)
 			return
 	_schedule(b,tick_i + (10 if b.smart else 80))
 
@@ -3380,8 +3422,10 @@ func _rebuild_nets() -> void:
 		for n in power_nodes:
 			if station_cap(n) > 0.0:
 				feeders.append(n)
+	var power_members:={}
+	for node in power_nodes:power_members[node]=true
 	for b in all:
-		if b.beh in ELECTRIC_NODES or b in power_nodes:
+		if b.beh in ELECTRIC_NODES or power_members.has(b):
 			continue
 		b.net = -1
 		b.feeder = null
@@ -4759,7 +4803,7 @@ func _transport_step() -> void:
 				if dst.beh == "merger" and dst.type != "bus_receive" and not dst.blk and not dst.dead and dst.next != b:
 					if dst.item != "":
 						if b not in dst.waiters: dst.waiters.append(b)
-						_schedule(b,tick_i + 80)
+						_schedule(b,tick_i + 600 + (b.cell.x*7+b.cell.y*13)%127)
 					elif _merge_turn(dst,b):
 						if b.out != null: dst.supply_cell = b.cell
 						# One occupied slot changes hands. Keep the same transit clock and
@@ -4787,11 +4831,14 @@ func _transport_step() -> void:
 						continue
 					if side >= 0:
 						var exit: B = dst.adjacent[(side+2)%4]
+						if exit==null or exit.next==dst:
+							_schedule(b,tick_i+80)
+							continue
 						if exit != null and exit.item != "" and not exit.blk and exit.beh in ["merger","splitter","belt"]:
 							# The far side wakes the sender as soon as its slot clears.
 							# A bounded retry also handles edits beyond the crossing.
 							if b not in exit.waiters: exit.waiters.append(b)
-							_schedule(b,tick_i + 80)
+							_schedule(b,tick_i + 600 + (b.cell.x*7+b.cell.y*13)%127)
 							continue
 				if accept(dst,b.item,b):
 					clear_item(b)
@@ -4819,7 +4866,29 @@ func _transport_step() -> void:
 			else:
 				_retry_output(b,t)
 
+# Resolve a straight chain of crossings without recursing through accept()
+# on every millisecond while the receiving slot is occupied.
+func _cross_wait(sender:B, crossing:B)->bool:
+	var prev:=sender
+	for depth in 32:
+		if crossing.adjacent.is_empty():_cache_ports(crossing)
+		var d:=crossing.adjacent.find(prev)
+		if d<0:return false
+		var dest:B=crossing.adjacent[(d+2)%4]
+		if dest==null or dest.dead or dest.next==crossing:return true
+		if dest.beh=="junction":
+			prev=crossing
+			crossing=dest
+			continue
+		if dest.item=="" or dest.blk:return false
+		if sender not in dest.waiters:dest.waiters.append(sender)
+		return true
+	return false
+
 func _retry_output(b: B, receiver: B) -> void:
+	if receiver!=null and receiver.beh=="junction" and _cross_wait(b,receiver):
+		_schedule(b,tick_i+80)
+		return
 	if receiver != null and receiver.beh in ["belt","splitter","merger"] and receiver.item != "" and b not in receiver.waiters:
 		receiver.waiters.append(b)
 	# Junctions have a short transit cooldown. Full machines only need an occasional retry.

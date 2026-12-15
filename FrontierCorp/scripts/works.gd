@@ -2,7 +2,55 @@ extends RefCounted
 
 var g
 var win
+var chart:ProductionChart
+var tracked:=""
 var page:=0
+
+class ProductionChart extends Control:
+	var resource:=""
+	var samples:Array
+	var cursor:=-1
+	func _ready():
+		custom_minimum_size.y=148
+		mouse_filter=MOUSE_FILTER_PASS
+		mouse_exited.connect(func():cursor=-1;queue_redraw())
+	func _gui_input(event):
+		if event is InputEventMouseMotion:
+			cursor=clampi(int((event.position.x-46)/maxf(1,size.x-66)*60),0,59)
+			queue_redraw()
+	func _draw():
+		if resource=="":return
+		var pen:=ThemeDB.fallback_font
+		var area:=Rect2(46,37,maxf(1,size.x-66),82)
+		draw_rect(Rect2(Vector2.ZERO,size),Color("0c1924"),true)
+		draw_string(pen,Vector2(12,23),Lang.t(DB.item_name(resource)),HORIZONTAL_ALIGNMENT_LEFT,size.x*.46,15,UI.TEXT)
+		var upper:=1
+		for t in samples:
+			upper=maxi(upper,maxi(int(t[0].get(resource,0)),int(t[1].get(resource,0))))
+		upper=ceili(upper/2.0)*2
+		for i in 3:
+			var y:=area.end.y-i*area.size.y/2
+			draw_line(Vector2(45,y),Vector2(area.end.x,y),Color("304352"))
+			draw_string(pen,Vector2(1,y+4),str(upper*i/2),HORIZONTAL_ALIGNMENT_RIGHT,38,12,UI.DIM)
+		var dx:=area.size.x/60
+		var start:=60-samples.size()
+		var ix:=cursor-start if cursor>=start else samples.size()-1
+		if ix>=0:
+			var x:=46+(start+ix+.5)*dx
+			draw_line(Vector2(x,35),Vector2(x,120),Color("8192aa"))
+		for k in 2:
+			var color:=Color("55e4bc") if k==0 else Color("ffae52")
+			var values:=PackedVector2Array()
+			for i in samples.size():
+				values.append(Vector2(46+(start+i+.5)*dx,area.end.y-float(samples[i][k].get(resource,0))*area.size.y/upper))
+			if values.size()>1:draw_polyline(values,color,2.2,true)
+			if ix>=0:
+				draw_circle(values[ix],3.4,color)
+				var caption:=Lang.t("Выпуск" if k==0 else "В рецепты")+"  "+str(samples[ix][k].get(resource,0))
+				draw_string(pen,Vector2(size.x*(.51+.245*k),23),caption,HORIZONTAL_ALIGNMENT_LEFT,size.x*.235,14,color)
+		for t in [60,45,30,15,0]:
+			draw_string(pen,Vector2(46+dx*(60-t)-14,138),str(-t)+" "+Lang.t("с"),HORIZONTAL_ALIGNMENT_CENTER,38,11,UI.DIM)
+
 var radius:=0
 var filter_text:=""
 var logistics:=false
@@ -80,6 +128,9 @@ func build():
 		tabs.add_child(tab)
 	var tools:=HFlowContainer.new()
 	win.body.add_child(tools)
+	if page==0:
+		chart=ProductionChart.new()
+		win.body.add_child(chart)
 	content=UI.vbox(6)
 	win.body.add_child(content)
 	footer=UI.small("")
@@ -103,6 +154,10 @@ func build():
 			transport.button_pressed=logistics
 			transport.toggled.connect(func(on):logistics=on;offset=0;report())
 			tools.add_child(transport)
+			tools.add_child(UI.button("F4 · "+Lang.t("Заторы"),func():
+				g.hud.close("works")
+				if not is_instance_valid(g.hud.flow_view):g.hud.toggle_flows()
+				g.hud.flow_view.faults=true))
 		tools.add_child(UI.button("Обновить",report))
 		if page==1:report()
 	else:
@@ -174,6 +229,11 @@ func report():
 	keys.sort_custom(func(a,b):return DB.item_name(a)<DB.item_name(b))
 	if page==0:
 		keys=keys.filter(func(id):return q=="" or q in Lang.t(DB.item_name(id)).to_lower())
+		chart.visible=not keys.is_empty()
+		if not keys.is_empty() and tracked not in keys:tracked=keys[0]
+		chart.resource=tracked
+		chart.samples=f.history
+		chart.queue_redraw()
 		if not content.has_meta("ids") or content.get_meta("ids")!=keys:
 			content.set_meta("ids",keys)
 			rows.clear()
@@ -182,11 +242,23 @@ func report():
 			content.add_child(header)
 			header.add_child(label("Ресурс"))
 			for t in ["Выпуск","В рецепты","Разница","В штабе"]:header.add_child(label(t,120,UI.DIM))
+			var select:=ButtonGroup.new()
 			for id in keys:
 				var row:=UI.hbox(6)
 				content.add_child(row)
-				row.add_child(UI.item_icon(id,24))
-				row.add_child(label(DB.item_name(id)))
+				var btn:=UI.button(DB.item_name(id),func():
+					tracked=id
+					chart.resource=id
+					chart.queue_redraw())
+				btn.icon=UI.item_texture(id)
+				btn.add_theme_constant_override("icon_max_width",26)
+				btn.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+				btn.alignment=HORIZONTAL_ALIGNMENT_LEFT
+				btn.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+				btn.toggle_mode=true
+				btn.button_group=select
+				btn.button_pressed=id==tracked
+				row.add_child(btn)
 				var entry:=[id]
 				for i in 4:
 					var num:=label("",120)
@@ -332,7 +404,10 @@ func quote(remove:=false):
 	else:
 		footer.text=Lang.t("Правило следит за запасом выбранного ресурса в штабе. Проверка раз в секунду. Текущий цикл сохраняется.")
 		var summary:=UI.label(Lang.t("Снять правило") if remove else "%s · ≤ %d / ≥ %d"%[DB.item_name(item),low,high])
-		preview.add_child(summary)
+		var line:=UI.hbox()
+		if not remove:line.add_child(UI.item_icon(item,30))
+		line.add_child(summary)
+		preview.add_child(line)
 	var list:=UI.small(",  ".join(cells.slice(0,8).map(func(c):return str(c)))+(" …" if cells.size()>8 else ""))
 	list.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	preview.add_child(list)
