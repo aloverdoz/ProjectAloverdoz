@@ -4173,7 +4173,7 @@ func _tech_tree_ui(body: VBoxContainer) -> void:
 	filters.add_child(select)
 	body.add_child(filters)
 	var sc:=ScrollContainer.new()
-	sc.custom_minimum_size=Vector2(350,clampf(root.size.y-382,275,640))
+	sc.custom_minimum_size=Vector2(350,clampf(root.size.y-244,320,900))
 	sc.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	sc.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_RESERVE
@@ -4193,7 +4193,7 @@ func _tech_tree_ui(body: VBoxContainer) -> void:
 		entries.append([card,int(T.nodes()[id].get("tier",0)),T.state(id),card.tooltip_text.to_lower()])
 	var reflow:=func():
 		var width:=maxf(300,UI.fs(296))
-		var height:=float(UI.fs(207))
+		var height:=float(UI.fs(310))
 		for child in grid.get_children():
 			width=maxf(width,child.get_combined_minimum_size().x)
 			height=maxf(height,child.get_minimum_size().y)
@@ -4214,6 +4214,46 @@ func _tech_tree_ui(body: VBoxContainer) -> void:
 	query.text_changed.connect(func(q):research_query=q;apply.call())
 	select.item_selected.connect(func(i):tech_tier=levels[i];apply.call())
 
+
+class Showcase extends Control:
+	var tint:Color
+	var model:Texture2D
+	var preview:Texture2D
+	var glow:GradientTexture2D
+	func _init(key:String,accent:Color):
+		tint=accent
+		custom_minimum_size.y=148
+		clip_contents=true
+		glow=GradientTexture2D.new()
+		glow.fill=GradientTexture2D.FILL_RADIAL
+		glow.fill_from=Vector2(.5,.52)
+		glow.fill_to=Vector2(1.09,.52)
+		glow.gradient=Gradient.new()
+		glow.gradient.colors=PackedColorArray([Color("#203849").lerp(tint,.48),Color("#0c1c2a")])
+		preview=Icons.get_icon("building:"+key)
+		var mid:String="drone_carrier" if key=="drone_port" else DB.building(key).get("model",key)
+		_key="show:"+mid
+		model=Icons.get_icon(_key)
+		if Icons.enabled:Icons.baked.connect(_updated)
+	func _updated(key:String):
+		if Icons.cache.get(key)==model or Icons.cache.get(key)==preview:queue_redraw()
+	func _draw():
+		draw_texture_rect(glow,Rect2(Vector2.ZERO,size),false)
+		var c:=size*.5
+		for i in range(-9,10):
+			for d in [-1,1]:
+				var start:=Vector2(c.x+i*36,0)
+				draw_line(start,start+Vector2(d*size.y*1.9,size.y),Color(tint,.12),1,true)
+		draw_set_transform(Vector2(c.x,size.y-23),0,Vector2(1,.22))
+		draw_circle(Vector2.ZERO,94,Color("#081724aa"))
+		draw_arc(Vector2.ZERO,94,0,TAU,90,Color(tint,.72),2,true)
+		draw_arc(Vector2.ZERO,106,.3,2.84,42,Color(tint,.55),2,true)
+		draw_set_transform(Vector2.ZERO)
+		var picture:=model
+		if Icons.busy==_key or _key in Icons.queue:picture=preview
+		if picture:
+			draw_texture_rect(picture,Rect2(c-Vector2(77,77),Vector2(154,154)),false,Color(1.22,1.22,1.22))
+	var _key:String
 
 class DiscoveryCard extends PanelContainer:
 	var rewards:Array=[]
@@ -4263,7 +4303,7 @@ func _tech_card(id:String)->Control:
 	p.set_meta("tech_id",id)
 	p.set_meta("amounts",[])
 	p.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	p.custom_minimum_size=Vector2(282,UI.fs(207))
+	p.custom_minimum_size=Vector2(282,UI.fs(310))
 	var sb:=UI.box(Color("#162b3c"),7)
 	sb.set_content_margin_all(10)
 	sb.border_color=UI.GOOD if st=="done" else (UI.ACCENT if st=="open" else Color("#4c6981"))
@@ -4271,19 +4311,27 @@ func _tech_card(id:String)->Control:
 	p.add_theme_stylebox_override("panel",sb)
 	var v:=UI.vbox(5)
 	p.add_child(v)
-	var top:=UI.hbox(7)
-	v.add_child(top)
 	var ic:=str(n.get("icon",""))
-	if DB.data.buildings.has(ic):top.add_child(UI.building_icon(ic,48))
-	else:top.add_child(UI.item_icon(ic if ic in DB.data.items else "circuit",48))
-	var nm:=UI.label(Lang.t(n.get("name",id)),15)
-	nm.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	nm.max_lines_visible=2
+	var options:Array=n.get("unlocks",{}).get("buildings",[])
+	if not DB.data.buildings.has(ic):ic=str(options[0]) if options.size() else "research_lab"
+	if id.begins_with("t_cargo_"):ic="drone_port"
+	if id=="t_tooling":ic="constructor"
+	if id=="t_fuse2":ic="assembler_mk2"
+	if id=="t_fuse3":ic="drone_workshop"
+	if id=="t_fuse4":ic="quantum_assembler"
+	var accent:Color=Color(["#4bd9c3","#52b8fa","#f6aa45","#ac94ff","#f27985"][int(n.get("tier",0))%5])
+	var hero:=Showcase.new(ic,accent)
+	v.add_child(hero)
+	var tier:=UI.label("◆ %02d"%int(n.get("tier",0)),14,accent)
+	tier.position=Vector2(9,6)
+	hero.add_child(tier)
+	var nm:=UI.label(Lang.t(n.get("name",id)),18)
+	nm.clip_text=true
 	nm.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-	nm.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	nm.size_flags_vertical=Control.SIZE_SHRINK_CENTER
-	top.add_child(nm)
-	top.add_child(UI.label("%02d"%int(n.get("tier",0)),13,sb.border_color))
+	v.add_child(nm)
+	p.mouse_entered.connect(func():sb.border_color=accent;sb.bg_color=Color("#234359"))
+	var border:=sb.border_color
+	p.mouse_exited.connect(func():sb.border_color=border;sb.bg_color=Color("#162b3c"))
 	var info:=PackedStringArray([nm.text,Lang.t(str(n.get("desc","")))])
 	var unlocks:Dictionary=n.get("unlocks",{})
 	var names:=PackedStringArray()
@@ -4297,12 +4345,11 @@ func _tech_card(id:String)->Control:
 				p.rewards.append(["i",output])
 				names.append(Lang.t(DB.item(output).get("name",output)))
 	if names.size()>0:info.append("◆ "+", ".join(names))
-	var loot:=UI.hbox(4)
-	loot.custom_minimum_size.y=26
-	v.add_child(loot)
-	for pair in p.rewards.slice(0,7):
-		loot.add_child(UI.building_icon(pair[1],26) if pair[0]=="b" else UI.item_icon(pair[1],26))
-	if p.rewards.size()>7:loot.add_child(UI.small("+%d"%(p.rewards.size()-7)))
+	if p.rewards.size()>0:
+		var count:=UI.label("+%d"%p.rewards.size(),14,Color.WHITE)
+		hero.add_child(count)
+		count.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		count.position+=Vector2(-10,6)
 	var cost:=GridContainer.new()
 	cost.columns=2
 	cost.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -4310,6 +4357,11 @@ func _tech_card(id:String)->Control:
 	var keys:Array=n.get("cost",{}).keys()
 	for key in ["credits","research"]:
 		if n.get(key,0)>0:keys.append(key)
+	if keys.is_empty() and not p.rewards.is_empty():
+		var examples:=UI.hbox(5)
+		cost.add_child(examples)
+		for pair in p.rewards.slice(0,5):
+			examples.add_child(UI.building_icon(pair[1],42) if pair[0]=="b" else UI.item_icon(pair[1],42))
 	for key in keys:
 		var row:=UI.hbox(4)
 		row.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -4318,10 +4370,10 @@ func _tech_card(id:String)->Control:
 			row.add_child(UI.label("¢" if key=="credits" else "✦",17,UI.ACCENT if key=="credits" else Color("#7ed7ff")))
 			info.append(("¢ " if key=="credits" else "✦ ")+Lang.t("Кредиты" if key=="credits" else "Очки исследований")+" · "+str(int(n[key])))
 		else:
-			row.add_child(UI.item_icon(key,22))
+			row.add_child(UI.item_icon(key,26))
 			info.append("%s · %d/%d"%[Lang.t(DB.item(key).get("name",key)),game.factory.available(key),maxi(0,int(n.cost[key])-int(T.paid.get(id,{}).get(key,0)))])
 		p.resource_names.append(info[-1].get_slice(" · ",0))
-		var amount:=UI.label("",12,Color.WHITE)
+		var amount:=UI.label("",14,Color.WHITE)
 		amount.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 		amount.set_meta("key",key)
 		p.get_meta("amounts").append(amount)
@@ -4337,7 +4389,7 @@ func _tech_card(id:String)->Control:
 	actions.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	v.add_child(actions)
 	if st=="done" or why!="":
-		var status:=UI.label(Lang.t("Изучено" if st=="done" else "Пока недоступно"),13,sb.border_color)
+		var status:=UI.label(Lang.t("Изучено" if st=="done" else "Пока недоступно"),14,UI.GOOD if st=="done" else Color("#98b5c9"))
 		status.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		actions.add_child(status)
 	else:

@@ -59,7 +59,8 @@ func get_icon(key: String) -> Texture2D:
 	if cache.has(key):
 		return cache[key]
 	# пустая картинка сразу, а нарисованная иконка подменит её содержимое
-	var tex := ImageTexture.create_from_image(Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8))
+	var side:=224 if key.begins_with("show:") else SIZE
+	var tex := ImageTexture.create_from_image(Image.create(side, side, false, Image.FORMAT_RGBA8))
 	cache[key] = tex
 	sig[key] = _sig(key)
 	queue.append(key)
@@ -127,6 +128,8 @@ func _process(_d: float) -> void:
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		return
 	busy = queue.pop_front()
+	var side:int=cache[busy].get_width()
+	vp.size=Vector2i(side,side)
 	var node := ModelLib.make_node(_model_of(busy))
 	holder.add_child(node)
 	# предметы — белые детали красим в цвет предмета
