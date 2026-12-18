@@ -2403,58 +2403,16 @@ func _process(delta: float) -> void:
 	if game.prof_on: game._prof("factory.visual", _pt)
 
 
-# Endpoint links are rebuilt on topology edits, never per transfer.
-# One graph vertex per router, two independent lanes per crossing. Edges
-# represent working ports, not mere adjacency. Distances count router hops.
-func _lane(b:B, direction:int)->int:
-	return b.get_instance_id()*2 + (((direction-b.dir)&1) if b.beh=="junction" else 0)
-
-func _can_route(src:B,dst:B)->bool:
-	if dst.type=="bus_receive":return src.type=="bus_send" and src.next==dst
-	if dst.next==src and dst.beh in ["belt","merger","splitter"]:return false
-	if dst.beh=="belt" and not _belt_starts_at(dst,src):return false
-	if dst.beh=="hq_link" and (link_mode(dst)!="send" or (dst.pon and not _at_input(dst,src))):return false
-	if src.beh=="hq_link" and link_mode(src)!="take":return false
-	if src.beh=="splitter":return dst.cell in split_cells(src)
-	if src.beh=="junction":return true
-	return src.next==dst or (src.beh=="hq_link" and dst in src.nexts)
-
+# The factory shares one transport limit. Recompute only on layout/upgrade changes.
 func _router_rates()->void:
-	var edges:Dictionary={}
-	var periods:Dictionary={}
-	var routers:Array[B]=[]
+	var period:=INF
+	for belt:B in belts:
+		if not belt.dead:period=minf(period,belt.period)
+	if period==INF:period=1.0/belt_rate("belt")
 	for b:B in all:
 		if b.dead or b.beh not in ROUTERS:continue
-		routers.append(b)
-		for d in 4:
-			var t:B=grid.get(World.wc(b.cell+DIRS[d]))
-			if t==null or t.dead:continue
-			var key:=_lane(b,d)
-			if t.beh=="belt":
-				if _can_route(b,t) or _can_route(t,b):
-					periods[key]=minf(periods.get(key,INF),t.period)
-			elif d<2 and t.beh in ROUTERS and (_can_route(b,t) or _can_route(t,b)):
-				var other:=_lane(t,d)
-				edges.get_or_add(key,[]).append(other)
-				edges.get_or_add(other,[]).append(key)
-		if b.type=="bus_send" and b.next!=null and b.next.type=="bus_receive" and b.cell.distance_squared_to(b.next.cell)>1:
-			edges.get_or_add(_lane(b,0),[]).append(_lane(b.next,0))
-			edges.get_or_add(_lane(b.next,0),[]).append(_lane(b,0))
-	# Settle the entire layer before propagating the fastest tie to the next.
-	var layer:=periods.keys()
-	while not layer.is_empty():
-		var wave:Dictionary={}
-		for key in layer:
-			if not edges.has(key):continue
-			for other in edges[key]:
-				if not periods.has(other):wave[other]=minf(wave.get(other,INF),periods[key])
-		periods.merge(wave)
-		layer=wave.keys()
-	var fallback:=1.0/belt_rate("belt")
-	for b:B in routers:
-		var period:float=periods.get(_lane(b,b.dir),fallback)
 		if b.beh=="junction":
-			var transverse:float=periods.get(_lane(b,b.dir+1),fallback)
+			var transverse:=period
 			if b.cross_free>sim_time:b.cross_free=sim_time+maxf(0,b.cross_free-sim_time-b.cross_period+transverse)
 			if b.t_free>sim_time:b.t_free=sim_time+maxf(0,b.t_free-sim_time-b.period+period)
 			b.cross_period=transverse
@@ -2462,11 +2420,6 @@ func _router_rates()->void:
 			b.period=period
 			if b.beh=="hq_link":b.link_credit=0.0
 			if b.item!="":_schedule(b,tick_i+1)
-
-func router_speed(b:B)->String:
-	var value:=str(roundi(60.0/b.period))
-	if b.beh=="junction":value+=" / "+str(roundi(60.0/b.cross_period))
-	return value+" "+Lang.t("ед./мин")
 
 func _link_bus() -> void:
 	bus_rev = rev

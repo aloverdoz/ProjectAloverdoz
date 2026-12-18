@@ -1104,7 +1104,7 @@ func _market_ui(v: VBoxContainer, w, b) -> void:
 		nc[key] = val
 		game.cmd("bcfg", {"b": b, "cfg": nc})
 	if mine:
-		v.add_child(UI.small("Цена за штуку (0 — не продаётся). Товар привозите лентами с любой стороны или кладите руками. Деньги приходят вам."))
+		v.add_child(UI.rich("Цена за штуку (0 — не продаётся). Товар привозите лентами с любой стороны или кладите руками. Деньги приходят вам.",13))
 		var ids := {}
 		for s in b.inv.slots:
 			if s != null:
@@ -1139,8 +1139,10 @@ func _market_ui(v: VBoxContainer, w, b) -> void:
 				push.call("wants", nw)
 				w.set_meta("built_for", null)))
 			v.add_child(r)
-		var add := UI.hbox(6)
+		var add := HFlowContainer.new()
 		var ob := OptionButton.new()
+		ob.fit_to_longest_item=false
+		ob.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 		var all_ids: Array = DB.data.items.keys().filter(func(x): return not DB.discovery or DB.is_known(x))
 		all_ids.sort_custom(func(x, y): return DB.item_name(x) < DB.item_name(y))
 		for i in all_ids.size():

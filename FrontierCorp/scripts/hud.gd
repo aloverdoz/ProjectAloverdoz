@@ -127,18 +127,73 @@ class Win extends PanelContainer:
 		Prefs.set_value("win_size_" + id, null)
 		_apply_w()
 		reset_size()
+		refit()
 
-	## Потянули за край на rel пикселей (what: 1 — ширина, 2 — высота, 3 — обе).
-	func resize_by(rel: Vector2, what: int) -> void:
-		var vs := hud.root.size as Vector2
-		if vs.x < 400.0:
-			vs = Vector2(4096, 4096)   # окно без экрана (проверки)
-		if what & 1:
-			user_size.x = clampf(maxf(user_size.x, size.x) + rel.x, 220.0, maxf(220.0, vs.x - position.x - 4.0))
-		if what & 2:
-			user_size.y = clampf(maxf(user_size.y, size.y) + rel.y, 140.0, maxf(140.0, vs.y - position.y - 4.0))
-		_apply_w()
-		reset_size()
+	# Track displacement from the press in canvas coordinates. A moving grip
+	# must never feed its own layout changes back into the pointer delta.
+	func natural_width()->float:
+		var min_body:=body.get_combined_minimum_size().x+scroll.get_v_scroll_bar().get_combined_minimum_size().x+34.0
+		var preferred:=maxf(base_w,min_body)
+		if id=="building" and hud.bld!=null and hud.bld.type=="smart_splitter":preferred=maxf(preferred,680)
+		return preferred
+
+	var origin_mouse:=Vector2.ZERO
+	var origin_size:=Vector2.ZERO
+	var last_mouse:=Vector2.ZERO
+	var settle:=0
+
+	func begin_resize(what:int)->void:
+		_rs=what
+		_drag=false
+		origin_mouse=get_parent().get_local_mouse_position()
+		last_mouse=origin_mouse
+		origin_size=size
+		get_parent().move_child(self,-1)
+		set_process(true)
+
+	func resize_to(pointer:Vector2)->void:
+		if pointer==last_mouse:return
+		last_mouse=pointer
+		var vs:Vector2=hud.root.size
+		var desired:Vector2=origin_size+pointer-origin_mouse
+		if _rs&1:
+			var xmax:=vs.x-4-position.x
+			if id=="building" and hud.is_open("inventory"):
+				var inv:Win=hud.windows.inventory
+				xmax=minf(xmax,vs.x-position.x-16-inv.size.x)
+				if desired.x>inv.position.x-position.x-12:
+					inv.position.x=minf(vs.x-inv.size.x-4,position.x+desired.x+12)
+			user_size.x=clampf(roundf(desired.x),minf(base_w,360),maxf(minf(base_w,360),xmax))
+			custom_minimum_size.x=user_size.x
+			size.x=user_size.x
+		if _rs&2:
+			user_size.y=clampf(roundf(desired.y),140,maxf(140,hud._windows_bottom(vs)-position.y-8))
+		fit(vs,hud._windows_bottom(vs))
+
+	func end_resize()->void:
+		if _rs==0:return
+		resize_to(get_parent().get_local_mouse_position())
+		_rs=0
+		save_size()
+		refit()
+
+	func refit()->void:
+		if not visible:return
+		settle=4
+		set_process(true)
+
+	func _process(_dt:float)->void:
+		if not visible:
+			_rs=0
+			set_process(false)
+			return
+		if _rs>0:
+			if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):end_resize()
+			else:resize_to(get_parent().get_local_mouse_position())
+		elif settle>0:
+			settle-=1
+			fit(hud.root.size,hud._windows_bottom(hud.root.size))
+		else:set_process(false)
 
 	func save_size() -> void:
 		Prefs.set_value("win_size_" + id, [user_size.x, user_size.y])
@@ -156,31 +211,45 @@ class Win extends PanelContainer:
 		# Measure fixed controls from the same layout pass as the scroll minimum.
 		var chrome := get_minimum_size().y - scroll.get_combined_minimum_size().y
 		# верх окна стоит на месте: если содержимое выросло, растёт прокрутка, а не окно уезжает вверх
-		var top := home_y if home_y >= 0.0 else 10.0
+		var top := position.y if _rs>0 else 8.0
 		var room := floorf(bottom - 8.0 - maxf(top, 4.0) - chrome)
-		if room < 180.0:
-			room = maxf(180.0, bottom - 16.0 - chrome)   # совсем мало места — тогда окно поднимается
-		var want := room if id == "building" else minf(body.get_combined_minimum_size().y, room)
+		room=maxf(room,60)
+		var content:=body.get_combined_minimum_size().y
+		if scroll.get_h_scroll_bar().visible:content+=scroll.get_h_scroll_bar().size.y
+		var want:=minf(content,room)
 		if id=="inventory" or id=="building":
-			var width:=user_size.x if user_size.x>0 else (maxf(480.0,vs.x*.56) if id=="inventory" else base_w)
+			var preferred:=natural_width()
+			var width:=user_size.x if user_size.x>0 else (maxf(480.0,vs.x*.56) if id=="inventory" else preferred)
 			if hud.is_open("building") and hud.is_open("inventory"):
 				var right:Win=hud.windows.inventory
 				var left:Win=hud.windows.building
 				var room_x:=vs.x-28.0
 				var reserved:=maxf(440.0,right.get_minimum_size().x)
-				var left_width:=clampf(left.user_size.x if left.user_size.x>0 else left.base_w,320.0,maxf(320.0,room_x-reserved))
+				var left_width:=clampf(left.user_size.x if left.user_size.x>0 else left.natural_width(),320.0,maxf(320.0,room_x-reserved))
 				width=left_width if id=="building" else minf(width,room_x-maxf(left_width,left.get_minimum_size().x))
 			width=clampf(width,220.0,maxf(220.0,vs.x-12.0))
 			if absf(custom_minimum_size.x-width)>.5:
 				custom_minimum_size.x=width
 				size.x=width
+		elif _rs==0:
+			var target_x:=minf(vs.x-12,maxf(natural_width() if user_size.x<=0 else user_size.x,220))
+			if absf(custom_minimum_size.x-target_x)>.5:
+				custom_minimum_size.x=target_x
+				size.x=target_x
 		if user_size.y > 0.0:
 			want = clampf(user_size.y - chrome, 60.0, maxf(60.0, room))
 		if absf(scroll.custom_minimum_size.y - want) > 1.0:
 			scroll.custom_minimum_size.y = want
-			reset_size()
+		var target_height:=get_combined_minimum_size().y
+		if absf(size.y-target_height)>.5:size.y=target_height
 		if home_y < 0.0:
 			return  # окно ещё не поставлено на место (open() ставит его, когда размер известен)
+		if _rs>0:return
+		if id=="building" and hud.is_open("inventory"):
+			var inv:Win=hud.windows.inventory
+			if inv.home_y>=0 and inv._rs==0 and position.x+size.x+12>inv.position.x and size.x+inv.size.x+20<=vs.x:
+				position.x=floorf((vs.x-size.x-inv.size.x-12)*.5)
+				inv.position.x=position.x+size.x+12
 		position.y = clampf(home_y, 4.0, maxf(4.0, bottom - size.y - 8.0))
 		position.x = clampf(position.x, 4.0, maxf(4.0, vs.x - size.x - 4.0))
 
@@ -223,20 +292,17 @@ class Win extends PanelContainer:
 				accept_event()
 				return
 			if ev.pressed and _edge(ev.position) > 0:
-				_rs = _edge(ev.position)
-				get_parent().move_child(self, -1)
+				begin_resize(_edge(ev.position))
 				accept_event()
 				return
 			if not ev.pressed and _rs > 0:
-				_rs = 0
-				save_size()
+				end_resize()
 				accept_event()
 				return
 			_drag = ev.pressed and ev.position.y < 40
 			if ev.pressed:
 				get_parent().move_child(self, -1)
 		elif ev is InputEventMouseMotion and _rs > 0:
-			resize_by(ev.relative, _rs)
 			accept_event()
 		elif ev is InputEventMouseMotion and _drag:
 			position += ev.relative
@@ -267,11 +333,10 @@ class WinGrip extends Control:
 	func _gui_input(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
 			_on = ev.pressed
-			if not ev.pressed:
-				win.save_size()
+			if _on:win.begin_resize(3)
+			else:win.end_resize()
 			accept_event()
 		elif ev is InputEventMouseMotion and _on:
-			win.resize_by(ev.relative, 3)
 			accept_event()
 
 
@@ -876,7 +941,7 @@ func _win(id: String, title: String, w: float, refresher := Callable()) -> Win:
 	win.body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	win.scroll = ScrollContainer.new()
 	win.scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
-	win.scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if id=="building" else ScrollContainer.SCROLL_MODE_DISABLED
+	win.scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if id!="inventory" else ScrollContainer.SCROLL_MODE_DISABLED
 	win.scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	win.scroll.add_child(win.body)
 	v.add_child(win.scroll)
@@ -889,6 +954,8 @@ func _win(id: String, title: String, w: float, refresher := Callable()) -> Win:
 	win.base_w = win.custom_minimum_size.x
 	root.add_child(win)
 	win.load_size()
+	win.set_process(false)
+	win.body.minimum_size_changed.connect(win.refit)
 	windows[id] = win
 	if refresher.is_valid():
 		refreshers[id] = refresher
@@ -1152,11 +1219,12 @@ func open(id: String) -> void:
 			for k in windows:
 				if k != id and windows[k].visible and windows[k] is Win:
 					other = windows[k]
-			if other != null and _auto_inv and id == "inventory" and other.size.x + w.size.x + 30.0 >= vs.x:
+			w.refit()
+			if other != null and _auto_inv and id == "inventory" and other.size.x + w.size.x + 20.0 > vs.x:
 				_auto_inv = false
 				w.hide()
 				return
-			if other != null and other.size.x + w.size.x + 30.0 < vs.x:
+			if other != null and other.size.x + w.size.x + 20.0 <= vs.x:
 				var total := other.size.x + w.size.x + 20.0
 				var left := ((vs.x - total) * 0.5)
 				var right_one: Win = w if id == "inventory" or other.id != "inventory" else other
@@ -1346,6 +1414,7 @@ func update(delta: float) -> void:
 			break
 	var bottom := _windows_bottom(vs)
 	for id in windows:
+		if windows[id].visible and windows[id] is Win and windows[id]._rs>0:continue
 		if windows[id].visible and refreshers.has(id):
 			refreshers[id].call()
 		if windows[id].visible and windows[id] is Win:
@@ -1353,7 +1422,7 @@ func update(delta: float) -> void:
 	if is_open("building") and is_open("inventory"):
 		var left:Win=windows.building
 		var right:Win=windows.inventory
-		if left.home_y>=0 and right.home_y>=0 and left.position.x+left.size.x+12>right.position.x:
+		if left._rs==0 and right._rs==0 and left.home_y>=0 and right.home_y>=0 and left.position.x+left.size.x+12>right.position.x:
 			var space:=vs.x-left.size.x-right.size.x
 			if space>=20:
 				left.position.x=floorf((space-12)*.5)
@@ -2224,9 +2293,7 @@ func _build_card(id: String) -> Control:
 	elif d.get("behavior", "") == "generator":
 		v.add_child(UI.label("⚡ даёт %d" % int(pw), 12, Color(0.5, 1, 0.6)))
 	var pm := float(d.get("params", {}).get("per_min", 0))
-	if d.get("behavior","") in Factory.ROUTERS:
-		pm=0.0
-		v.add_child(UI.small(Lang.t("По ближайшей ленте")))
+	if d.get("behavior","") in Factory.ROUTERS:pm=0.0
 	var tier := int(d.get("params", {}).get("tier", 0))
 	if pm > 0 or tier > 0:
 		var tl := UI.label(("Mk%d" % tier if tier > 0 else "") + ("  ·  %d %s" % [int(pm), DB.tx("per_min", "в минуту")] if pm > 0 else ""), 12, Color(0.6, 0.8, 1.0))
@@ -2278,6 +2345,8 @@ var _auto_inv := false   # инвентарь открыт вместе с ок�
 
 func open_building(b) -> void:
 	bld = b
+	windows.building.scroll.scroll_vertical=0
+	windows.building.scroll.scroll_horizontal=0
 	windows.building.set_meta("built_for", null)
 	open("building")
 	_with_inventory()
@@ -2345,7 +2414,8 @@ func _refresh_building() -> void:
 	elif bld.type == "campfire" and game.island != null:
 		st.text += "\n" + ("Костёр погас" if bld.bstate.get("extinguished",false) else "Огонь горит") + (" · под крышей" if game.island.sheltered(bld.center()) else " · под открытым небом")
 	st.text = Lang.t(st.text)
-	_steady(st)
+	st.visible=not st.text.strip_edges().is_empty()
+	if st.visible:_steady(st)
 	for entry in w.get_meta("tune_ui", []):
 		var info: RichTextLabel = entry[1]
 		var text := Tuning.info(entry[0])
@@ -2733,7 +2803,7 @@ func _build_building_body(w: Win) -> void:
 		var rb := UI.hbox(8)
 		var preview := ScrollContainer.new()
 		preview.custom_minimum_size.y = 90
-		preview.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		preview.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 		preview.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 		rb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		preview.add_child(rb)
@@ -2742,13 +2812,13 @@ func _build_building_body(w: Win) -> void:
 		w.set_meta("recipe_sig", "")
 	if bld.type=="sink":w.body.add_child(UI.small("Лишние купоны можно утилизировать без начисления очков."))
 	if bld.type in ["bus_send","bus_receive"]:
-		w.body.add_child(UI.small(DB.building(bld.type).desc))
+		w.body.add_child(UI.rich(DB.building(bld.type).desc,13))
 	elif bld.p("smart", false) and bld.beh == "splitter":
 		_smart_splitter_ui(w.body)
 	elif bld.p("smart", false) and bld.beh == "merger":
 		_smart_merger_ui(w.body)
 	elif bld.beh in ["splitter", "merger"]:
-		w.body.add_child(UI.small("Обычный: делит или собирает поток по очереди. Умный — с фильтрами и приоритетами."))
+		w.body.add_child(UI.rich("Обычный: делит или собирает поток по очереди. Умный — с фильтрами и приоритетами.",13))
 	var flow_row: HBoxContainer = null
 	if bld.inv != null and bld.out != null:
 		# вход → полоса работы → выход в одну строку
@@ -2870,7 +2940,7 @@ func _build_building_body(w: Win) -> void:
 	var hq:bool=bld.beh=="hq" or bld.type=="tide_slab"
 	if secondary!=null or hq:
 		var primary:=_collect_controls(w,0)
-		var tabs:=UI.hbox(6)
+		var tabs:=HFlowContainer.new()
 		var group:=ButtonGroup.new()
 		var depot:bool=bld.type=="tide_slab"
 		var key:="stock_tab" if depot else ("hq_tab" if hq else "settings_tab")
@@ -2893,7 +2963,9 @@ func _build_building_body(w: Win) -> void:
 				for j in pages.size():pages[j].visible=i==j
 				if rules:game.live_rules.panel(pages[i])
 				w.set_meta(key,i)
-				w.scroll.scroll_vertical=0)
+				w.scroll.scroll_vertical=0
+				w.scroll.scroll_horizontal=0
+				w.refit())
 			tab.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			tab.toggle_mode=true
 			tab.button_group=group
@@ -2961,7 +3033,10 @@ func _recipe_preview(w: Win) -> void:
 		rb.add_child(UI.cost_box(r.get("out", {}), null, 26))
 		rb.add_child(UI.label("⏱ %.1f с" % float(r.get("time", 1)), 13, UI.DIM))
 	else:
-		rb.add_child(UI.small("Сам выберет рецепт по сырью. Умеет делать:"))
+		var prompt:=UI.small("Сам выберет рецепт по сырью. Умеет делать:")
+		prompt.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		prompt.custom_minimum_size.x=152
+		rb.add_child(prompt)
 		var outs := {}
 		for id in DB.recipes_for(bld.p("station", "")):
 			for o in DB.data.recipes[id].get("out", {}):
@@ -3023,7 +3098,7 @@ func _smart_splitter_ui(body: VBoxContainer) -> void:
 		if not cfg.outs.has(str(rel)):
 			cfg.outs[str(rel)] = {"mode": "any", "items": []}
 	var save := func(): game.cmd("bcfg", {"b": b, "cfg": cfg.duplicate(true)})
-	body.add_child(UI.small("Нажмите стрелку у предмета — он поедет только в этот выход. Что не назначено, идёт в свободные выходы."))
+	body.add_child(UI.rich("Нажмите стрелку у предмета — он поедет только в этот выход. Что не назначено, идёт в свободные выходы.",13))
 	var list := UI.vbox(4)
 	body.add_child(list)
 	var shown := []
@@ -3065,13 +3140,19 @@ func _smart_splitter_ui(body: VBoxContainer) -> void:
 			if not id in ids:
 				ids.append(id)
 		if ids.is_empty():
-			list.add_child(UI.small("Пока по ленте ничего не ехало — добавьте предмет поиском ниже."))
+			list.add_child(UI.rich("Пока по ленте ничего не ехало — добавьте предмет поиском ниже.",13))
 		for id in ids:
-			var row := UI.hbox(6)
-			row.add_child(UI.item_icon(id, 28))
+			var row := UI.vbox(4)
+			var title:=UI.hbox(6)
+			row.add_child(title)
+			title.add_child(UI.item_icon(id, 28))
 			var nl := UI.label(DB.item_name(id), 14)
 			nl.custom_minimum_size = Vector2(150, 0)
-			row.add_child(nl)
+			nl.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			nl.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			title.add_child(nl)
+			var choices:=HFlowContainer.new()
+			row.add_child(choices)
 			var cur: int = where.call(id)
 			for opt in [[3, "← Влево"], [0, "↑ Прямо"], [1, "Вправо →"], [-1, "Любой"]]:
 				var on: bool = cur == opt[0]
@@ -3080,16 +3161,16 @@ func _smart_splitter_ui(body: VBoxContainer) -> void:
 					rd[0].call())
 				if on:
 					bt.modulate = Color(1.0, 0.85, 0.35)
-				row.add_child(bt)
+				choices.add_child(bt)
 			list.add_child(row)
 	rd[0].call()
 	# поиск предмета, которого ещё не было на ленте
-	var srow := UI.hbox(6)
+	var srow := UI.vbox(4)
 	var le := LineEdit.new()
 	le.placeholder_text = "Найти предмет…"
 	le.custom_minimum_size = Vector2(200, 0)
 	srow.add_child(le)
-	var found := UI.hbox(4)
+	var found := HFlowContainer.new()
 	srow.add_child(found)
 	body.add_child(srow)
 	le.text_changed.connect(func(q: String):
@@ -3116,10 +3197,12 @@ func _smart_splitter_ui(body: VBoxContainer) -> void:
 				if result.icon==null:result.text=DB.item_name(id2)
 				found.add_child(result))
 	# выходы целиком: открыт / только лишнее / закрыт
-	var orow := UI.hbox(6)
+	var orow := HFlowContainer.new()
 	for rel in [3, 0, 1]:
 		var m: Dictionary = cfg.outs[str(rel)]
-		orow.add_child(UI.label(OUT_NAMES[rel] + ":", 13))
+		var port:=UI.vbox(3)
+		orow.add_child(port)
+		port.add_child(UI.label(OUT_NAMES[rel] + ":", 13))
 		var ob := OptionButton.new()
 		ob.focus_mode = Control.FOCUS_NONE
 		var modes := [["any", "Открыт"], ["first", "Сначала"], ["overflow", "Только лишнее"], ["none", "Закрыт"]]
@@ -3136,9 +3219,9 @@ func _smart_splitter_ui(body: VBoxContainer) -> void:
 				m["items"] = []
 			save.call()
 			rd[0].call())
-		orow.add_child(ob)
+		port.add_child(ob)
 	body.add_child(orow)
-	body.add_child(UI.small("Сначала → Открыт → Только лишнее. Ожидание 75 мс на ступень. Фильтры строгие."))
+	body.add_child(UI.rich("Сначала → Открыт → Только лишнее. Ожидание 75 мс на ступень. Фильтры строгие.",13))
 	var balance := CheckBox.new()
 	balance.text = "Поровну между открытыми выходами"
 	balance.button_pressed = cfg.get("balance",false)
@@ -3155,7 +3238,7 @@ func _smart_splitter_ui(body: VBoxContainer) -> void:
 		cfg["double_front"] = on
 		save.call())
 	body.add_child(weight)
-	body.add_child(UI.small("Поровну ждёт своей очереди даже при занятом выходе."))
+	body.add_child(UI.rich("Поровну ждёт своей очереди даже при занятом выходе.",13))
 
 
 ## Окно умного соединителя: какой вход главный.
@@ -3317,7 +3400,6 @@ func _building_status(b) -> String:
 				t += " · топливо: %d с" % int(b.fuel_t)
 		else:
 			t += "\n%s" % ("[color=#7dff5a]Работает[/color]" if b.active else "Ждёт")
-	if b.beh in Factory.ROUTERS:t+="\n"+DB.tx("tp_speed","Скорость")+" · "+f.router_speed(b)
 	if b.beh == "belt":
 		t += "\n" + game.belt_upgrade_hint(b)
 	if b.beh in ["miner", "crafter"]:
@@ -5654,7 +5736,7 @@ func _link_panel(w: Win) -> void:
 	row.add_child(bt)
 	v.add_child(row)
 	var every := int(lc.get("loss_every", 2))
-	var details := "До %d ед./мин при полном питании · Энергия: %d" % [roundi(60.0/b.period), int(b.p("power", 0))]
+	var details := "Энергия: %d" % int(b.p("power", 0))
 	if every > 1: details += " · Теряется каждый %d-й предмет" % every
 	v.add_child(_wrap(UI.small(details)))
 	if take:
@@ -5988,7 +6070,7 @@ func _reactor_panel(w: Win) -> void:
 	br.add_child(az)
 	br.add_child(UI.button("Снять АЗ", func(): game.cmd("bstate", {"b": b, "key": "scram", "val": false}), "Вернуть управление стержнями (они поедут к заданному положению)."))
 	v.add_child(br)
-	v.add_child(_wrap(UI.small("Как запустить: подведите воду по трубам (насос на воде → трубы → реактор), положите ТВЭЛы, задайте «ТВЭЛов в зоне», включите насосы на 100% и медленно поднимайте стержни, следя за температурой. Энергия идёт, когда вода закипает (выше %d°). Если тепла больше, чем уносит вода, — перегрев и авария." % int(Nuclear.c("steam_t", 100.0)))))
+	v.add_child(_wrap(UI.small("Как запустить: подведите воду по трубам (насос на воде → трубы → реактор), положите ТВЭЛы, задайте «ТВЭЛов в зоне», включите насосы на 100%% и медленно поднимайте стержни, следя за температурой. Энергия идёт, когда вода закипает (выше %d°). Если тепла больше, чем уносит вода, — перегрев и авария." % int(Nuclear.c("steam_t", 100.0)))))
 	w.body.add_child(v)
 
 
@@ -6638,7 +6720,8 @@ class FlowView extends Control:
 					draw_line(p+u*r,p+u.orthogonal()*r*.65*sign_dir,col,2)
 			var rate := str(rates.get(b,"…"))
 			if b == hover:
-				info = "   %s   %s / %d %s" % [b.cell,rate,roundi(60/b.period+(60/b.cross_period if b.beh=="junction" else 0)),Lang.t("ед./мин")]
+				info = "   %s   %s %s" % [b.cell,rate,Lang.t("ед./мин")]
+				if b.beh=="belt":info="   %s   %s / %d %s"%[b.cell,rate,roundi(60/b.period),Lang.t("ед./мин")]
 			if v.length()>=56 or b==hover:
 				var tp := p+Vector2(-19,-r-3)
 				draw_string_outline(font,tp,rate,HORIZONTAL_ALIGNMENT_LEFT,-1,13,4,Color.BLACK)

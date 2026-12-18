@@ -1,18 +1,15 @@
 extends RefCounted
 
-# Ring around the industrial area. Each approach follows a clear row/column from open sea.
+const LIMIT:=5
+const BITE_TIME:=10.0
+const SPEED:=8.0
 var slots:Dictionary={}
-var damage:Dictionary={}
+var bites:Dictionary={}
 var events:Array=[]
 var day:=-1
 var pending:=0
-var health_level:=-1
-var rect:=Rect2()
-var count:=-1
-var defenses:=-1
 var repair_tick:=0.0
 var loaded:Dictionary={}
-
 var shark_mode:=-1
 func sharks_on(g)->bool:
 	return shark_mode==1 or (shark_mode<0 and g.brood.active())
@@ -24,6 +21,8 @@ func toggle_sharks(g,on:bool):
 		events.clear()
 		pending=0
 		loaded.clear()
+		bites.clear()
+		refresh_marks(g)
 		for id in slots:
 			var s=slots[id]
 			if s.mob!=null and s.mob.alive:g.enemies.remove_silent(s.mob)
@@ -50,10 +49,10 @@ func targets()->Array:
 func refresh_marks(g):
 	if DisplayServer.get_name()=="headless":return
 	for c in labels.keys():
-		if not damage.has(c):
+		if not bites.has(c):
 			labels[c].queue_free()
 			labels.erase(c)
-	for c in damage:
+	for c in bites:
 		if not labels.has(c):
 			var mark:=Label3D.new()
 			g.world.add_child(mark)
@@ -63,9 +62,9 @@ func refresh_marks(g):
 			mark.pixel_size=.013
 			mark.visibility_range_end=85
 			labels[c]=mark
-		var hp:=ceili(damage[c][0])
-		labels[c].text="%d / 1000"%hp
-		labels[c].modulate=Color.CORAL if hp<=500 else Color.GOLD
+		var remaining:=ceili(bites[c])
+		labels[c].text=Lang.t("Акула · до разрушения %d с")%remaining
+		labels[c].modulate=Color.CORAL if remaining<=3 else Color.GOLD
 
 func rebuild_one(g,elapsed:float):
 	if lost.is_empty():return
@@ -86,7 +85,7 @@ func rebuild_one(g,elapsed:float):
 
 func stats()->Array:
 	var result:=[]
-	for c in damage:result.append([c.x,c.y,damage[c][0],damage[c][1]])
+	for c in bites:result.append([c.x,c.y,bites[c]])
 	return result
 
 func save(g)->Dictionary:
@@ -97,16 +96,16 @@ func save(g)->Dictionary:
 		if e==null or not e.alive:
 			rows.append([id,s.until if e==null else g.brood.now()+.5])
 		else:
-			rows.append([id,0,s.phase,e.pos.x,e.pos.z,e.hp,e.maxhp,s.mode,s.cell.x,s.cell.y,s.dir,s.timer,s.gate.x,s.gate.z])
+			rows.append([id,0,1,e.pos.x,e.pos.z,e.hp,e.maxhp,s.mode,s.cell.x,s.cell.y,s.dir,s.timer,s.gate.x,s.gate.z])
 	var missing:=[]
 	for c in lost:missing.append([c.x,c.y,lost[c]])
 	for id in loaded:
 		if not slots.has(id):rows.append(loaded[id])
-	return {"shark_mode":shark_mode,"lost":missing,"rebuild":rebuild,"slots":rows,"day":day,"events":events.duplicate(),"pending":pending}
+	return {"bite_version":1,"shark_mode":shark_mode,"lost":missing,"rebuild":rebuild,"slots":rows,"day":day,"events":events.duplicate(),"pending":pending}
 
 func restore(g,data):
-	damage.clear()
-	for r in data.get("coast_hp",[]):damage[Vector2i(r[0],r[1])]=[r[2],r[3]]
+	bites.clear()
+	for r in data.get("bites",[]):bites[Vector2i(r[0],r[1])]=float(r[2])
 	remote_targets=data.get("targets",[])
 	refresh_marks(g)
 	if Net.is_client() or not data.has("sea"):return
@@ -117,42 +116,31 @@ func restore(g,data):
 	day=int(data.sea.day)
 	events=data.sea.events.duplicate()
 	pending=int(data.sea.pending)
-	for row in data.sea.slots:loaded[int(row[0])]=row
+	for row in data.sea.slots:
+		var id:=int(row[0])
+		if id<0 or id>=LIMIT:continue
+		if row.size()==2 or data.sea.get("bite_version",0)==1:loaded[id]=row
+		# Old saves had up to 50 patrolling sharks. Keep only actual attacks.
+		elif row.size()>=14 and int(row[7]) in [1,2]:
+			row[2]=0
+			row[7]=1
+			row[11]=BITE_TIME
+			loaded[id]=row
 
-func bounds(g):
-	var coast=g.island.shore
-	var a:=World.cell_to_world(coast[0])
-	var b:=a
-	for c in coast:
-		var p:=World.cell_to_world(c)
-		a=a.min(p)
-		b=b.max(p)
-	rect=Rect2(a.x,a.z,b.x-a.x,b.z-a.z).grow(13.0)
-	for turret in g.factory.turrets:
-		var p:Vector3=turret.center()
-		var r:float=float(turret.p("range",30))*(1.0+.1*(turret.lvl-1))+4.0
-		rect=rect.merge(Rect2(p.x-r,p.z-r,2*r,2*r))
-	count=g.world.island_cells.size()
-	defenses=g.factory.rev
-
-func ring(k:float)->Vector3:
-	var t:=fposmod(k,4.0)
-	var i:=floori(t)
-	var corners:=[rect.position,Vector2(rect.end.x,rect.position.y),rect.end,Vector2(rect.position.x,rect.end.y)]
-	var p:Vector2=corners[i].lerp(corners[(i+1)%4],t-i)
-	return Vector3(p.x,0,p.y)
-
-func gate_phase(s)->float:
-	var p:=World.cell_to_world(s.cell)
-	var x:=clampf((p.x-rect.position.x)/rect.size.x,0,1)
-	var z:=clampf((p.z-rect.position.y)/rect.size.y,0,1)
-	return [1.0+z,3.0-x,4.0-z,x][s.dir]
+func gate(g,c:Vector2i,d:Vector2i)->Vector3:
+	var water:=c+d*(World.WATER_MARGIN+1)
+	while g.world.visible_ocean(water):water+=d
+	return World.cell_to_world(water+d*2)
 
 func choose(g)->bool:
-	var idle:=[]
-	for s in slots.values():
-		if s.mob!=null and s.mob.alive and s.mode==0:idle.append(s)
-	if idle.is_empty():return false
+	var idle=null
+	var reserved:={}
+	for id in slots:
+		var s=slots[id]
+		if s.mob!=null:
+			if s.mode!=3:reserved[s.cell]=true
+		elif s.until<=g.brood.now() and idle==null:idle=s
+	if idle==null:return false
 	var edges:={}
 	for c in g.island.shore:
 		for i in 4:
@@ -163,78 +151,77 @@ func choose(g)->bool:
 	var ranges:PackedFloat32Array=[]
 	for b in g.factory.turrets:
 		if b.dead or b.hp<=0 or g.factory.sat_c(b)<.3:continue
+		var ammo:String=b.p("ammo","")
+		if ammo!="":
+			var mag=b.inv if b.inv!=null else (g.factory.hq.inv if g.factory.hq!=null else null)
+			if mag==null or mag.count(ammo)<=0:continue
 		var reach:float=float(b.p("range",30))*(1.0+.1*(b.lvl-1))
-		towers.append(b.center())
+		towers.append(b.center()+Vector3.UP*1.45)
 		ranges.append(reach*reach)
 	var score:=INF
 	var target:=Vector2i.ZERO
 	var side:=-1
 	for key in edges:
 		var c:Vector2i=edges[key]
-		if g.world.nest_cells.has(c) or g.factory.grid.get(c)==g.factory.hq:continue
+		if reserved.has(c) or not valid_target(g,c):continue
 		var point:=World.cell_to_world(c+Factory.DIRS[key.x])
-		var risk:=float(damage.get(c,[1000])[0])+randf()*12
+		var risk:=randf()
 		for i in towers.size():
-			if point.distance_squared_to(towers[i])<ranges[i]:risk+=1500.0
+			if point.distance_squared_to(towers[i])<ranges[i]:risk+=1.0
 			if risk>=score:break
 		if risk<score:
 			score=risk
 			target=c
 			side=key.x
 	if side<0:return false
-	var chosen=idle[0]
-	var best:=INF
-	for s in idle:
-		s.cell=target
-		s.dir=side
-		var dist:=absf(wrapf(gate_phase(s)-s.phase,-2,2))
-		if dist<best:
-			best=dist
-			chosen=s
-	chosen.mode=1
-	chosen.timer=0.0
+	idle.cell=target
+	idle.dir=side
+	idle.timer=BITE_TIME
+	idle.mode=1
+	if not spawn_one(g,idle,[]):return false
 	g.notify(Lang.t("Акула атакует берег")+"  "+str(target),Color.CORAL)
 	return true
 
-func tier(g)->int:
-	return 0 if g.day_n<50 else (1 if g.day_n<100 else (2 if g.day_n<150 else 3))
+func valid_target(g,c:Vector2i)->bool:
+	return g.world.island_cells.has(c) and not g.world.nest_cells.has(c) and (g.factory.hq==null or g.factory.grid.get(c)!=g.factory.hq)
 
-func spawn_one(g,s,row):
-	var e=g.enemies.spawn("reef_shark",ring(s.phase))
-	if e==null:return
-	s.mob=e
-	e.brood=false
-	e.maxhp=[250,500,1000,1500][tier(g)]
-	e.hp=e.maxhp
-	if row.size()>2:
-		s.phase=float(row[2])
-		e.pos=Vector3(row[3],0,row[4])
-		e.hp=row[5]
-		e.maxhp=row[6]
-		s.mode=int(row[7])
+func spawn_one(g,s,row:Array)->bool:
+	if row.size()>=14:
 		s.cell=Vector2i(row[8],row[9])
 		s.dir=int(row[10])
-		s.timer=row[11]
-		s.gate=Vector3(row[12],0,row[13])
-	e.hunting=s.mode==2
+		s.mode=int(row[7])
+		s.timer=clampf(float(row[11]),0,BITE_TIME)
+	var d:Vector2i=Factory.DIRS[s.dir]
+	s.gate=gate(g,s.cell,d)
+	var pos:Vector3=s.gate
+	if row.size()>=14 and (s.mode!=1 or int(row[2])==1):pos=Vector3(row[3],0,row[4])
+	var e=g.enemies.spawn("reef_shark",pos)
+	if e==null:return false
+	s.mob=e
+	e.brood=false
+	e.yaw=atan2(float(d.y),float(-d.x))
+	e.maxhp=250 if g.day_n<50 else (500 if g.day_n<100 else (1000 if g.day_n<150 else 1500))
+	e.hp=e.maxhp if row.size()<14 else minf(e.maxhp,float(row[5]))
+	e.hunting=s.mode!=3
+	return true
 
 func update(g,dt:float):
 	if g.island.shore.is_empty() or Net.is_client():return
 	repair_tick+=dt
 	if repair_tick>=1.0:
-		var pct:=Factory.auto_repair_pct(g.team_bonus("repair"))
-		for c in damage.keys():
-			var state=damage[c]
-			state[1]=maxf(0,state[1]-repair_tick)
-			if state[1]<=0:state[0]+=1000.0*pct/6000.0*repair_tick
-			if state[0]>=1000 or not g.world.island_cells.has(c):damage.erase(c)
 		rebuild_one(g,repair_tick)
 		refresh_marks(g)
 		repair_tick=0
-	var total:int=clampi(floori((g.world.island_cells.size()-10)/20.0),0,50) if sharks_on(g) else 0
-	if total==0 and slots.is_empty():return
-	if count!=g.world.island_cells.size() or defenses!=g.factory.rev:bounds(g)
+	var total:=clampi(floori((g.world.island_cells.size()-10)/20.0),0,LIMIT) if sharks_on(g) else 0
 	var now:float=g.brood.now()
+	if total==0:
+		for id in slots:
+			var s=slots[id]
+			if s.mob!=null and s.mob.alive:g.enemies.remove_silent(s.mob)
+		slots.clear()
+		loaded.clear()
+		bites.clear()
+		return
 	if day!=g.day_n:
 		day=g.day_n
 		events.clear()
@@ -244,88 +231,75 @@ func update(g,dt:float):
 	while not events.is_empty() and events[0]<=g.day_t:
 		pending+=1
 		events.pop_front()
-	for id in slots.keys():
+	for id in LIMIT:
+		if id>=total and not slots.has(id):continue
+		if not slots.has(id):
+			var row:Array=loaded.get(id,[])
+			var fresh:={"mob":null,"until":float(row[1]) if row.size()==2 else 0.0,"mode":0,"dir":0,"cell":Vector2i.ZERO,"timer":BITE_TIME,"gate":Vector3.ZERO}
+			slots[id]=fresh
+			if row.size()>=14:spawn_one(g,fresh,row)
+			loaded.erase(id)
 		var s=slots[id]
 		if s.mob!=null and not s.mob.alive:
+			bites.erase(s.cell)
 			s.mob=null
 			s.until=now+.5
 			s.mode=0
-		if id>=total and (total==0 or s.mode==0):
-			if s.mob!=null:g.enemies.remove_silent(s.mob)
-			s.mob=null
-			if now>=s.until:slots.erase(id)
-	for id in total:
-		if slots.has(id) and slots[id].mob!=null:continue
-		var row:Array=loaded.get(id,[])
-		if not slots.has(id):
-			slots[id]={"mob":null,"until":float(row[1]) if row.size()==2 else 0.0,"mode":0,"phase":fposmod(id*1.527864+.26,4.0),"dir":0,"cell":Vector2i.ZERO,"timer":0.0,"gate":Vector3.ZERO}
-		var s=slots[id]
-		if s.mob==null and s.until<=now:spawn_one(g,s,row)
-		loaded.erase(id)
-	if health_level!=tier(g):
-		health_level=tier(g)
-		var hp:float=[250,500,1000,1500][health_level]
-		for s in slots.values():
-			if s.mob!=null:
-				s.mob.hp=hp*clampf(s.mob.hp/maxf(s.mob.maxhp,1),0,1)
-				s.mob.maxhp=hp
+			refresh_marks(g)
+		if id>=total and s.mob==null and s.until<=now:slots.erase(id)
 	retry-=dt
-	if pending>0 and retry<=0:
+	while pending>0 and retry<=0:
 		if choose(g):pending-=1
 		else:retry=1.0
-	for s in slots.values():
+	for id in slots:
+		var s=slots[id]
 		if s.mob!=null:swim(g,s,dt)
 
 func swim(g,s,dt:float):
 	var e=s.mob
-	var step:=dt*8.0
-	var dest:Vector3=e.pos
-	if s.mode in [1,2] and not g.world.island_cells.has(s.cell):s.mode=3 if s.mode==2 else 0
-	if s.mode<=1:
-		var speed:=step/(rect.size.x if floori(s.phase)%2==0 else rect.size.y)
-		if s.mode==0:s.phase=fposmod(s.phase+speed*.45,4.0)
-		else:
-			var gap:=wrapf(gate_phase(s)-s.phase,-2,2)
-			s.phase=fposmod(s.phase+clampf(gap,-speed,speed),4.0)
-			if absf(gap)<=speed:
-				s.mode=2
-				s.gate=ring(s.phase)
-		dest=ring(s.phase)
-		if e.pos.distance_to(dest)>step*3:e.pos=dest
-	elif s.mode==2:
-		var d:Vector2i=Factory.DIRS[s.dir]
-		var c:Vector2i=s.cell
-		var water:=c+d
-		if g.world.island_cells.has(water):
-			while g.world.island_cells.has(water):water+=d
-			c=water-d
-			if g.world.nest_cells.has(c) or g.factory.grid.get(c)==g.factory.hq:
-				s.mode=3
+	var d:Vector2i=Factory.DIRS[s.dir]
+	var c:Vector2i=s.cell
+	var water:=c+d
+	if s.mode!=3 and (not valid_target(g,c) or g.world.island_cells.has(water)):
+		bites.erase(c)
+		s.mode=3
+		refresh_marks(g)
+	var dest:Vector3=s.gate if s.mode==3 else World.cell_to_world(water)
+	var delta:Vector3=dest-e.pos
+	if delta.length_squared()>.00001:e.yaw=lerp_angle(e.yaw,atan2(-delta.z,delta.x),minf(1,dt*6))
+	e.pos=e.pos.move_toward(dest,SPEED*dt)
+	e.moving=e.pos!=dest
+	if s.mode==3:
+		e.hunting=false
+		if e.pos==dest:
+			if g.world.visible_ocean(World.world_to_cell(e.pos)):
+				s.gate=gate(g,c,d)
 				return
-			s.cell=c
-		dest=World.cell_to_world(water)
-		s.timer-=dt
-		if e.pos.distance_to(dest)<.2 and s.timer<=0:
-			s.timer=1.5
-			var hp:=float(damage.get(c,[1000])[0])-float([25,50,75,100][tier(g)])
-			damage[c]=[hp,60.0]
-			g.fx.dirt(World.cell_to_world(c),.5)
-			if hp<=0:
-				damage.erase(c)
-				g.island.change_land([],[c])
-				lost[c]=60.0
-				g.fx.dirt(World.cell_to_world(c),1.6)
-				g.island.sync([],[c])
-				g.notify(Lang.t("Акула разрушила берег")+" "+str(c),Color.CORAL)
-				s.mode=3
-	else:
-		dest=s.gate
-		if e.pos.distance_to(dest)<.2:s.mode=0
-	e.hunting=s.mode==2
-	var v:Vector3=dest-e.pos
-	if v.length_squared()>.00001:e.yaw=lerp_angle(e.yaw,atan2(-v.z,v.x),minf(1,dt*6))
-	e.pos=e.pos.move_toward(dest,step)
-	e.moving=true
+			g.enemies.remove_silent(e)
+			s.mob=null
+			s.mode=0
+		return
+	if e.moving:return
+	if s.mode==1:
+		s.mode=2
+		dt=maxf(0,dt-delta.length()/SPEED)
+	var before:=ceili(s.timer)
+	s.timer=maxf(0,s.timer-dt)
+	var changed:=not bites.has(c) or before!=ceili(s.timer)
+	bites[c]=s.timer
+	if changed:
+		g.fx.dirt(World.cell_to_world(c),.5)
+		refresh_marks(g)
+	if s.timer<=.00001:
+		bites.erase(c)
+		s.mode=3
+		e.hunting=false
+		g.island.change_land([],[c])
+		lost[c]=60.0
+		g.fx.dirt(World.cell_to_world(c),1.6)
+		g.island.sync([],[c])
+		g.notify(Lang.t("Акула разрушила берег")+" "+str(c),Color.CORAL)
+		refresh_marks(g)
 
 # One streamlined, countershaded mesh shared by all sharks. Local +X is the nose.
 static func skin()->PartRenderer:

@@ -4506,9 +4506,8 @@ func _do_repair(c: Vector2i):
 # ---------------------------------------------------------------- подсказка под курсором
 
 func info_text() -> String:
-	if island!=null and brood.sea.damage.has(hover_cell):
-		var coast=brood.sea.damage[hover_cell]
-		return Lang.t("Берег")+" · %d / 1000   +%ds"%[ceili(coast[0]),ceili(coast[1])]
+	if island!=null and brood.sea.bites.has(hover_cell):
+		return Lang.t("Акула · до разрушения %d с")%ceili(brood.sea.bites[hover_cell])
 	if world.nest_cells.has(hover_cell):
 		var hive=world.nests[world.nest_cells[hover_cell]]
 		return "Главная личинка · %d / %d"%[hive.hp,hive.max] if hive.alive else "Логово · ЛКМ — саркофаг"
@@ -4553,8 +4552,6 @@ func info_text() -> String:
 	if not b.subs.is_empty():
 		t2 += "\n[color=#9fdcff]%s[/color]" % factory.fz.chain_text(b)
 	match b.beh:
-		"merger","splitter","junction","hq_link":
-			t2+="\n"+DB.tx("tp_speed","Скорость")+" · "+factory.router_speed(b)
 		"belt":
 			t2 += "\nГруз: %s" % (DB.item_name(b.item) if b.item != "" else "пусто")
 			t2 += "\n%s: %d %s" % [DB.tx("tp_speed", "Скорость"), int(round(factory.rate_max(b))), DB.tx("per_min", "в минуту")]

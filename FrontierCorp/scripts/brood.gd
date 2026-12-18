@@ -69,7 +69,7 @@ func packet() -> Dictionary:
 		var record := {"x":n.cell.x,"z":n.cell.y}
 		for k in FIELDS:record[k]=n.get(k)
 		nests.append(record)
-	return {"targets":sea.targets(),"coast_hp":sea.stats(),"override":override_mode,"paused_at":suspended_at,"ships":fleet,"nests":nests,"stamp":clock,"init":initialized,"retry":next_launch}
+	return {"targets":sea.targets(),"bites":sea.stats(),"override":override_mode,"paused_at":suspended_at,"ships":fleet,"nests":nests,"stamp":clock,"init":initialized,"retry":next_launch}
 
 func restore(data: Dictionary):
 	w=g.world
@@ -581,7 +581,7 @@ func overview():
 				box.add_child(opt)
 				box.add_child(UI.rich(Lang.t("Через минуту после атаки списывается цена клетки. Здания нужно отстроить заново.")))
 	if g.island!=null:
-		box.get_child(2).text=Lang.t("Атакуют %d · повреждено %d")%[sea.targets().size(),sea.damage.size()]
+		box.get_child(2).text=Lang.t("Атакуют %d · вцепились %d")%[sea.targets().size(),sea.bites.size()]
 		if not Net.is_client():box.get_child(2).text+="   "+Lang.t("Потеряно %d")%sea.lost.size()
 	var list=box.get_child(1)
 	box.get_child(0).text=Lang.t("Нет активных логов") if rows.is_empty() else Lang.t("Логова роя")+" · "+str(rows.size())

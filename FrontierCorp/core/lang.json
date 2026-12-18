@@ -7561,7 +7561,9 @@
   "Чёрный рынок платит больше станции.": "The black market pays more than the station.",
   "Между узлами логистики нужна хотя бы одна клетка ленты": "Leave at least one belt tile between logistics nodes",
   "10 000 ед./мин за 100 000 кредитов на клетку. Подключайте линии через соединители. Повторная установка усиливает шину до ×10.": "10,000/min for 100,000 credits per tile. Connect lines with mergers. Build on top to upgrade up to ×10.",
-  "По ближайшей ленте": "Nearest connected belt"
+  "По ближайшей ленте": "Nearest connected belt",
+  "Акула · до разрушения %d с": "Shark · %d s until collapse",
+  "Атакуют %d · вцепились %d": "Attacking %d · biting %d"
  },
  "es": {
   "РЕСУРСЫ · ЕСТЬ / НУЖНО": "RECURSOS · HAY / COSTE",
@@ -15125,7 +15127,9 @@
   "Чёрный рынок платит больше станции.": "El mercado negro paga más que la estación.",
   "Между узлами логистики нужна хотя бы одна клетка ленты": "Deja al menos una casilla de cinta entre nodos logísticos",
   "10 000 ед./мин за 100 000 кредитов на клетку. Подключайте линии через соединители. Повторная установка усиливает шину до ×10.": "10 000/min por 100 000 créditos por casilla. Usa combinadores. Construye encima para mejorar hasta ×10.",
-  "По ближайшей ленте": "Cinta conectada más cercana"
+  "По ближайшей ленте": "Cinta conectada más cercana",
+  "Акула · до разрушения %d с": "Tiburón · destrucción en %d s",
+  "Атакуют %d · вцепились %d": "Atacando %d · mordiendo %d"
  },
  "fr": {
   "РЕСУРСЫ · ЕСТЬ / НУЖНО": "STOCK / COÛT",
@@ -22689,7 +22693,9 @@
   "Чёрный рынок платит больше станции.": "Le marché noir paie plus que la station.",
   "Между узлами логистики нужна хотя бы одна клетка ленты": "Laissez au moins une case de convoyeur entre les nœuds logistiques",
   "10 000 ед./мин за 100 000 кредитов на клетку. Подключайте линии через соединители. Повторная установка усиливает шину до ×10.": "10 000/min pour 100 000 crédits par case. Utilisez des combineurs. Superposez les segments pour atteindre ×10.",
-  "По ближайшей ленте": "Convoyeur relié le plus proche"
+  "По ближайшей ленте": "Convoyeur relié le plus proche",
+  "Акула · до разрушения %d с": "Requin · destruction dans %d s",
+  "Атакуют %d · вцепились %d": "En attaque %d · accrochés %d"
  },
  "de": {
   "РЕСУРСЫ · ЕСТЬ / НУЖНО": "VORRAT / BEDARF",
@@ -30253,6 +30259,8 @@
   "Чёрный рынок платит больше станции.": "Der Schwarzmarkt zahlt mehr als die Station.",
   "Между узлами логистики нужна хотя бы одна клетка ленты": "Zwischen Logistikknoten muss mindestens ein Förderbandfeld liegen.",
   "10 000 ед./мин за 100 000 кредитов на клетку. Подключайте линии через соединители. Повторная установка усиливает шину до ×10.": "10.000/min für 100.000 Credits pro Feld. Nutze Zusammenführer. Überbauen erhöht die Leistung bis auf ×10.",
-  "По ближайшей ленте": "Nächstes angeschlossenes Band"
+  "По ближайшей ленте": "Nächstes angeschlossenes Band",
+  "Акула · до разрушения %d с": "Hai · Zerstörung in %d s",
+  "Атакуют %d · вцепились %d": "Im Angriff %d · festgebissen %d"
  }
 }
