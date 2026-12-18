@@ -3054,9 +3054,12 @@ func _split(b: B) -> void:
 			match str(m.get("mode","any")):
 				"items":
 					if b.item in m.get("items",[]):b.routes[0].append(rel)
+					elif m.get("extra",false) and not (b.item=="sink_coupon" and b.cfg.get("protect_coupon",false)):
+						b.routes[3].append(rel)
 				"first":b.routes[1].append(rel)
 				"any","rest":b.routes[2].append(rel)
-				"overflow":b.routes[3].append(rel)
+				"overflow":
+					if not (b.item=="sink_coupon" and b.cfg.get("protect_coupon",false)):b.routes[3].append(rel)
 		if b.cfg.get("balance",false) and b.cfg.get("double_front",false) and b.routes[2].size()>1 and b.routes[2].has(0):
 			b.routes[2].insert(2,0)
 	var spec:Array=b.routes[0]
@@ -3064,8 +3067,13 @@ func _split(b: B) -> void:
 	var common:Array=b.routes[2]
 	var over:Array=b.routes[3]
 	if not spec.is_empty():
-		if not _try_outs(b,spec): _retry_split(b)
-		return
+		if _try_outs(b,spec):return
+		# A deliberately closed depot route releases its assignment. A busy
+		# filtered route still holds the item for its designated destination.
+		for rel in spec:
+			if _stock_open(b,rel,b.item):
+				_retry_split(b)
+				return
 	if not preferred.is_empty():
 		if _try_outs(b,preferred):
 			b.blocked_since = -1.0
@@ -3082,7 +3090,7 @@ func _split(b: B) -> void:
 			var index := (b.rr+i)%common.size()
 			var rel: int = common[index]
 			var t: B = b.adjacent[rel]
-			if not connected_output(b,t): continue
+			if not connected_output(b,t) or not _stock_open(b,rel,b.item): continue
 			if _try_outs(b,[rel]):
 				b.rr = (index+1)%common.size()
 				b.overflow_since = -1.0
@@ -3212,6 +3220,7 @@ func _try_outs(b: B, rels: Array) -> bool:
 	var n := rels.size()
 	for i in n:
 		var rel: int = rels[(b.rr + i) % n]
+		if b.cfg.has("stock_ports") and not _stock_open(b,rel,b.item):continue
 		var t: B = b.adjacent[rel]
 		if t == null or t.next == b:
 			continue
@@ -3246,22 +3255,42 @@ func _side_of(t: B, from) -> int:
 
 ## Соединитель: принимает с трёх сторон по очереди (никто не ждёт вечно).
 ## Умный соединитель: главный вход (cfg.prio) пропускается первым, остальные — когда он пуст.
-func _merge_turn(t: B, from) -> bool:
+# A port marked as a depot feed closes for this item only. Stock changes
+# independently of the routing table, so check it at transfer time.
+func _stock_open(b:B,rel:int,item:String)->bool:
+	if not b.cfg.has("stock_ports") or not b.cfg.stock_ports.has(str(rel)):return true
+	var depot:Inventory=link_home(b)[0]
+	return depot!=null and depot.can_add(item,1)
+
+
+func _input_allowed(t:B, side:int, item:String) -> bool:
+	if t.cfg.has("stock_ports") and not _stock_open(t,side,item):return false
+	if not t.smart or not t.cfg.has("inputs"): return true
+	var rule:Dictionary=t.cfg.inputs.get(str(side),{})
+	match rule.get("mode","any"):
+		"none": return false
+		"only": return item in rule.get("items",[])
+		"except": return item not in rule.get("items",[])
+	return true
+
+
+func _merge_turn(t: B, from, item:String) -> bool:
 	if not (from is B): return true
 	if t.adjacent.is_empty(): _cache_ports(t)
 	var side := t.adjacent.find(from)
 	if side < 0: return true
+	if not _input_allowed(t,side,item): return false
 	# A second item from the last input must yield to any ready competitor.
 	var prio := int(t.cfg.get("prio",-1)) if t.smart else -1
 	if prio >= 0:
 		if side != prio and prio < 4 and prio != 0:
 			var first: B = t.adjacent[prio]
-			if first != null and first.next == t and first.item != "" and first.beh in ["belt","splitter","merger"]:
+			if first != null and first.next == t and first.item != "" and first.beh in ["belt","splitter","merger"] and _input_allowed(t,prio,first.item):
 				return false
 	elif t.rr == side:
 		for rel in range(1,4):
 			var n: B = t.adjacent[rel]
-			if n != null and n != from and n.next == t and n.item != "" and sim_time + .001 >= n.t_in + n.period and n.beh in ["belt","splitter","merger"]:
+			if n != null and n != from and n.next == t and n.item != "" and sim_time + .001 >= n.t_in + n.period and n.beh in ["belt","splitter","merger"] and _input_allowed(t,rel,n.item):
 				return false
 	t.rr = side
 	return true
@@ -3315,7 +3344,7 @@ func accept(t: B, item: String, from) -> bool:
 				t.passed += 1
 			return ok
 		"merger":
-			if t.item == "" and _merge_turn(t, from):
+			if t.item == "" and _merge_turn(t, from, item):
 				if from is B and (from.out != null or from.beh == "storage"): t.supply_cell = from.cell
 				set_item(t, item, _carry_t(from))
 				return true
@@ -4860,7 +4889,7 @@ func _transport_step() -> void:
 					if dst.item != "":
 						if b not in dst.waiters: dst.waiters.append(b)
 						_schedule(b,tick_i + 600 + (b.cell.x*7+b.cell.y*13)%127)
-					elif _merge_turn(dst,b):
+					elif _merge_turn(dst,b,b.item):
 						if b.out != null: dst.supply_cell = b.cell
 						# One occupied slot changes hands. Keep the same transit clock and
 						# wake order as set_item/clear_item without touching global counts.
@@ -4967,3 +4996,29 @@ func _retry_output(b: B, receiver: B) -> void:
 	# Junctions have a short transit cooldown. Full machines only need an occasional retry.
 	var delay := 1 if receiver != null and receiver.beh in ["junction","merger"] and receiver.item == "" else 80
 	_schedule(b,tick_i + delay)
+
+
+# Explicit preset for a three-way sorter with both destinations beside it.
+func market_sort_config(b:B) -> Dictionary:
+	if b.type!="smart_splitter":return {}
+	var market:=-1
+	var sink:=-1
+	for rel in OUT_RELS:
+		var target:B=grid.get(World.wc(b.cell+DIRS[(b.dir+rel)%4]))
+		if target==null:continue
+		if target.type=="black_market":market=rel
+		if target.type=="sink" and (not target.pon or _at_input(target,b)):sink=rel
+	if market<0 or sink<0:return {}
+	var cfg:Dictionary=b.cfg.duplicate(true)
+	var raw:Array=["stone","coal","quartz","saltpeter","sulfur"]
+	for id in DB.data.items:
+		if str(id).ends_with("_ore") or str(id).ends_with("_ore_hq"):raw.append(id)
+	cfg["outs"]={}
+	for rel in OUT_RELS:
+		if rel==sink:cfg.outs[str(rel)]={"mode":"items","items":raw,"extra":true}
+		else:cfg.outs[str(rel)]={"mode":"any" if rel==market else "none","items":[]}
+	cfg.erase("stock_ports")
+	cfg["protect_coupon"]=true
+	cfg["balance"]=false
+	cfg["double_front"]=false
+	return cfg

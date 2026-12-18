@@ -2833,6 +2833,7 @@ func _build_building_body(w: Win) -> void:
 		_smart_merger_ui(w.body)
 	elif bld.beh in ["splitter", "merger"]:
 		w.body.add_child(UI.rich("Обычный: делит или собирает поток по очереди. Умный — с фильтрами и приоритетами.",13))
+		_stock_ports(w.body,bld,bld.cfg.duplicate(true))
 	var flow_row: HBoxContainer = null
 	if bld.inv != null and bld.out != null:
 		# вход → полоса работы → выход в одну строку
@@ -3103,6 +3104,27 @@ const OUT_MODES := [["any", "Любое"], ["items", "Только выбран�
 
 ## Окно умного разделителя (21): что едет по ленте — и куда каждый предмет отправить.
 ## Предмет, назначенный выходу, идёт только туда (ждёт, если там занято); остальные — в свободные выходы.
+func _stock_ports(body:VBoxContainer,b,cfg:Dictionary):
+	var split:bool=b.beh=="splitter"
+	body.add_child(_wrap(UI.small("При полном запасе в штабе пропускать выбранные выходы и пробовать другие открытые." if split else "При полном запасе в штабе временно закрывать выбранные входы. Перенаправляйте поток на разделителе до этого узла.")))
+	var row:=HFlowContainer.new()
+	body.add_child(row)
+	for rel in ([3,0,1] if split else [3,2,1]):
+		var key:=str(rel)
+		var check:=CheckBox.new()
+		check.text="Сзади" if rel==2 else OUT_NAMES[rel]
+		check.button_pressed=cfg.get("stock_ports",{}).has(key)
+		check.toggled.connect(func(on):
+			var ports:Dictionary=cfg.get("stock_ports",{})
+			if on:ports[key]=true
+			else:ports.erase(key)
+			if ports.is_empty():cfg.erase("stock_ports")
+			else:cfg["stock_ports"]=ports
+			game.cmd("bcfg",{"b":b,"cfg":cfg.duplicate(true)}))
+		row.add_child(check)
+	body.add_child(_wrap(UI.small("Проверяется каждый ресурс отдельно. Появилось место — подача возобновится.")))
+
+
 func _smart_splitter_ui(body: VBoxContainer) -> void:
 	var b = bld
 	var cfg: Dictionary = b.cfg.duplicate(true)
@@ -3112,7 +3134,25 @@ func _smart_splitter_ui(body: VBoxContainer) -> void:
 		if not cfg.outs.has(str(rel)):
 			cfg.outs[str(rel)] = {"mode": "any", "items": []}
 	var save := func(): game.cmd("bcfg", {"b": b, "cfg": cfg.duplicate(true)})
-	body.add_child(UI.rich("Нажмите стрелку у предмета — он поедет только в этот выход. Что не назначено, идёт в свободные выходы.",13))
+	_stock_ports(body,b,cfg)
+	var preset:Dictionary=game.factory.market_sort_config(b)
+	if not preset.is_empty():
+		body.add_child(UI.button("Настроить рынок и утилизатор",func():
+			game.cmd("bcfg",{"b":b,"cfg":preset.duplicate(true)})
+			windows.building.set_meta("built_for",null)
+			_refresh_building()))
+		body.add_child(_wrap(UI.small("Заменит правила этого узла. Руды, уголь, камень, кварц, сера и селитра → утилизатор. Купоны → только рынок. Остальное → рынок, при заполнении → утилизатор. Третий выход закроется.")))
+	var protect:=CheckBox.new()
+	protect.text="Не отправлять купоны в «Лишнее»"
+	protect.button_pressed=cfg.get("protect_coupon",false)
+	protect.toggled.connect(func(on):
+		cfg["protect_coupon"]=on
+		save.call())
+	body.add_child(protect)
+	body.add_child(UI.rich("Стрелка закрепляет предмет за выходом. «Фильтр + лишнее» принимает выбранное и избыток с других выходов.",13))
+	var ports:=HFlowContainer.new()
+	body.add_child(ports)
+	var selectors:Dictionary={}
 	var list := UI.vbox(4)
 	body.add_child(list)
 	var shown := []
@@ -3141,6 +3181,11 @@ func _smart_splitter_ui(body: VBoxContainer) -> void:
 			m2["mode"] = "items"
 		save.call()
 	rd[0] = func():
+		for key in selectors:
+			var rule:Dictionary=cfg.outs[str(key)]
+			var mode:String=rule.get("mode","any")
+			if mode=="items" and rule.get("extra",false):mode="extra"
+			selectors[key].select(maxi(0,["any","first","overflow","none","items","extra"].find(mode)))
 		UI.clear(list)
 		var ids: Array = []
 		for id in b.bstate.get("seen", {}):
@@ -3211,7 +3256,7 @@ func _smart_splitter_ui(body: VBoxContainer) -> void:
 				if result.icon==null:result.text=DB.item_name(id2)
 				found.add_child(result))
 	# выходы целиком: открыт / только лишнее / закрыт
-	var orow := HFlowContainer.new()
+	var orow := ports
 	for rel in [3, 0, 1]:
 		var m: Dictionary = cfg.outs[str(rel)]
 		var port:=UI.vbox(3)
@@ -3219,23 +3264,18 @@ func _smart_splitter_ui(body: VBoxContainer) -> void:
 		port.add_child(UI.label(OUT_NAMES[rel] + ":", 13))
 		var ob := OptionButton.new()
 		ob.focus_mode = Control.FOCUS_NONE
-		var modes := [["any", "Открыт"], ["first", "Сначала"], ["overflow", "Только лишнее"], ["none", "Закрыт"]]
-		var curm := str(m.get("mode", "any"))
-		for i in modes.size():
-			ob.add_item(modes[i][1])
-			if modes[i][0] == curm or (curm == "items" and i == 0) or (curm == "rest" and i == 0):
-				ob.select(i)
+		var modes := [["any","Открыт"],["first","Сначала"],["overflow","Только лишнее"],["none","Закрыт"],["items","Только фильтр"],["extra","Фильтр + лишнее"]]
+		for mode in modes:ob.add_item(mode[1])
+		selectors[rel]=ob
 		ob.item_selected.connect(func(i):
-			if modes[i][0] == "any":
-				m["mode"] = "items" if not m.get("items", []).is_empty() else "any"
-			else:
-				m["mode"] = modes[i][0]
-				m["items"] = []
+			m["mode"]="items" if i>=4 else modes[i][0]
+			m["extra"]=i==5
+			if i<4:m["items"]=[]
 			save.call()
 			rd[0].call())
 		port.add_child(ob)
-	body.add_child(orow)
-	body.add_child(UI.rich("Сначала → Открыт → Только лишнее. Ожидание 75 мс на ступень. Фильтры строгие.",13))
+	rd[0].call()
+	body.add_child(UI.rich("Сначала → Открыт → Лишнее. Предмет со стрелкой ждёт свой выход. Смена фильтра на обычный режим очищает список.",13))
 	var balance := CheckBox.new()
 	balance.text = "Поровну между открытыми выходами"
 	balance.button_pressed = cfg.get("balance",false)
@@ -3267,10 +3307,80 @@ func _smart_merger_ui(body: VBoxContainer) -> void:
 		ob.add_item(opts[i][1])
 		if int(b.cfg.get("prio", -1)) == opts[i][0]:
 			ob.select(i)
-	ob.item_selected.connect(func(i): game.cmd("bcfg", {"b": b, "cfg": {"prio": opts[i][0]}}))
+	var cfg:Dictionary=b.cfg.duplicate(true)
+	if not cfg.has("inputs"):cfg["inputs"]={}
+	var save:=func():game.cmd("bcfg",{"b":b,"cfg":cfg.duplicate(true)})
+	ob.item_selected.connect(func(i):
+		cfg["prio"]=opts[i][0]
+		save.call())
 	row.add_child(ob)
 	body.add_child(row)
-	body.add_child(UI.small("Главный вход всегда пропускается первым, остальные — когда на нём пусто."))
+	_stock_ports(body,b,cfg)
+	body.add_child(_wrap(UI.small("Приоритет действует после фильтров. Запрещённый предмет остаётся перед входом. Пустой список «Только выбранное» закрывает вход.")))
+	for side in [[2,"Сзади"],[3,"Слева"],[1,"Справа"]]:
+		var key:=str(side[0])
+		if not cfg.inputs.has(key):cfg.inputs[key]={"mode":"any","items":[]}
+		_merger_filter(body,side[1],cfg.inputs[key],save)
+
+
+func _merger_filter(body:VBoxContainer,title:String,rule:Dictionary,save:Callable):
+	var row:=HFlowContainer.new()
+	body.add_child(row)
+	row.add_child(UI.label(title,14))
+	var modes:=["any","only","except","none"]
+	var mode:=OptionButton.new()
+	for name in ["Любые","Только выбранное","Кроме выбранного","Закрыт"]:mode.add_item(name)
+	mode.select(maxi(0,modes.find(rule.get("mode","any"))))
+	row.add_child(mode)
+	var edit:=UI.vbox(3)
+	body.add_child(edit)
+	edit.visible=mode.selected in [1,2]
+	mode.item_selected.connect(func(i):
+		rule["mode"]=modes[i]
+		edit.visible=i in [1,2]
+		save.call())
+	var search:=LineEdit.new()
+	search.placeholder_text="Поиск по ресурсам…"
+	edit.add_child(search)
+	var results:=HFlowContainer.new()
+	edit.add_child(results)
+	var chosen:=HFlowContainer.new()
+	edit.add_child(chosen)
+	var draw:=func():
+		UI.clear(chosen)
+		for id in rule.items:
+			_merger_choice(chosen,id,rule,save)
+	draw.call()
+	search.text_changed.connect(func(q):
+		UI.clear(results)
+		var query:String=q.strip_edges().to_lower()
+		if query.is_empty():return
+		for id in DB.data.items:
+			if not DB.item_name(id).to_lower().contains(query):continue
+			var item:String=id
+			var add:=UI.button(DB.item_name(item),func():
+				if not item in rule.items:
+					rule.items.append(item)
+					save.call()
+					draw.call()
+				search.clear()
+				UI.clear(results))
+			add.icon=UI.item_texture(item)
+			add.add_theme_constant_override("icon_max_width",24)
+			results.add_child(add)
+			if results.get_child_count()>=12:break)
+
+
+func _merger_choice(list:HFlowContainer,id:String,rule:Dictionary,save:Callable):
+	var remove:=UI.button(DB.item_name(id)+" ×",func():
+		rule.items.erase(id)
+		save.call()
+		for btn in list.get_children():
+			if btn.get_meta("resource_id","")==id:btn.queue_free())
+	remove.set_meta("resource_id",id)
+	remove.icon=UI.item_texture(id)
+	remove.add_theme_constant_override("icon_max_width",24)
+	list.add_child(remove)
 
 
 var recipe_tip:PanelContainer
@@ -3437,8 +3547,9 @@ func _building_status(b) -> String:
 		# 1.1.8: Чёрный рынок — сколько продано и сколько копится
 		var bst: Dictionary = b.bstate
 		var bmb := Blocks.find(b.type, "bmarket")
-		t += "\nПринимает до [b]%d[/b] предметов в минуту · продано: %d · выручка: [color=#ffd36b]%d кр[/color]" % [
+		t += "\nДо [b]%d[/b] сделок в минуту · продано: %d · выручка: [color=#ffd36b]%d кр[/color]" % [
 			int(bmb.get("per_min", Blocks.econ().get("bm_per_min", 30))), int(bst.get("sold", 0)), int(bst.get("paid", 0))]
+		t += "\nСначала купоны · до 10 за сделку по 100 кр. Остальные товары по одному."
 		t += "\nКопится до целого кредита: %s кр" % game.fmt_cr(float(bst.get("cr", 0.0)))
 		var last := str(bst.get("last", ""))
 		var probe: String = last if last != "" else (b.inv.first_item() if b.inv != null else "")

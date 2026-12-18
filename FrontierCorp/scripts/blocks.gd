@@ -147,7 +147,7 @@ static func setup(f, b) -> void:
 			"zone_push":
 				slots = maxi(slots, 12)
 			"bmarket":
-				slots = maxi(slots, 8)
+				slots = maxi(slots, 9)
 			"convert", "sell", "research":
 				slots = maxi(slots, 4)
 				needs_out = needs_out or bl.get("type") == "convert"
@@ -193,8 +193,15 @@ static func accept(b, item: String, f = null) -> bool:
 			"bmarket":
 				var bits: Array = bl.get("items", [])
 				if (bits.is_empty() or item in bits) and (item == "sink_coupon" or float(DB.item(item).get("price", 0)) > 0.0) and b.inv != null and b.inv.can_add(item, 1):
-					b.inv.add(item, 1)
-					return true
+					# Keep space for a coupon stack even after the last coupon sells.
+					if item != "sink_coupon" and b.inv.count("sink_coupon")==0 and b.inv.slots.count(null)==1:
+						var partial:=false
+						for slot in b.inv.slots:
+							if slot!=null and slot.id==item and slot.n<DB.stack_of(item):
+								partial=true
+								break
+						if not partial:continue
+					return b.inv.add(item,1)==0
 			"zone_push":
 				var zg = f.game if f != null else null
 				if zg != null and zg.zone != null and b.inv != null:
@@ -322,15 +329,17 @@ static func update(f, b, dt: float) -> void:
 				var per := 60.0 / maxf(1.0, float(bl.get("per_min", econ().get("bm_per_min", 30))))
 				st["t"] = float(st.get("t", 0.0)) + dt * pw_k
 				while float(st.t) >= per:
-					var mid: String = b.inv.first_item()
+					var coupons:int=b.inv.count("sink_coupon")
+					var mid: String = "sink_coupon" if coupons > 0 else b.inv.first_item()
 					if mid == "":
 						st["t"] = minf(float(st.t), per)
 						break
 					st["t"] = float(st.t) - per
-					b.inv.remove(mid, 1)
-					var v := bm_value(g, mid) * float(bl.get("k", 1.0))
+					var quantity:=mini(10,coupons) if coupons>0 else 1
+					if not b.inv.remove(mid,quantity):break
+					var v := quantity * bm_value(g, mid) * float(bl.get("k", 1.0))
 					st["cr"] = float(st.get("cr", 0.0)) + v
-					st["sold"] = int(st.get("sold", 0)) + 1
+					st["sold"] = int(st.get("sold", 0)) + quantity
 					st["last"] = mid
 					working = true
 				var whole := int(floor(float(st.get("cr", 0.0))))
