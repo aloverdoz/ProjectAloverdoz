@@ -4193,8 +4193,12 @@ func _tech_tree_ui(body: VBoxContainer) -> void:
 		entries.append([card,int(T.nodes()[id].get("tier",0)),T.state(id),card.tooltip_text.to_lower()])
 	var reflow:=func():
 		var width:=maxf(300,UI.fs(296))
+		var height:=float(UI.fs(207))
 		for child in grid.get_children():
 			width=maxf(width,child.get_combined_minimum_size().x)
+			height=maxf(height,child.get_minimum_size().y)
+		for child in grid.get_children():
+			if child.custom_minimum_size.y!=height:child.custom_minimum_size.y=height
 		var count:=maxi(1,floori((sc.size.x-12)/(width+10)))
 		if grid.columns!=count:grid.columns=count
 	sc.resized.connect(reflow)
@@ -4213,6 +4217,7 @@ func _tech_tree_ui(body: VBoxContainer) -> void:
 
 class DiscoveryCard extends PanelContainer:
 	var rewards:Array=[]
+	var resource_names:Array=[]
 	func _make_custom_tooltip(text:String)->Object:
 		var box:=UI.vbox(6)
 		var title:=UI.title(text.get_slice("\n",0))
@@ -4222,7 +4227,14 @@ class DiscoveryCard extends PanelContainer:
 		for pair in rewards:
 			icons.add_child(UI.building_icon(pair[1],40) if pair[0]=="b" else UI.item_icon(pair[1],40))
 		box.add_child(icons)
-		var desc:=UI.label(text.substr(text.find("\n")+1),13)
+		var lines:=text.split("\n")
+		var first:=lines.find(Lang.t("РЕСУРСЫ · ЕСТЬ / НУЖНО"))+1
+		var amounts:Array=get_meta("amounts",[])
+		for i in resource_names.size():
+			if first==0 or first+i>=lines.size():break
+			lines[first+i]=resource_names[i]+" · "+amounts[i].text
+		lines.remove_at(0)
+		var desc:=UI.label("\n".join(lines),13)
 		desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		desc.custom_minimum_size.x=420
 		box.add_child(desc)
@@ -4308,6 +4320,7 @@ func _tech_card(id:String)->Control:
 		else:
 			row.add_child(UI.item_icon(key,22))
 			info.append("%s · %d/%d"%[Lang.t(DB.item(key).get("name",key)),game.factory.available(key),maxi(0,int(n.cost[key])-int(T.paid.get(id,{}).get(key,0)))])
+		p.resource_names.append(info[-1].get_slice(" · ",0))
 		var amount:=UI.label("",12,Color.WHITE)
 		amount.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 		amount.set_meta("key",key)
