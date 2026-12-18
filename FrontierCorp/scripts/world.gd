@@ -1175,7 +1175,7 @@ func _pick_purity(c: Vector2i, d: Dictionary, near: bool) -> String:
 
 
 static func next_order_price(current: int) -> int:
-	return mini(250000, 25 * ceili(current * 4.0 / 75.0))
+	return mini(100000000, 25 * ceili(current * 4.0 / 75.0))
 
 
 func field_cells(origin: Vector2i, span: int) -> Array:
@@ -1666,7 +1666,7 @@ func node_top(c: Vector2i) -> float:
 
 
 ## Удар по ресурсу. Возвращает true, если ресурс разрушен.
-func hit_node(c: Vector2i, power: float, tool: String, silent := false) -> bool:
+func hit_node(c: Vector2i, power: float, tool: String, silent := false, quiet_axe := false) -> bool:
 	c = wc(c)
 	var n: Node_ = nodes.get(c)
 	if n == null:
@@ -1706,8 +1706,9 @@ func hit_node(c: Vector2i, power: float, tool: String, silent := false) -> bool:
 		# 1.3: раскол — крупные осколки, пыль, звук, короткая заморозка кадра
 		game.fx.chips(top,chip_color)
 		game.fx.dirt(xf.origin + Vector3(0, 0.3, 0), 0.7)
-		game.add_trauma(0.18)
-		game.hitstop(0.04)
+		if not quiet_axe:
+			game.add_trauma(0.18)
+			game.hitstop(0.04)
 		if rd.get("category", "") != "Деревья":
 			game.sfx.play("crack", xf.origin)
 	if rd.get("category", "") == "Деревья" and model != "":

@@ -4015,7 +4015,7 @@
  },
  "heart": {
   "name": "Сердце",
-  "desc": "Каждое сердце даёт место ещё под 25 зданий (штаб — под 50), само места не занимает. Ленты, стены, полы, опоры, трубы и украшения не считаются. Если сердце разрушат, рухнут 10 ближайших к нему зданий — и если среди них другое сердце, оно тоже рухнет и потянет свои 10. Ставится не ближе 2 клеток к другому сердцу.",
+  "desc": "Сердца можно ставить рядом. Объединение сохраняет суммарный лимит зданий. Разрушение вызывает обвал соседних построек.",
   "category": "special",
   "behavior": "heart",
   "cost": {
@@ -4136,5 +4136,68 @@
    "any_ground": true
   },
   "sounds": {}
+ },
+ "warehouse_2": {
+  "name": "Грузовой склад",
+  "desc": "Грузовой склад · 100 ячеек",
+  "category": "storage",
+  "behavior": "storage",
+  "cost": {
+   "steel": 55,
+   "concrete": 45,
+   "gear": 20,
+   "iron_plate": 40
+  },
+  "model": "warehouse_2",
+  "hp": 1300,
+  "size": 3,
+  "params": {
+   "slots": 100
+  },
+  "sounds": {},
+  "size0": 1,
+  "layout1": 2
+ },
+ "warehouse_3": {
+  "name": "Автоматический склад",
+  "desc": "Автоматический склад · 180 ячеек",
+  "category": "storage",
+  "behavior": "storage",
+  "cost": {
+   "steel_beam": 60,
+   "concrete": 90,
+   "circuit": 40,
+   "motor": 15
+  },
+  "model": "warehouse_3",
+  "hp": 1900,
+  "size": 3,
+  "params": {
+   "slots": 180
+  },
+  "sounds": {},
+  "size0": 1,
+  "layout1": 2
+ },
+ "warehouse_4": {
+  "name": "Логистический центр",
+  "desc": "Логистический центр · 300 ячеек",
+  "category": "storage",
+  "behavior": "storage",
+  "cost": {
+   "aluminum_sheet": 150,
+   "concrete": 200,
+   "computer": 25,
+   "superconductor": 20
+  },
+  "model": "warehouse_4",
+  "hp": 2500,
+  "size": 3,
+  "params": {
+   "slots": 300
+  },
+  "sounds": {},
+  "size0": 1,
+  "layout1": 2
  }
 }

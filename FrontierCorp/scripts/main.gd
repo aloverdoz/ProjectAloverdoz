@@ -519,6 +519,18 @@ func _warmup() -> void:
 	for s in player.inv.slots:
 		if s != null:
 			Icons.get_icon("item:" + str(s.id))
+	# Schedule the first visible research cards without blocking map load.
+	if tech!=null:
+		var warmed:={}
+		for key in tech.sorted_ids():
+			var site:String=tech.research_site(key)
+			if int(warmed.get(site,0))>=6:continue
+			warmed[site]=int(warmed.get(site,0))+1
+			var entry:Dictionary=tech.nodes()[key]
+			var icon_id:String=entry.get("icon","")
+			if icon_id!="":Icons.get_icon(("building:" if DB.data.buildings.has(icon_id) else "item:")+icon_id)
+			for id in entry.get("cost",{}):Icons.get_icon("item:"+str(id))
+			for id in entry.get("unlocks",{}).get("buildings",[]).slice(0,7):Icons.get_icon("building:"+str(id))
 	for i in 4:
 		await get_tree().process_frame
 	holder.queue_free()
@@ -930,12 +942,10 @@ var _pick_t := 0
 func on_picked(id: String, n: int) -> void:
 	if n > 0:
 		notify("+%d %s" % [n, DB.item_name(id)], DB.item_color(id).lightened(0.3))
-		# 1.3: «+1 Бревно» над героем и звонкий звук, который поднимается, если подбираешь подряд
+		# Keep the cumulative HUD toast and the rising pickup sound.
 		var now := Time.get_ticks_msec()
 		_pick_combo = _pick_combo + 1 if now - _pick_t < 900 else 0
 		_pick_t = now
-		if player:
-			fx.number(player.position + Vector3(0, 2.6, 0), "+%d %s" % [n, DB.item_name(id)], DB.item_color(id).lightened(0.4))
 		sfx.play_ui("blip", pow(1.0595, mini(_pick_combo, 12)))
 
 
@@ -4623,7 +4633,7 @@ func _old_economy() -> void:
 ## 1.1.8: сколько платят за 1 штуку при экономике на кредитах: как Чёрный рынок × доля канала (станция, заказы),
 ## с учётом того, как цена просела от продаж. Дробное — доли кредита копятся.
 func sell_value(id: String, channel := "station_k") -> float:
-	return Blocks.bm_value(self, id) * price_mult.get(id, 1.0) * float(Blocks.econ().get(channel, 0.5))
+	return Blocks.bm_value(self, id, true, channel=="station_k") * price_mult.get(id, 1.0) * float(Blocks.econ().get(channel, 0.5))
 
 
 ## Кредиты для показа: 0.001, 0.25, 3.5, 120.

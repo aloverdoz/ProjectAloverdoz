@@ -104,6 +104,8 @@ func _arrive(f: Dictionary) -> void:
 	var destination = null
 	var plain := false
 	if b != null and not b.dead:
+		if f.get("into","")=="dock" and not has_dock(b):b=null
+	if b!=null and not b.dead:
 		destination = b.out if f.get("into", "out") == "out" else dest_inv(b)
 		plain = f.get("into", "out") == "out" or b.beh in ["storage", "hq"]
 	var source = f.get("src")
@@ -119,7 +121,10 @@ func _arrive(f: Dictionary) -> void:
 	if unpacked > 0:
 		manifest.append({"id": f.item, "n": unpacked})
 	for slot in manifest:
-		if destination is Inventory:
+		if b!=null and not b.dead and f.get("into","")=="dock" and not plain:
+			while int(slot.n)>0 and game.factory.would_accept(b,f.item) and game.factory.accept(b,f.item,null):
+				slot.n-=1
+		elif destination is Inventory:
 			if plain:
 				slot.n = destination.add_slot(slot)
 			else:
@@ -136,12 +141,28 @@ func _arrive(f: Dictionary) -> void:
 
 
 ## Найти получателя для отправителя b (тот же канал, в пределах дальности, есть место).
+static func has_dock(host)->bool:
+	for part in host.subs:
+		if part.type=="drone_dock" and not part.dead:return true
+	return false
+
+
+func home_target(b,item:String,r:float):
+	if Tech.building_locked("drone_dock"):return null
+	var home:Array=game.factory.link_home(b)
+	if home[1]==null or home[0]==null or World.dist(b.center(),home[1].center())>r:return null
+	return home[1] if home[0].can_add(item,1) else null
+
+
 func find_receiver(b, bl: Dictionary, item: String):
 	var best = null
 	var bd := INF
 	var priority := -1
 	var ch := str(b.cfg.get("cargo_channel", bl.get("channel", "A")))
 	var r := float(bl.get("range", 80)) * World.C
+	var drone:bool=b.type=="drone_port"
+	var mode:int=int(b.cfg.get("flight_mode",0)) if drone else 1
+	if mode==2:return home_target(b,item,r)
 	for o in game.factory.block_bldgs:
 		if o == b or o.dead or o.out == null:
 			continue
@@ -153,6 +174,16 @@ func find_receiver(b, bl: Dictionary, item: String):
 					priority = rank
 					bd = d
 					best = o
+	if drone:
+		for h in game.factory.fz.hosts:
+			if h.dead or not has_dock(h) or str(h.cfg.get("cargo_channel","A"))!=ch:continue
+			var d:=World.dist(b.center(),h.center())
+			var rank:=int(h.cfg.get("cargo_priority",0))
+			if d<r and (rank>priority or (rank==priority and d<bd)) and game.factory.would_accept(h,item):
+				priority=rank
+				bd=d
+				best=h
+		if best==null and mode==0 and ch=="A":return home_target(b,item,r)
 	return best
 
 

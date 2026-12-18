@@ -53,6 +53,7 @@ static func mult_for(lvl: int) -> float:
 
 ## Роль здания в составном: make — производит, guard — оборона, store — склад, power — энергия, other — прочее.
 static func role(b) -> String:
+	if b.type=="drone_dock":return "dock"
 	match b.beh:
 		"miner", "crafter":
 			return "make"
@@ -163,6 +164,12 @@ func combo_why(a, b) -> String:
 		return "Не больше %d зданий в одном" % max_parts()
 	var h = pick_host(a, b)
 	var m = b if h == a else a
+	if m.type=="drone_dock":
+		if h.beh not in ["storage","crafter","generator","turret"] or (h.inv==null and h.fuel==null):
+			return Lang.t("Нужен склад или здание с входом для груза")
+		if m.out!=null and not m.out.is_empty():return Lang.t("Сначала разгрузите площадку")
+	if ([a]+a.subs+[b]+b.subs).filter(func(part):return part.type=="drone_dock").size()>1:
+		return Lang.t("Площадка уже встроена")
 	if role(m) == "make" and m.beh == "miner":
 		return "Бур не встраивается в другое здание (поставьте бур первым)"
 	return tech_why(parts(a) + parts(b))
@@ -355,6 +362,9 @@ func detach(h, s) -> bool:
 	f.renderer(s.type).remove(s)
 	f.turrets.erase(s)
 	h.subs.erase(s)
+	if s.type=="drone_dock":
+		h.cfg.erase("cargo_channel")
+		h.cfg.erase("cargo_priority")
 	f.refund(s.paid if s.paid is Dictionary else game._scaled_cost(s.type))
 	f._refund_crafting(s)   # A-6 r9: сырьё начатого изделия встроенной машины
 	_give_back(s)
@@ -439,6 +449,9 @@ func fuse_combo(a, b) -> bool:
 func _attach(h, s) -> void:
 	s.dead = false
 	s.host = h
+	if s.type=="drone_dock":
+		for key in ["cargo_channel","cargo_priority"]:
+			if not h.cfg.has(key) and s.cfg.has(key):h.cfg[key]=s.cfg[key]
 	s.cell = h.cell
 	s.y = h.y
 	s.net = -1

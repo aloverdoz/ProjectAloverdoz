@@ -1594,7 +1594,7 @@ func _update_swing(delta: float) -> void:
 				targets=_logging_targets(swing_cell)
 			var used:String=tool_kind if tool_kind!="" else ("" if kind=="" else "hand")
 			for cell in targets:
-				game.world.hit_node(cell,power,used)
+				game.world.hit_node(cell,power,used,false,_slot_id(ts)=="steel_axe" and kind=="axe")
 				Net._self().node_hit(cell,power,used)
 			game.sfx.play(rd.get("sounds", {}).get("hit", "chop" if kind == "axe" else "hit"), position)
 			if tool_kind != "":

@@ -99,9 +99,21 @@ static func econ_on() -> bool:
 
 ## Сколько кредитов Чёрный рынок платит за 1 штуку: доля цены растёт с ценой (руда — тысячные доли, детали — до четверти цены).
 ## Своё значение — поле предмета «bm».
-static func bm_value(g, id: String, market:=true) -> float:
-	if market and id == "sink_coupon": return 100.0
-	var rate:=5.0 if market else 1.0
+static func sale_factor(g,id:String)->float:
+	if g==null or g.trade_earned<1000000:return 1.0
+	var late:bool=g.trade_earned>=5000000
+	if id=="sink_coupon":return 0.1 if late else 0.25
+	if id.ends_with("_ore") or id.ends_with("_ore_hq") or id in ["log","stone","quartz","coal","sand","sulfur","saltpeter","fiber","leaf","water"]:
+		return 0.05 if late else 0.2
+	if id in ["iron_ingot","copper_ingot","plank","iron_plate","wire","cable","gear","screw","steel","glass","concrete","brick","coal_hq","tin_ingot"] or float(DB.item(id).get("price",0))<=20:
+		return 0.15 if late else 0.4
+	return 0.65 if late else 0.85
+
+
+static func bm_value(g, id: String, market:=true, scale_sales:=true) -> float:
+	var factor:=sale_factor(g,id) if market and scale_sales else 1.0
+	if market and id == "sink_coupon": return 100.0*factor
+	var rate:=5.0*factor if market else 1.0
 	var it := DB.item(id)
 	if it.has("bm"):
 		return float(it.bm)*rate
@@ -422,7 +434,10 @@ static func update(f, b, dt: float) -> void:
 						cn = b.inv.move_to(manifest, cit, cn)
 						if cn <= 0:
 							continue
-						g.carriers.launch(b, to, cit, cn, str(bl.get("model", "drone_carrier")), float(bl.get("speed", 14.0)), bool(bl.get("ground", false)))
+						var into:="out"
+						if b.type=="drone_port" and to.type!="drone_dock":
+							into="in" if to.beh=="hq" or to.type=="outpost" else "dock"
+						g.carriers.launch(b, to, cit, cn, str(bl.get("model", "drone_carrier")), float(bl.get("speed", 14.0)), bool(bl.get("ground", false)),into)
 						g.carriers.flights.back()["sl"] = manifest.slots.filter(func(slot): return slot != null)
 						working = true
 			"route":

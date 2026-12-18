@@ -56,6 +56,13 @@ func _ready() -> void:
 	for child in find_children("*","Control",true,false):
 		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	var dismiss:=UI.button("×",func():
+		remaining=0.0
+		next_in=randf_range(245,385)
+		hide())
+	dismiss.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
+	row.add_child(dismiss)
+
 func transmit() -> void:
 	if messages.is_empty():
 		messages = JSON.parse_string(FileAccess.get_file_as_string("res://catalog/broadcasts.json"))
@@ -65,6 +72,7 @@ func transmit() -> void:
 	line.text = str(messages[cursor])
 	cursor = (cursor+1)%messages.size()
 	remaining = hud.game.island.rule("tv_seconds") if hud.game.island!=null else DURATION
+	remaining *= 2.5
 	timer.max_value = remaining
 	timer.value = remaining
 	show()

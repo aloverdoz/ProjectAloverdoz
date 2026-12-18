@@ -3237,5 +3237,21 @@
   "stations": [
    "workbench"
   ]
+ },
+ "synth_core": {
+  "name": "Синтез ядра монстра",
+  "in": {
+   "steel": 15,
+   "circuit": 8,
+   "glass": 10,
+   "coal": 25
+  },
+  "out": {
+   "monster_core": 1
+  },
+  "time": 30,
+  "stations": [
+   "workbench"
+  ]
  }
 }

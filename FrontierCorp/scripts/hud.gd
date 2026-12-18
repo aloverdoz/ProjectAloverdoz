@@ -977,7 +977,7 @@ func _build_windows() -> void:
 	_win("pause", "ПАУЗА", 360, _refresh_pause)
 	_win("report","Сообщить об ошибке",530,_refresh_report)
 	_win("layout","Панели интерфейса",420,_layout_editor)
-	_win("help", "КАК ИГРАТЬ", 620, _refresh_help)
+	_win("help", Lang.t("Справочник"), 620, _refresh_help)
 	_win("saves", "СОХРАНЕНИЯ", 600)
 	_win("blueprints", "ЧЕРТЕЖИ", 520, _refresh_blueprints)
 	_win("npc", "ТОРГОВЛЯ", 560, _refresh_npc)
@@ -2510,8 +2510,23 @@ func _zone_panel(w: Win) -> Control:
 
 
 func _cargo_controls(w: Win) -> void:
-	if bld.type not in ["drone_port", "drone_dock"]:
+	if bld==game.factory.hq and not Tech.building_locked("drone_dock"):
+		w.body.add_child(_wrap(UI.small(Lang.t("Приём дронов активен · канал 1 или прямой рейс"))))
+	var embedded:bool=game.carriers!=null and game.carriers.has_dock(bld)
+	if not embedded and bld.type not in ["drone_port", "drone_dock"]:
 		return
+	var station=bld
+	var change:=func(key,value):
+		var config:Dictionary=station.cfg.duplicate(true)
+		config[key]=value
+		game.cmd("bcfg",{"b":station,"cfg":config})
+	if station.type=="drone_port":
+		var route:=OptionButton.new()
+		for text in ["Авто · канал 1 → штаб при отсутствии места","Только площадки канала","Только штаб"]:
+			route.add_item(Lang.t(text))
+		route.select(clampi(int(station.cfg.get("flight_mode",0)),0,2))
+		route.item_selected.connect(func(i):change.call("flight_mode",i))
+		w.body.add_child(route)
 	var channel := SpinBox.new()
 	channel.min_value = 1
 	channel.max_value = 99
@@ -2520,16 +2535,16 @@ func _cargo_controls(w: Win) -> void:
 	var row := UI.hbox(8)
 	row.add_child(UI.label("Канал доставки"))
 	row.add_child(channel)
-	channel.value_changed.connect(func(value): bld.cfg["cargo_channel"] = "A" if int(value) == 1 else str(int(value)))
+	channel.value_changed.connect(func(value): change.call("cargo_channel","A" if int(value)==1 else str(int(value))))
 	w.body.add_child(row)
-	if bld.type == "drone_dock":
+	if embedded or bld.type == "drone_dock":
 		var priority := SpinBox.new()
 		priority.max_value = 9
 		priority.value = int(bld.cfg.get("cargo_priority", 0))
 		var pref := UI.hbox(8)
 		pref.add_child(UI.label("Приоритет приёма · 0–9"))
 		pref.add_child(priority)
-		priority.value_changed.connect(func(n): bld.cfg["cargo_priority"] = int(n))
+		priority.value_changed.connect(func(n): change.call("cargo_priority",int(n)))
 		w.body.add_child(pref)
 		return
 	var counts: Array = game.carriers.fleet(bld)
@@ -2570,7 +2585,7 @@ func _cargo_controls(w: Win) -> void:
 			filter.set_item_metadata(filter.item_count - 1, key)
 			if key == bld.cfg.get("cargo_filter", ""):
 				filter.select(filter.item_count - 1)
-	filter.item_selected.connect(func(i): bld.cfg["cargo_filter"] = filter.get_item_metadata(i))
+	filter.item_selected.connect(func(i): change.call("cargo_filter",filter.get_item_metadata(i)))
 	w.body.add_child(filter)
 
 
@@ -3549,7 +3564,7 @@ func _building_status(b) -> String:
 		var bmb := Blocks.find(b.type, "bmarket")
 		t += "\nДо [b]%d[/b] сделок в минуту · продано: %d · выручка: [color=#ffd36b]%d кр[/color]" % [
 			int(bmb.get("per_min", Blocks.econ().get("bm_per_min", 30))), int(bst.get("sold", 0)), int(bst.get("paid", 0))]
-		t += "\nСначала купоны · до 10 за сделку по 100 кр. Остальные товары по одному."
+		t += "\n"+Lang.t("Купоны · до 10 за сделку")+" · "+game.fmt_cr(Blocks.bm_value(game,"sink_coupon"))+" ¢"
 		t += "\nКопится до целого кредита: %s кр" % game.fmt_cr(float(bst.get("cr", 0.0)))
 		var last := str(bst.get("last", ""))
 		var probe: String = last if last != "" else (b.inv.first_item() if b.inv != null else "")
@@ -3873,7 +3888,7 @@ func _refresh_records() -> void:
 			int(b.bstate.get("crafts", 0)), (" · связка +%d%%" % int(float(b.bstate.get("syn", 0.0)) * 100.0)) if float(b.bstate.get("syn", 0.0)) > 0.0 else ""]))
 
 
-var graph_mode := true
+var graph_mode := false
 var graph_selection := ["","",""]
 var graph_zoom := 1.0
 var graph_filter := ""
@@ -4061,10 +4076,11 @@ func _research_map(body: VBoxContainer,ids: Array) -> void:
 		if map.coords.size(): map._center(graph_selection[map.domain])))
 	var main := UI.hbox(10)
 	body.add_child(main)
+	main.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	main.add_child(map)
 	var side := ScrollContainer.new()
 	side.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	side.custom_minimum_size = Vector2(316,clampf(root.size.y-408,200,394))
+	side.custom_minimum_size = Vector2(316,clampf(root.size.y-395,240,680))
 	main.add_child(side)
 	var details := UI.vbox(8)
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -4084,25 +4100,35 @@ func _research_map(body: VBoxContainer,ids: Array) -> void:
 func _refresh_tech() -> void:
 	var w: Win = windows.tech
 	var T: Tech = game.tech
-	var sig := str(graph_mode) + "%d|%d|%s|%s|%s|%d|%d|%s|%s|%d|%d|%d" % [tech_tab, tech_tier, T.done.keys(), T.paid, T.target, T.research, game.credits, T.c_done.keys(), T.c_paid, game.day_n, DB.revision,
+	var sig := str(graph_mode) + "%d|%d|%s|%s|%s|%d|%d|%s|%s|%d|%d|%d" % [tech_tab, tech_tier, T.done.keys(), T.paid, T.target, 0, 0, T.c_done.keys(), T.c_paid, game.day_n, DB.revision,
 		game.enemies.waves_survived + game.factory.all.size()] + ("|d" if contracts_done_show else "")
 	if w.get_meta("sig", "") == sig and w.body.get_child_count() > 0:
+		var funds=w.get_meta("funds",null)
+		if is_instance_valid(funds):funds.text="%d ¢"%game.credits
+		var points=w.get_meta("points",null)
+		if is_instance_valid(points):points.text="✦ %d"%T.research
+		for panel in w.body.find_children("*","PanelContainer",true,false):
+			if panel is DiscoveryCard:_card_values(panel,panel.get_meta("tech_id"))
 		return
 	w.set_meta("sig", sig)
 	UI.clear(w.body)
-	var top := UI.hbox(8)
+	var top := HFlowContainer.new()
+	top.add_theme_constant_override("h_separation",9)
 	for i in 3:
 		var nm: String = ["Чертежи", "Заказы колонии", "Технологии"][i]
-		var b := UI.button(nm, func(): tech_tab = i; _refresh_tech())
+		var b := UI.button(nm, func(): tech_tab = i; tech_tier=-2;research_query="";_refresh_tech())
 		if i == tech_tab:
 			b.add_theme_color_override("font_color", UI.theme().get_color("font_pressed_color", "Button"))
 			b.add_theme_color_override("font_hover_color", UI.theme().get_color("font_pressed_color", "Button"))
 			b.add_theme_stylebox_override("normal", UI.theme().get_stylebox("pressed", "Button"))
 			b.add_theme_stylebox_override("hover", UI.theme().get_stylebox("pressed", "Button"))
 		top.add_child(b)
-	top.add_child(UI.spacer())
-	top.add_child(UI.label("Очки исследований: %d" % T.research, 14, Color(0.5, 0.86, 1)))
-	top.add_child(UI.label("%d кр" % game.credits, 14, Color(1, 0.83, 0.42)))
+	var points:=UI.label("✦ %d"%T.research,14,Color("#80dfff"))
+	var funds:=UI.label("%d ¢"%game.credits,14,UI.ACCENT)
+	w.set_meta("points",points)
+	w.set_meta("funds",funds)
+	top.add_child(points)
+	top.add_child(funds)
 	for c in top.get_children():
 		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	w.body.add_child(top)
@@ -4121,162 +4147,190 @@ func _refresh_tech() -> void:
 		_contracts_ui(w.body)
 
 
-var tech_tier := -1   # 15.1: вкладка этапа (-1 — «Доступно сейчас»)
-
+var tech_tier := -2
+var research_query:=""
 
 func _tech_tree_ui(body: VBoxContainer) -> void:
-	# 15.1: вкладки по этапам, но изучать можно любой узел — порядок только подсказка
-	var T: Tech = game.tech
-	var tu: Dictionary = DB.setting("tech_ui", {})
-	var free := bool(tu.get("free", true))
-	var hint := UI.small((Lang.t("Изучайте в любом порядке: этапы — только подсказка, с чего удобнее начать.") + " " if free else "") + Lang.t("Сдавайте ресурсы в узел: кнопка «Сдать» берёт их со склада штаба, потом из рюкзака. Терминал открытий принимает их и с ленты — для узла со звёздочкой ★."))
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.custom_minimum_size = Vector2(940, 0)
-	body.add_child(hint)
-	if Tech.demo_max() >= 0:
-		var dm := UI.label("ДЕМО-ВЕРСИЯ: открываются этапы 1–%d. %s" % [Tech.demo_max(), Tech.demo_text()], 18, Color(1.0, 0.8, 0.35))
-		dm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		dm.custom_minimum_size = Vector2(940, 0)
-		body.add_child(dm)
-	var tiers := {}
-	var domain_ids := T.sorted_ids().filter(func(id): return T.research_site(id) == ("tech_terminal" if tech_tab == 0 else "research_lab"))
-	for id in domain_ids:
-		var t := int(T.nodes()[id].get("tier", 0))
-		if not tiers.has(t):
-			tiers[t] = []
-		tiers[t].append(id)
-	var keys: Array = tiers.keys()
-	keys.sort()
-	if tech_tier != -1 and not tiers.has(tech_tier):
-		tech_tier = -1
-	var names: Array = tu.get("tier_names", [])
-	var columns := UI.hbox(14)
-	body.add_child(columns)
-	var rail := ScrollContainer.new()
-	rail.custom_minimum_size = Vector2(215,390)
-	rail.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	columns.add_child(rail)
-	var tabs := UI.vbox(4)
-	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rail.add_child(tabs)
-	tabs.add_child(UI.section("Этапы"))
-	var avail: Array = domain_ids.filter(func(i): return T.state(i) == "open")
-	var tabs_def: Array = [[-1, "Доступно сейчас (%d)" % avail.size()]]
-	for t in keys:
-		var dn: int = tiers[t].filter(func(i): return T.state(i) == "done").size()
-		var nm := ""
-		if t < names.size():
-			nm = str(names[t].get("name", "")) if names[t] is Dictionary else str(names[t])
-		if nm == "":
-			nm = "Начало" if t == 0 else "Этап %d" % t
-		tabs_def.append([t, "%s  %d/%d" % [nm, dn, tiers[t].size()]])
-	for td in tabs_def:
-		var tid: int = td[0]
-		var b := UI.button(td[1], func(): tech_tier = tid; _refresh_tech())
-		if tid == tech_tier:
-			b.add_theme_stylebox_override("normal", UI.theme().get_stylebox("pressed", "Button"))
-			b.add_theme_stylebox_override("hover", UI.theme().get_stylebox("pressed", "Button"))
-			b.add_theme_color_override("font_color", UI.theme().get_color("font_pressed_color", "Button"))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		tabs.add_child(b)
-	columns.add_child(VSeparator.new())
-	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(0,390)
-	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columns.add_child(sc)
-	var grid := HFlowContainer.new()
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	grid.custom_minimum_size = Vector2(300, 0)
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.add_child(grid)
-	var ids: Array = avail if tech_tier == -1 else tiers[tech_tier]
-	if ids.is_empty():
-		grid.add_child(UI.small("Выберите этап слева, чтобы увидеть чертежи и условия исследования." if tech_tier == -1 else "На этом этапе узлов нет."))
+	var T:Tech=game.tech
+	var ids:=T.sorted_ids().filter(func(id):return T.research_site(id)==("tech_terminal" if tech_tab==0 else "research_lab"))
+	var filters:=UI.hbox(8)
+	var query:=LineEdit.new()
+	query.placeholder_text=Lang.t("Поиск по технологиям и зданиям")
+	query.text=research_query
+	query.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	filters.add_child(query)
+	var select:=OptionButton.new()
+	select.add_item(Lang.t("Все этапы"))
+	select.add_item(Lang.t("Доступно сейчас"))
+	var levels:=[-2,-1]
 	for id in ids:
-		var card := _tech_card(id)
+		var tier:=int(T.nodes()[id].get("tier",0))
+		if tier not in levels:levels.append(tier)
+	levels.sort()
+	for tier in levels.slice(2):select.add_item("◆ %02d"%tier)
+	if not tech_tier in levels:tech_tier=-2
+	select.select(levels.find(tech_tier))
+	filters.add_child(select)
+	body.add_child(filters)
+	var sc:=ScrollContainer.new()
+	sc.custom_minimum_size=Vector2(350,clampf(root.size.y-382,275,640))
+	sc.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	sc.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_RESERVE
+	body.add_child(sc)
+	var grid:=GridContainer.new()
+	grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation",10)
+	grid.add_theme_constant_override("v_separation",10)
+	sc.add_child(grid)
+	var empty:=UI.small(Lang.t("Ничего не найдено"))
+	empty.visible=false
+	body.add_child(empty)
+	var entries:=[]
+	for id in ids:
+		var card:=_tech_card(id)
 		grid.add_child(card)
+		entries.append([card,int(T.nodes()[id].get("tier",0)),T.state(id),card.tooltip_text.to_lower()])
+	var reflow:=func():
+		var width:=maxf(300,UI.fs(296))
+		for child in grid.get_children():
+			width=maxf(width,child.get_combined_minimum_size().x)
+		var count:=maxi(1,floori((sc.size.x-12)/(width+10)))
+		if grid.columns!=count:grid.columns=count
+	sc.resized.connect(reflow)
+	grid.minimum_size_changed.connect(reflow,CONNECT_DEFERRED)
+	var apply:=func():
+		var hits:=0
+		for e in entries:
+			e[0].visible=(tech_tier==-2 or (tech_tier==-1 and e[2]=="open") or tech_tier==e[1]) and (research_query.strip_edges().is_empty() or e[3].contains(research_query.to_lower().strip_edges()))
+			if e[0].visible:hits+=1
+		empty.visible=hits==0
+		sc.scroll_vertical=0
+	apply.call()
+	query.text_changed.connect(func(q):research_query=q;apply.call())
+	select.item_selected.connect(func(i):tech_tier=levels[i];apply.call())
 
 
-func _tech_card(id: String) -> Control:
-	var T: Tech = game.tech
-	var n: Dictionary = T.nodes()[id]
-	var st := T.state(id)
-	var p := UI.panel(0.95)
-	var sb: StyleBoxFlat = UI.theme().get_stylebox("panel", "PanelContainer").duplicate()
-	sb.border_color = UI.GOOD if st == "done" else (UI.ACCENT if st == "open" else Color(0.3, 0.33, 0.38))
-	sb.set_border_width_all(0)
-	sb.border_width_left = 3
-	sb.bg_color = Color("#192d3c")
-	p.add_theme_stylebox_override("panel", sb)
-	var v := UI.vbox(4)
+class DiscoveryCard extends PanelContainer:
+	var rewards:Array=[]
+	func _make_custom_tooltip(text:String)->Object:
+		var box:=UI.vbox(6)
+		var title:=UI.title(text.get_slice("\n",0))
+		box.add_child(title)
+		var icons:=GridContainer.new()
+		icons.columns=9
+		for pair in rewards:
+			icons.add_child(UI.building_icon(pair[1],40) if pair[0]=="b" else UI.item_icon(pair[1],40))
+		box.add_child(icons)
+		var desc:=UI.label(text.substr(text.find("\n")+1),13)
+		desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		desc.custom_minimum_size.x=420
+		box.add_child(desc)
+		return box
+
+
+func _card_values(p:DiscoveryCard,id:String):
+	var T:Tech=game.tech
+	var n:Dictionary=T.nodes()[id]
+	var paid:Dictionary=T.paid.get(id,{})
+	for label in p.get_meta("amounts",[]):
+		var key:String=label.get_meta("key")
+		var have:int=game.credits if key=="credits" else (T.research if key=="research" else game.factory.available(key))
+		var need:int=n[key] if key in ["credits","research"] else int(n.cost[key])-int(paid.get(key,0))
+		if T.done.has(id):need=0
+		var enough:=have>=need
+		label.text=("✓ "+str(int(n.get(key,n.get("cost",{}).get(key,0))))) if need<=0 else "%d / %d"%[have,need]
+		label.modulate=UI.GOOD if enough else UI.BAD
+
+
+func _tech_card(id:String)->Control:
+	var T:Tech=game.tech
+	var n:Dictionary=T.nodes()[id]
+	var st:=T.state(id)
+	var p:=DiscoveryCard.new()
+	p.set_meta("tech_id",id)
+	p.set_meta("amounts",[])
+	p.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	p.custom_minimum_size=Vector2(282,UI.fs(207))
+	var sb:=UI.box(Color("#162b3c"),7)
+	sb.set_content_margin_all(10)
+	sb.border_color=UI.GOOD if st=="done" else (UI.ACCENT if st=="open" else Color("#4c6981"))
+	sb.border_width_left=4
+	p.add_theme_stylebox_override("panel",sb)
+	var v:=UI.vbox(5)
 	p.add_child(v)
-	var head := UI.hbox(6)
-	var ic := str(n.get("icon", ""))
-	if DB.data.buildings.has(ic):
-		head.add_child(UI.building_icon(ic, 40))
-	elif DB.data.items.has(ic):
-		head.add_child(UI.item_icon(ic, 40))
-	var nm := UI.label(("✔ " if st == "done" else ("★ " if T.target == id else "")) + str(n.get("name", id)), 15, UI.GOOD if st == "done" else (UI.TEXT if st == "open" else UI.DIM))
-	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(nm)
-	v.add_child(head)
-	p.custom_minimum_size = Vector2(282,126)
-	nm.max_lines_visible = 2
-	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var details := PackedStringArray([str(n.get("name",id)),str(n.get("desc",""))])
-	var unlocks: Dictionary = n.get("unlocks",{})
-	for building in unlocks.get("buildings",[]):
-		details.append("Здание · " + str(DB.building(building).get("name",building)))
-	for recipe in unlocks.get("recipes",[]):
-		var rr: Dictionary = DB.data.recipes.get(recipe,{})
-		var stations := PackedStringArray()
-		for site in rr.get("stations",[]): stations.append("руками" if site=="hand" else game.station_name(site))
-		details.append("%s · %s" % [rr.get("name",recipe),", ".join(stations)])
-	for ore in unlocks.get("deposits",[]): details.append("Залежь · " + DB.item_name(ore))
-	for parent in n.get("requires",[]): details.append("После · "+str(T.nodes().get(parent,{}).get("name",parent)))
-	var paid: Dictionary = T.paid.get(id,{})
-	for item in n.get("cost", {}):
-		var needed := int(n.cost[item])
-		var delivered := int(paid.get(item, 0))
-		var available: int = game.factory.available(item)
-		var resource := UI.hbox(6)
-		resource.add_child(UI.item_icon(item,22))
-		var name_lbl := UI.label(Lang.t(DB.item_name(item)),13)
-		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		resource.add_child(name_lbl)
-		resource.add_child(UI.label("%d  ·  %d/%d" % [available,delivered,needed],13,UI.GOOD if available+delivered>=needed else UI.BAD))
-		v.add_child(resource)
-		var bar := UI.bar(v,UI.GOOD,3)
-		bar.value = delivered * 100.0/maxi(needed,1)
-	for item in n.get("cost",{}): details.append("%s · %d / %d" % [DB.item_name(item),paid.get(item,0),n.cost[item]])
-	if n.get("credits",0)>0: v.add_child(UI.small("Кредиты · %d/%d" % [game.credits,n.credits]))
-	if n.get("research",0)>0: v.add_child(UI.small("Очки исследований · %d/%d" % [T.research,n.research]))
-	if n.get("credits",0)>0: details.append("Кредиты · %d" % n.credits)
-	if n.get("research",0)>0: details.append("Очки исследований · %d" % n.research)
-	var why := T.why_not(id)
-	if why!="": details.append(why)
-	p.tooltip_text="\n".join(details)
-	p.mouse_filter = Control.MOUSE_FILTER_STOP
-	for child in p.find_children("*","Control",true,false):
-		child.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	var state_label := UI.small("Изучено" if st=="done" else ("Пока недоступно" if why!="" else "Доступно для изучения"))
-	state_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	v.add_child(state_label)
-	if st == "done" or why != "": return p
-	var row := UI.hbox(6)
-	var left := T.left_of(id)
-	row.add_child(UI.button("Сдать" if not left.is_empty() else "Открыть", func(): game.cmd("donate", {"id": id}),
-		"Сдать нужное со склада штаба и из рюкзака (можно частями)" if not left.is_empty() else "Заплатить и открыть"))
-	if not left.is_empty():
-		row.add_child(UI.button("★ Лентой" if T.target != id else "★ Сюда везут", func(): game.cmd("tech_target", {"id": id}),
-			"Терминал открытий будет принимать с лент ресурсы для этого узла"))
-	v.add_child(row)
+	var top:=UI.hbox(7)
+	v.add_child(top)
+	var ic:=str(n.get("icon",""))
+	if DB.data.buildings.has(ic):top.add_child(UI.building_icon(ic,48))
+	else:top.add_child(UI.item_icon(ic if ic in DB.data.items else "circuit",48))
+	var nm:=UI.label(Lang.t(n.get("name",id)),15)
+	nm.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	nm.max_lines_visible=2
+	nm.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	nm.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	nm.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	top.add_child(nm)
+	top.add_child(UI.label("%02d"%int(n.get("tier",0)),13,sb.border_color))
+	var info:=PackedStringArray([nm.text,Lang.t(str(n.get("desc","")))])
+	var unlocks:Dictionary=n.get("unlocks",{})
+	var names:=PackedStringArray()
+	for key in unlocks.get("buildings",[]):
+		p.rewards.append(["b",key])
+		names.append(Lang.t(DB.building(key).get("name",key)))
+	for key in unlocks.get("recipes",[]):
+		var recipe:Dictionary=DB.data.recipes.get(key,{})
+		for output in recipe.get("out",{}):
+			if ["i",output] not in p.rewards:
+				p.rewards.append(["i",output])
+				names.append(Lang.t(DB.item(output).get("name",output)))
+	if names.size()>0:info.append("◆ "+", ".join(names))
+	var loot:=UI.hbox(4)
+	loot.custom_minimum_size.y=26
+	v.add_child(loot)
+	for pair in p.rewards.slice(0,7):
+		loot.add_child(UI.building_icon(pair[1],26) if pair[0]=="b" else UI.item_icon(pair[1],26))
+	if p.rewards.size()>7:loot.add_child(UI.small("+%d"%(p.rewards.size()-7)))
+	var cost:=GridContainer.new()
+	cost.columns=2
+	cost.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	v.add_child(cost)
+	var keys:Array=n.get("cost",{}).keys()
+	for key in ["credits","research"]:
+		if n.get(key,0)>0:keys.append(key)
+	for key in keys:
+		var row:=UI.hbox(4)
+		row.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		cost.add_child(row)
+		if key in ["credits","research"]:
+			row.add_child(UI.label("¢" if key=="credits" else "✦",17,UI.ACCENT if key=="credits" else Color("#7ed7ff")))
+			info.append(("¢ " if key=="credits" else "✦ ")+Lang.t("Кредиты" if key=="credits" else "Очки исследований")+" · "+str(int(n[key])))
+		else:
+			row.add_child(UI.item_icon(key,22))
+			info.append("%s · %d/%d"%[Lang.t(DB.item(key).get("name",key)),game.factory.available(key),maxi(0,int(n.cost[key])-int(T.paid.get(id,{}).get(key,0)))])
+		var amount:=UI.label("",12,Color.WHITE)
+		amount.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+		amount.set_meta("key",key)
+		p.get_meta("amounts").append(amount)
+		row.add_child(amount)
+	_card_values(p,id)
+	var why:=T.why_not(id)
+	if why!="" and st!="done":info.append(Lang.t(why))
+	if keys.size()>0:info.insert(3 if names.size()>0 else 2,Lang.t("РЕСУРСЫ · ЕСТЬ / НУЖНО"))
+	p.tooltip_text="\n".join(info)
+	p.mouse_filter=Control.MOUSE_FILTER_STOP
+	for child in p.find_children("*","Control",true,false):child.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var actions:=UI.hbox(6)
+	actions.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	v.add_child(actions)
+	if st=="done" or why!="":
+		var status:=UI.label(Lang.t("Изучено" if st=="done" else "Пока недоступно"),13,sb.border_color)
+		status.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		actions.add_child(status)
+	else:
+		var left:=T.left_of(id)
+		actions.add_child(UI.button("Сдать" if not left.is_empty() else "Открыть",func():game.cmd("donate",{"id":id})))
+		if not left.is_empty():actions.add_child(UI.button("★ Лентой" if T.target!=id else "★ Сюда везут",func():game.cmd("tech_target",{"id":id})))
 	return p
 
 
@@ -4978,7 +5032,9 @@ func _refresh_pause() -> void:
 			"save": cb = func(): close("pause"); open_saves("save")
 			"load": cb = func(): close("pause"); open_saves("load")
 			"settings": cb = func(): close("pause"); open("settings")
-			"help": cb = func(): close("pause"); open("help")
+			"help":
+				txt=Lang.t("Справочник")
+				cb = func(): close("pause"); open("help")
 			"menu":
 				if DB.get_meta("from_editor", false):
 					txt = "Вернуться в редактор"
@@ -5163,17 +5219,61 @@ func _input(ev: InputEvent) -> void:
 
 
 func _refresh_help() -> void:
-	var w: Win = windows.help
-	if w.body.get_child_count() > 0:
-		return
-	var r := UI.rich(help_text(game.island != null), 15)
-	r.custom_minimum_size = Vector2(580, 0)
-	w.body.add_child(r)
-	var hr := UI.hbox(10)
-	hr.add_child(UI.button("Играть!", func(): close("help")))
-	if not Tutorial.steps(game.island != null).is_empty():
-		hr.add_child(UI.button("Пройти обучение", func(): close("help"); game.tutorial.restart(), "Пошаговое обучение: ходьба, добыча, крафт, бур, конвейер, энергия, защита, зона"))
-	w.body.add_child(hr)
+	var w:Win=windows.help
+	if w.body.get_child_count()>0:return
+	var controls:=HFlowContainer.new()
+	w.body.add_child(controls)
+	controls.add_child(UI.button("Играть!",func():close("help")))
+	controls.add_child(UI.button("Пройти обучение",func():close("help");game.tutorial.restart()))
+	var query:=LineEdit.new()
+	query.placeholder_text=Lang.t("Поиск по справочнику")
+	w.body.add_child(query)
+	var sc:=ScrollContainer.new()
+	sc.custom_minimum_size=Vector2(385,clampf(root.size.y-370,260,650))
+	sc.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	w.body.add_child(sc)
+	var rows:=UI.vbox(7)
+	rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	sc.add_child(rows)
+	var draw:=func(q:String):
+		UI.clear(rows)
+		sc.scroll_vertical=0
+		var key:=q.to_lower().strip_edges()
+		for chapter in Tutorial.guide():
+			if chapter.item=="concrete" and game.island==null:continue
+			var heading:=Lang.t(chapter.title)
+			var text:=Lang.t(chapter.text)
+			if not key.is_empty() and not (heading+" "+text).to_lower().contains(key):continue
+			var row:=UI.hbox()
+			row.add_child(UI.item_icon(chapter.item,32))
+			row.add_child(_wrap(UI.label(heading,16,UI.ACCENT)))
+			rows.add_child(row)
+			rows.add_child(_wrap(UI.label(text,14)))
+		if key=="":
+			rows.add_child(UI.rich(help_text(game.island!=null),14))
+			return
+		for id in DB.data.buildings:
+			var d:=DB.building(id)
+			var title:=Lang.t(d.get("name",id))
+			var desc:=Lang.t(d.get("desc",""))
+			if not (title+" "+desc).to_lower().contains(key):continue
+			var row:=UI.hbox()
+			row.add_child(UI.building_icon(id,48))
+			row.add_child(_wrap(UI.label(title+" · "+desc,14)))
+			rows.add_child(row)
+		for id in DB.data.recipes:
+			var recipe:Dictionary=DB.data.recipes[id]
+			var title:=Lang.t(recipe.get("name",id))
+			if not title.to_lower().contains(key):continue
+			var terms:=PackedStringArray()
+			for k in recipe.get("in",{}):terms.append("%s ×%d"%[Lang.t(DB.item(k).get("name",k)),recipe["in"][k]])
+			var sites:=PackedStringArray()
+			for k in recipe.get("stations",[]):sites.append(Lang.t(game.station_name(k)))
+			rows.add_child(_wrap(UI.label(title+" · "+", ".join(sites)+"\n"+", ".join(terms),14)))
+		if rows.get_child_count()==0:rows.add_child(UI.small(Lang.t("Ничего не найдено")))
+	query.text_changed.connect(draw)
+	draw.call("")
 
 
 ## Текст «Как играть»: дополнение из редактора (Главное меню и экраны) + клавиши игрока.

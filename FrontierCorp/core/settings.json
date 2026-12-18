@@ -2756,7 +2756,7 @@
   "enabled": true,
   "hq": 50,
   "heart": 25,
-  "gap": 2,
+  "gap": 0,
   "chain_n": 10,
   "chain_delay": 0.12
  },

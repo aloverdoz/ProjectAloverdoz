@@ -55,7 +55,7 @@ func _count() -> void:
 		if b.beh == "hq" or b.type == "outpost":
 			hqs += 1   # аванпост своей базы в сетевой игре — как штаб
 		elif b.beh == "heart":
-			hearts += 1
+			hearts += 1 << (b.lvl-1)
 		elif counted(b.beh, b.type):
 			used += 1
 	_used = used
@@ -78,7 +78,7 @@ func why(type: String, cell: Vector2i) -> String:
 		return ""
 	var beh := str(DB.building(type).get("behavior", ""))
 	if beh == "heart":
-		var gap := int(cfg().get("gap", 2))
+		var gap := int(cfg().get("gap", 0))
 		for b in game.factory.all:
 			if b.beh == "heart" and not b.dead:
 				var d: Vector3 = World.delta(World.cell_to_world(b.cell), World.cell_to_world(cell)) / World.C

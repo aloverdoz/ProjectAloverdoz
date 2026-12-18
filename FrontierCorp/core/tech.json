@@ -316,7 +316,8 @@
     "assembler_mk2",
     "belt_mk2",
     "pole_mk2",
-    "lift_mk2"
+    "lift_mk2",
+    "warehouse_2"
    ]
   },
   "requires": [
@@ -505,7 +506,8 @@
     "belt_mk5",
     "pipe_mk5",
     "pole_mk5",
-    "lift_mk5"
+    "lift_mk5",
+    "warehouse_4"
    ]
   },
   "requires": [
@@ -602,7 +604,8 @@
     "truck_station",
     "truck_depot",
     "drone_hub",
-    "builder_bay"
+    "builder_bay",
+    "warehouse_3"
    ]
   },
   "requires": [
