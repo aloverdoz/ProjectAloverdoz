@@ -100,6 +100,7 @@ static func econ_on() -> bool:
 ## Сколько кредитов Чёрный рынок платит за 1 штуку: доля цены растёт с ценой (руда — тысячные доли, детали — до четверти цены).
 ## Своё значение — поле предмета «bm».
 static func bm_value(g, id: String, market:=true) -> float:
+	if market and id == "sink_coupon": return 100.0
 	var rate:=5.0 if market else 1.0
 	var it := DB.item(id)
 	if it.has("bm"):
@@ -191,7 +192,7 @@ static func accept(b, item: String, f = null) -> bool:
 					return true
 			"bmarket":
 				var bits: Array = bl.get("items", [])
-				if (bits.is_empty() or item in bits) and item != "sink_coupon" and float(DB.item(item).get("price", 0)) > 0.0 and b.inv != null and b.inv.can_add(item, 1):
+				if (bits.is_empty() or item in bits) and (item == "sink_coupon" or float(DB.item(item).get("price", 0)) > 0.0) and b.inv != null and b.inv.can_add(item, 1):
 					b.inv.add(item, 1)
 					return true
 			"zone_push":

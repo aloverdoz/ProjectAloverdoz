@@ -236,7 +236,8 @@ class Win extends PanelContainer:
 			if absf(custom_minimum_size.x-target_x)>.5:
 				custom_minimum_size.x=target_x
 				size.x=target_x
-		if user_size.y > 0.0:
+		# A saved tall machine window must not leave blank space on short panels.
+		if user_size.y > 0.0 and (id != "building" or _rs > 0 or user_size.y < content + chrome):
 			want = clampf(user_size.y - chrome, 60.0, maxf(60.0, room))
 		if absf(scroll.custom_minimum_size.y - want) > 1.0:
 			scroll.custom_minimum_size.y = want
@@ -2160,7 +2161,7 @@ func _refresh_build() -> void:
 		top.add_child(b)
 	w.body.add_child(top)
 	if not Net.active() or game.island != null:
-		var order := HBoxContainer.new()
+		var order := HFlowContainer.new()
 		var ores := OptionButton.new()
 		for i in game.world.deposits.size():
 			if not game.world.deposit_hidden(i):
@@ -2179,13 +2180,23 @@ func _refresh_build() -> void:
 	se.text_changed.connect(func(t): build_search = t; _refresh_build_soon())
 	w.body.add_child(se)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 420)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(ceilf(UI.ws(340)) + 24, 420)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	w.body.add_child(scroll)
 	var grid := GridContainer.new()
-	grid.columns = 2
-	scroll.resized.connect(func(): grid.columns = maxi(1,int(scroll.size.x / 290.)))
+	grid.columns = 1
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+	var reflow := func():
+		var gap := grid.get_theme_constant("h_separation")
+		var usable := scroll.size.x - scroll.get_v_scroll_bar().get_combined_minimum_size().x - scroll.get_theme_stylebox("panel").get_minimum_size().x
+		var cell := UI.ws(340)
+		for tile in grid.get_children():
+			cell = maxf(cell, tile.get_combined_minimum_size().x)
+		var cols := maxi(1, floori((usable + gap) / (ceilf(cell) + gap)))
+		if grid.columns != cols: grid.columns = cols
+	scroll.resized.connect(reflow)
+	grid.minimum_size_changed.connect(reflow, CONNECT_DEFERRED)
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2215,11 +2226,14 @@ func _refresh_build() -> void:
 	if not locked_ids.is_empty():
 		var lk := UI.small("Серые с замком — уже открыты, но в их цене есть ресурсы, не изученные в сканере (%s). Изучите их — и здание можно строить." % str(Prefs.get_value("key_scan", "I")))
 		lk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lk.custom_minimum_size = Vector2(600, 0)
+		lk.custom_minimum_size = Vector2(0, 0)
 		w.body.add_child(lk)
 	if ids.is_empty():
 		grid.add_child(UI.small("Ничего не найдено"))
-	w.body.add_child(UI.small("Клик — выбрать здание. R — повернуть, ПКМ — отмена. Ленты и стены тяните мышью."))
+	var hint := UI.small("Клик — выбрать здание. R — повернуть, ПКМ — отмена. Ленты и стены тяните мышью.")
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	w.body.add_child(hint)
+	reflow.call()
 	if se.text != "":
 		se.grab_focus()
 		se.caret_column = se.text.length()

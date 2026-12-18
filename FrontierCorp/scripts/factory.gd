@@ -2820,8 +2820,7 @@ func _sat(b: B) -> float:
 
 
 func _miner(b: B, dt: float) -> void:
-	var room := AUTO_BUFFER - b.out.count(b.recipe)
-	b.want = room > 0 and b.out.can_add(b.recipe, 1)
+	b.want = b.out.can_add(b.recipe, 1)
 	var s := _sat(b) * clock(b)
 	b.active = b.want and s > 0.01
 	if not b.active:
@@ -2829,7 +2828,7 @@ func _miner(b: B, dt: float) -> void:
 	b.timer += dt * s * Tuning.k(b, "speed")
 	var per := miner_period(b)
 	var n := 0
-	while b.timer + 1e-10 >= per and n < mini(8, room):
+	while b.timer + 1e-10 >= per and n < 8:
 		if b.out.add(b.recipe, 1) != 0:
 			break
 		b.timer = maxf(0.0, b.timer - per)
@@ -4392,7 +4391,7 @@ func bottleneck(b: B) -> String:
 
 func _out_full(b: B) -> bool:
 	if b.beh == "miner":
-		return not b.out.can_add(b.recipe, 1) or b.out.count(b.recipe) >= AUTO_BUFFER
+		return not b.out.can_add(b.recipe, 1)
 	for sl in b.out.slots:
 		if sl == null or int(sl.n) < DB.stack_of(sl.id):
 			return false
