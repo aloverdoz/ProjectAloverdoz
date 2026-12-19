@@ -13,7 +13,7 @@ extends Node
 
 const PORT := 24680              # запасной порт (если порт по умолчанию занят)
 const OPEN_PORT := 443           # 1.0.8: порт по умолчанию — UDP 443 (как у QUIC/HTTP3): исходящие на него пускают почти все сети
-const VERSION := 3            # 1.5: перенос вещей через хозяина, плавное движение — со старыми версиями не совместимо
+const VERSION := 4            # 1.5: перенос вещей через хозяина, плавное движение — со старыми версиями не совместимо
 const DISCOVERY_PORT := 24681    # 16: объявления комнат в локальной сети (UDP broadcast)
 const CODE_ABC := "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 ## Команды, которые меняют общий мир: хозяин выполняет и рассылает всем.
@@ -94,7 +94,12 @@ var dedicated := false       # 1.0.9: выделенный сервер (--serve
 var server: Node = null      # 1.0.9: dedicated.gd — config, журнал, консоль
 
 
+var arch
 func _ready() -> void:
+	arch=preload("res://scripts/archipelago.gd").new()
+	arch.name="Archipelago"
+	arch.n=self
+	add_child(arch)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
@@ -208,6 +213,11 @@ func host(want_port := 0, max_players := 8, rm := {}) -> String:
 	room = room_defaults()
 	room["max_players"] = max_players
 	room.merge(rm, true)
+	if room.start in ["islands","rivals"]:
+		room.wallets="own"
+		room.access="none"
+		room.pranks=false
+		room.map_mode="ocean"
 	password = str(room.get("password", ""))
 	room.erase("password")
 	room["has_pass"] = password != ""
@@ -307,6 +317,7 @@ func leave() -> void:
 
 
 func _reset() -> void:
+	if arch:arch.stop()
 	if mode=="host":
 		_close_mapping()
 		if lobby!=null:lobby.publish_closed()
@@ -388,6 +399,7 @@ func _on_peer_disconnected(id: int) -> void:
 	if not peers.has(id):
 		return
 	var nm: String = peers[id].nick
+	if arch:arch.disconnected(nm)
 	if mode == "host" and puppets.has(id):
 		var pp = puppets[id]
 		var rec: Dictionary = saved.get(nm, {})
@@ -479,7 +491,7 @@ func _hello_do(id: int, n: String, c: String, ver: int, gname: String, gver: Str
 		wallets[n] = int(DB.setting("coop", {}).get("start_credits", 150))
 	elif own_wallets() and not wallets.has(n):
 		wallets[n] = 0   # B-3 r10: тот же игрок (uid) под новым ником — стартовые деньги уже получал
-	if separate() and not saved.has(n) and game.coop.outpost_of(n) == null:
+	if separate() and (arch.islands() or not saved.has(n)) and game.coop.outpost_of(n) == null:
 		_make_base(n)
 	var data: Dictionary = game.save_dict()
 	data["player"] = _player_record(n)
@@ -644,6 +656,7 @@ func _player_record(n: String) -> Dictionary:
 	if ob != null:
 		hp = ob.center()
 	var entry: Vector3 = game.island.landing() if game.island != null else hp+Vector3(randf_range(-6,6),0,8)
+	if ob and arch.islands():entry=ob.center()+Vector3(-World.C*2,0,World.C*2)
 	return {"pos": [entry.x,entry.z], "hp": 200, "food": 100, "water": 100, "inv": inv.to_array(), "hot_builds": [], "selected": 0}
 
 
@@ -676,7 +689,9 @@ func welcome(bytes: PackedByteArray, raw_size: int) -> void:
 
 ## Мир загружен (main.gd вызывает в конце _ready).
 func attach(g) -> void:
+	if arch.islands() and g.island==null:room["start"]="nearby"
 	game = g
+	arch.start(g)
 	if mode=="client":status=Lang.t("В сети")
 	if mode == "host" and not _early_hello.is_empty():
 		get_tree().create_timer(3.0).timeout.connect(_replay_hello)   # B-1 r8: мир готов — через пару секунд, когда всё встанет на места
@@ -831,6 +846,7 @@ func _replay_pend(q: Array) -> void:
 
 
 func detach() -> void:
+	if arch:arch.stop()
 	_reset_flows()
 	game = null
 	_pend.clear()
@@ -1209,7 +1225,7 @@ func req_cmd(name: String, pa: Dictionary, inv_arr: Array, pos: Array, seat := 0
 		rpc_id(id, "inv_delta", [], name in ACTOR)   # B-2 r8: ответ на каждую команду — гость сверяет очередь мест
 		return
 	var nk: String = str(peers[id].nick) if peers.has(id) else ""
-	var why := deny(name, a, nk)
+	var why := "Только сервер" if name=="coop_base" else deny(name, a, nk)
 	if why != "":
 		rpc_id(id, "toast", why, Color(1, 0.6, 0.4))
 		rpc_id(id, "inv_delta", [], name in ACTOR)
@@ -1582,6 +1598,9 @@ func node_hit_remote(x: int, z: int, power: float, tool: String) -> void:
 	if not _authed():
 		return   # 1.1.15: от не вошедшего (неверный пароль, бан) — ничего не принимаем
 	if game:
+		if arch.islands():
+			var sender:=multiplayer.get_remote_sender_id()
+			if peers.has(sender) and arch.owner(Vector2i(x,z))!=peers[sender].nick:return
 		game.world.hit_node(Vector2i(x, z), power, tool, true)
 	else:
 		_hold("node_hit_remote", [x, z, power, tool])   # B-6 r8
@@ -2743,6 +2762,9 @@ func empty_store() -> Inventory:
 func deny(name: String, a: Dictionary, who: String) -> String:
 	if mode == "" or game == null:
 		return ""
+	if arch and arch.islands():
+		var reason:String=arch.permit(name,a,who)
+		if reason!="":return reason
 	if name in ["mbuy", "msell", "pay", "gift"] and not bool(room.get("trade", true)):
 		return "Торговля выключена в правилах комнаты"
 	var swap_into := ""   # 1.1.20 B14-4: перетаскивание из рюкзака на занятую ячейку другого предмета — это обмен (то есть «взять»)
@@ -2785,6 +2807,9 @@ func deny(name: String, a: Dictionary, who: String) -> String:
 
 ## Своя база нового игрока: точка в стороне от штаба, участок земли и аванпост с набором.
 func _make_base(n: String) -> void:
+	if arch.islands() and game.island!=null:
+		arch.create(n)
+		return
 	if game.island != null:
 		for c in game.world.island_cells:
 			if game.factory.can_place("outpost",c) == "":

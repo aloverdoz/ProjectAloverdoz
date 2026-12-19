@@ -9,7 +9,7 @@ extends Node
 const SrvSet = preload("res://scripts/server_settings.gd")
 const Saves = preload("res://scripts/ui/saves_ui.gd")
 ## Что из настроек мира задаётся в игре при создании (остальное — server.cfg: порт, список комнат, UPnP…)
-const ROOM_FROM_GAME := ["name", "public", "password", "max_players", "start", "access", "wallets", "trade", "pranks", "size", "res", "seed", "modules", "ov"]
+const ROOM_FROM_GAME := ["map_mode","name", "public", "password", "max_players", "start", "access", "wallets", "trade", "pranks", "size", "res", "seed", "modules", "ov"]
 
 const SERVER_KEYS := [
 	["name", "Сервер Project Aloverdoz", "Название сервера: так его видят в списке комнат"],
@@ -35,6 +35,7 @@ const SERVER_KEYS := [
 ]
 
 const ROOM_KEYS := [
+	["map_mode","ocean","ocean / procedural / fixed"],
 	["start", "together", "Старт: together — все у одного штаба; nearby — свои базы недалеко; far — свои базы далеко"],
 	["access", "put", "Чужие ящики и машины: all — можно брать и класть; put — только класть; none — трогать нельзя"],
 	["wallets", "own", "Деньги: own — у каждого свои; shared — общие на всех"],
@@ -190,7 +191,7 @@ func _boot() -> void:
 	var rules := read_rules()
 	var ov: Dictionary = rules.ov
 	room = {"name": str(sv("name")), "public": bool(sv("public")), "password": str(sv("password")), "max_players": clampi(int(sv("max_players")), 1, 64),
-		"start": str(rv("start")), "access": str(rv("access")), "wallets": str(rv("wallets")), "trade": bool(rv("trade")), "pranks": bool(rv("pranks")),
+		"map_mode":str(rv("map_mode")),"start": str(rv("start")), "access": str(rv("access")), "wallets": str(rv("wallets")), "trade": bool(rv("trade")), "pranks": bool(rv("pranks")),
 		"shared_scan": bool(rv("shared_scan")), "upnp": bool(sv("upnp")), "punch": bool(sv("punch")), "port": int(sv("port")),
 		"size": int(rv("size")), "res": str(rv("res")), "modules": rules.modules, "ov": ov}
 	# мир, созданный из игры: его настройки важнее server.cfg
@@ -199,6 +200,7 @@ func _boot() -> void:
 			room[k] = w_room[k]
 	room["max_players"] = clampi(int(room.max_players), 1, 64)
 	ov = (room.ov as Dictionary).duplicate()
+	if not ov.has("settings/strategy"):ov["settings/strategy"]=bool(cfg.get_value("rules","settings/strategy",true))
 	ov["settings/coop/autosave_min"] = float(sv("autosave_min"))
 	room["ov"] = ov
 	if OS.get_cmdline_user_args().has("--no_upnp"):
@@ -220,7 +222,7 @@ func _boot() -> void:
 		save_state()
 		var sd0 := int(room.get("seed", 0))
 		log_line("Создаю мир «%s» (из игры): карта %d, ресурсы «%s», зерно %s" % [world_title(slot), int(room.size), str(room.res), str(sd0) if sd0 > 0 else "случайное"])
-		DB.set_meta("new_game", {"profession": "engineer", "modules": room.modules, "size": int(room.size), "res": str(room.res),
+		DB.set_meta("new_game", {"map_mode":net.room.get("map_mode","ocean"),"profession": "engineer", "modules": room.modules, "size": int(room.size), "res": str(room.res),
 			"seed": sd0 if sd0 > 0 else randi() % 999999 + 1})
 		LoadingScreen.go(get_tree(), "res://scenes/main.tscn")
 		return
@@ -250,7 +252,7 @@ func _boot() -> void:
 		log_line("Прежний мир сохранён как %s_%s" % [slot, stamp])
 	var sd2 := int(rv("seed"))
 	log_line("Создаю новый мир: карта %d, ресурсы «%s», зерно %s" % [int(room.size), str(room.res), str(sd2) if sd2 > 0 else "случайное"])
-	DB.set_meta("new_game", {"profession": "engineer", "modules": room.modules, "size": int(room.size), "res": str(room.res),
+	DB.set_meta("new_game", {"map_mode":net.room.get("map_mode","ocean"),"profession": "engineer", "modules": room.modules, "size": int(room.size), "res": str(room.res),
 		"seed": sd2 if sd2 > 0 else randi() % 999999 + 1})
 	LoadingScreen.go(get_tree(), "res://scenes/main.tscn")
 
@@ -676,7 +678,7 @@ func api(j: Dictionary, ip: String) -> Dictionary:
 			r["news"] = nw0[0]
 			r["news_custom"] = nw0[1]
 			r["news_ok"] = DirAccess.dir_exists_absolute(updates_dir())
-			r["defaults"] = {"size": int(rv("size")), "res": str(rv("res")), "start": str(rv("start")), "access": str(rv("access")), "wallets": str(rv("wallets"))}
+			r["defaults"] = {"size": int(rv("size")), "res": str(rv("res")), "map_mode":str(rv("map_mode")),"start": str(rv("start")), "access": str(rv("access")), "wallets": str(rv("wallets"))}
 			return r
 		"worlds":
 			return {"ok": true, "worlds": world_list()}

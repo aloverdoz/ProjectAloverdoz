@@ -1,6 +1,6 @@
 # Frontier Corp · Linux-сервер и лаунчер для Windows
 
-Для сборки нужен распакованный [Windows-клиент Build 52](https://github.com/aloverdoz/ProjectAloverdoz/releases/download/frontier-ocean-52/FrontierCorp-Windows-x64.zip). Для размещения подойдёт Linux x86-64 с публичным адресом, Python 3 и доступом по SSH. Собирать исходники или устанавливать редактор Godot на сервере не требуется.
+Для сборки нужен распакованный [Windows-клиент Build 53](https://github.com/aloverdoz/ProjectAloverdoz/releases/download/frontier-ocean-53/FrontierCorp-Windows-x64.zip). Для размещения подойдёт Linux x86-64 с публичным адресом, Python 3 и доступом по SSH. Собирать исходники или устанавливать редактор Godot на сервере не требуется.
 
 ## 1. Соберите сервер у себя на Windows
 

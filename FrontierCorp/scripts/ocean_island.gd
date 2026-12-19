@@ -117,6 +117,7 @@ func update_edge(c: Vector2i) -> void:
 
 func ring(c: Vector2i) -> int:
 	var offset: Vector2i = c-game.world.center
+	if Net.arch and Net.arch.islands():offset=c-Net.arch.homes.get(Net.arch.owner(c),game.world.center)
 	var left := floori(start_span*.5)
 	var right := start_span-left-1
 	return maxi(1,maxi(maxi(-left-offset.x,offset.x-right),maxi(-left-offset.y,offset.y-right)))
@@ -285,7 +286,8 @@ func complete() -> bool:
 	return not request.is_empty() and request.keys().all(func(k): return int(paid.get(k,0)) >= int(request[k]))
 
 func deliver() -> bool:
-	if game.factory.hq == null or (not game.strategy and World.dist(game.player.position,game.factory.hq.center()) > 11.):
+	var depot=game.factory.personal_b if game.factory.personal_b!=null else game.factory.hq
+	if depot == null or (not game.strategy and World.dist(game.player.position,depot.center()) > 11.):
 		return false
 	var sent := {}
 	for k in request:

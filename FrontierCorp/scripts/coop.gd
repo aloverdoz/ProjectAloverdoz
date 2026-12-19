@@ -635,9 +635,15 @@ func sellers() -> Array:
 
 
 ## Из расчёта сетей (factory._power): покупатель получает кВт из сети продавца, продавец платит спросом.
+var _power_rev:=-1
+var _power_ports:=[]
 func grid(f, dt: float) -> void:
+	if _power_rev!=f.rev:
+		_power_rev=f.rev
+		_power_ports=f.power_nodes.filter(func(b):return trade_kind(b)!="")
+	if _power_ports.is_empty():return
 	var sold := {}
-	for bu in f.power_nodes:
+	for bu in _power_ports:
 		if bu.dead or trade_kind(bu) != "buy" or bu.net < 0:
 			continue
 		bu.bstate["pw_in"] = 0.0
@@ -649,12 +655,16 @@ func grid(f, dt: float) -> void:
 			continue
 		var cap := float(se.cfg.get("kw", 20.0)) - float(sold.get(se, 0.0))
 		var kw := clampf(float(bu.cfg.get("kw", 10.0)), 0.0, maxf(0.0, cap))
-		var price := float(se.cfg.get("price", 1.0))
+		var price := maxf(0,float(se.cfg.get("price", 1.0)))
+		if price>float(bu.cfg.get("limit_price",INF)):continue
 		var buyer := owner_of(bu)
 		if online() and Net.is_host() and net().own_wallets() and buyer != owner_of(se) and net().wallet_get(buyer) <= 0 and price > 0.0:
 			continue   # у покупателя кончились деньги
 		var sn: Dictionary = f.nets[se.net]
 		var sat := float(sn.get("sat", 1.0)) if not sn.tripped else 0.0
+		kw=minf(kw,maxf(0,sn.supply-sn.demand))
+		if price>0 and online() and Net.is_host() and net().own_wallets() and buyer!=owner_of(se):
+			kw=minf(kw,maxf(0,net().wallet_get(buyer)-float(_owed.get(bu,0)))*60./maxf(.00001,price*dt))
 		sn.demand += kw
 		var got := kw * sat
 		f.nets[bu.net].supply += got
@@ -670,8 +680,8 @@ func grid(f, dt: float) -> void:
 		if whole > 0 and online() and buyer != owner_of(se):
 			net().wallet_add(buyer, -whole)
 			net().wallet_add(owner_of(se), whole)
-	for se in sellers():
-		if not sold.has(se):
+	for se in _power_ports:
+		if trade_kind(se)=="sell" and not sold.has(se):
 			se.bstate["pw_out"] = 0.0
 
 
@@ -693,6 +703,7 @@ func make_base(cell: Vector2i, rc: Vector2i, owner: String):
 		return null
 	b = game.factory.place("outpost", cell, 0)
 	b.bstate["owner"] = owner
+	if Net.arch.islands():Net.arch.provision(b,owner)
 	b.paid = {}
 	var kit: Dictionary = c("kit", {})
 	for it in kit:

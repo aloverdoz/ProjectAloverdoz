@@ -875,6 +875,7 @@ func walkable(b: B) -> bool:
 
 const ROUTERS := ["merger","splitter","junction","hq_link"]
 func can_place(type: String, cell: Vector2i) -> String:
+	if type=="sacrifice" and not Net.arch.versus():return "Только в режиме соперничества"
 	var d := DB.building(type)
 	if d.is_empty():
 		return "Нет такого здания"
@@ -1191,7 +1192,7 @@ func place(type: String, cell: Vector2i, dir: int) -> B:
 			b.light = l
 	if b.beh in ELECTRIC_NODES or float(b.p("power", 0)) > 0.0:
 		power_dirty = true
-	if b.beh in ["generator", "pole", "battery", "hq"]:
+	if b.beh in ["generator", "pole", "battery", "hq"] or (b.type=="outpost" and Net.arch.islands()):
 		power_nodes.append(b)
 	if Blocks.has_blocks(type):
 		b.blk = true
@@ -1768,7 +1769,7 @@ func _item_r(mk: String, model: String, ms: float, key: String) -> PartRenderer:
 		im.set_shader_parameter("speed", float(p[1]))
 		item_mats[mk] = im
 	var r := PartRenderer.new()
-	r.chunk = minf(render_chunk(), 24.0)
+	r.chunk = minf(render_chunk(), 48.0)
 	r.add_part(belt_item_mesh(model, ms), item_mats[mk], Transform3D.IDENTITY, Color(1, 1, 1, 0), false, false)
 	add_child(r)
 	item_renderers[key] = r
@@ -2302,6 +2303,7 @@ func put_from(b: B, from: Inventory) -> int:
 func damage(b: B, amount: float) -> void:
 	if b.p("landmark", false):
 		return
+	if Net.arch and Net.arch.islands() and (b.bstate.get("capital",false) or b==hq):amount=minf(amount,maxf(0,b.hp-1))
 	if b.hp <= 0.0 or b.dead:
 		return
 	if game.defense:
@@ -3473,8 +3475,11 @@ func _rebuild_nets() -> void:
 		return
 	var lk := []
 	if stations_mode():
+		var leaders:={}
 		for node in power_nodes:
-			parent[node] = power_nodes[0]
+			var sector:String=Net.arch.owner(node.cell) if Net.arch.islands() else ""
+			if not leaders.has(sector):leaders[sector]=node
+			parent[node]=leaders[sector]
 	else:
 		for i in power_nodes.size():
 			var a: B = power_nodes[i]
@@ -3546,7 +3551,7 @@ func stations_mode() -> bool:
 func station_cap(n: B) -> float:
 	if n == null or n.dead or n.host != null:
 		return 0.0
-	if n.beh == "hq":
+	if n.beh == "hq" or (n.type=="outpost" and Net.arch.islands()):
 		return float(n.p("transfer", DB.setting("hq_transfer", 40)))
 	if n.beh != "pole":
 		return 0.0
@@ -3555,7 +3560,7 @@ func station_cap(n: B) -> float:
 
 ## Радиус станции в клетках: здания в нём питаются от неё.
 func station_radius(n: B) -> float:
-	if n.beh == "hq":
+	if n.beh == "hq" or (n.type=="outpost" and Net.arch.islands()):
 		return float(n.p("station_radius", DB.setting("hq_station_radius", 5)))
 	return float(n.p("radius", 3))
 
@@ -3717,6 +3722,9 @@ func _power(dt: float) -> void:
 			continue
 		var n: Dictionary = nets[b.net]
 		var off: bool = n.tripped
+		if b.type=="outpost" and Net.arch.islands() and b.bstate.get("capital",false):
+			n.gen_max+=20.
+			if not off:n.supply+=20.
 		match b.beh:
 			"hq":
 				n.gen_max += float(b.p("power", 0))
@@ -3777,7 +3785,7 @@ func _power(dt: float) -> void:
 				n.supply += bs
 				b.bstate["pw_on"] = bs > 0.0
 	fz.grid_pre(day, wind, dt)
-	if game.coop:
+	if game.coop and Net.active():
 		game.coop.grid(self, dt)   # 16: продажа энергии между игроками
 	for b in power_nodes:
 		if b.beh == "battery":

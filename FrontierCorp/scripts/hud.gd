@@ -2206,6 +2206,7 @@ func _refresh_build() -> void:
 		var d: Dictionary = DB.data.buildings[id]
 		if not d.get("params", {}).get("buildable", true) and not (id == "orbital_elevator" and game.island != null):
 			continue
+		if id=="sacrifice" and not Net.arch.versus():continue
 		if game.strategy and id in DB.PERSONAL_BUILDINGS:
 			continue   # 1.1.16: медпункт и грядка — для героя
 		# 13.10: не открытое в дереве в меню не показывается. 1.0.8: открытое, но из неизученных в сканере ресурсов —
@@ -6651,7 +6652,7 @@ func _update_depot_bar() -> void:
 	depot_bar.position = Vector2(root.size.x - 304, maxf(top, root.size.y * .45))
 	_custom_position("depot",depot_bar)
 	if hud_choices.has("depot"): bottom = root.size.y-8
-	var totals: Dictionary = game.factory.hq.inv.totals()
+	var totals: Dictionary = game.factory._store().totals()
 	var pins: Array = Prefs.get_value("depot_pins",["stone","iron_ingot"])
 	if Prefs.get_value("depot_show_all",true):
 		var hidden: Array = Prefs.get_value("depot_hidden",[])
@@ -6735,7 +6736,7 @@ func _sync_stock_rows(list: VBoxContainer, ids: Array, totals: Dictionary, sideb
 		list.set_meta("ids",ids.duplicate())
 		for id in ids:
 			list.add_child(_stock_row(id,sidebar))
-	var cap: int = game.factory.hq.inv.per_item_cap
+	var cap: int = game.factory._store().per_item_cap
 	for i in ids.size():
 		var id: String = ids[i]
 		var row := list.get_child(i)
@@ -6779,7 +6780,7 @@ func _stock_text(ids: Array, totals: Dictionary, separator: String) -> String:
 	var entries := PackedStringArray()
 	for id in ids:
 		var n := int(totals.get(id,0))
-		var color := "#ff796e" if n >= game.factory.hq.inv.per_item_cap else "#86dd98"
+		var color := "#ff796e" if n >= game.factory._store().per_item_cap else "#86dd98"
 		entries.append("[color=#ffd38c]%s[/color]  [color=%s]%d[/color]" % [Lang.t(DB.item_name(id)),color,n])
 	return separator.join(entries)
 

@@ -85,7 +85,7 @@ func _ready() -> void:
 	v.add_child(title)
 	var st := DB.t(DB.menu("subtitle", ""))
 	var sub := UI.label(st if st != "" else "%s %s" % [DB.tx("version", "версия"), DB.game_version()], 15, UI.DIM)
-	sub.text="BUILD 52    /    "+Lang.t("Подготовка к открытой бете")+"    ·    "+sub.text
+	sub.text="BUILD 53    /    "+Lang.t("Подготовка к открытой бете")+"    ·    "+sub.text
 	sub.add_theme_color_override("font_color",Color("#9be2d9"))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	v.add_child(sub)
@@ -731,6 +731,7 @@ func _page_new() -> void:
 
 	var go := UI.button(DB.tx("start", "Начать"), func():
 		var ov: Dictionary = SrvSet.changed(room_ov)
+		ov["settings/strategy"]=strat_on
 		Prefs.set_value("sp_rules", {"ov": ov, "modules": room_mods.duplicate()})
 		_start({"profession": sel_prof, "map_mode": mode, "difficulty": float(room_ov.get("settings/difficulty",DB.setting("difficulty",0.4))), "size": map_size, "res": res_amount, "modules": room_mods.duplicate(), "ov": ov,
 			"seed": int(seed_edit.text) if seed_edit.text.is_valid_int() else randi() % 999999 + 1}))
@@ -882,7 +883,7 @@ func _page_net() -> void:
 		if found.is_empty():
 			var t: String = lb.msg if lb.msg != "" else ("Ищем комнаты…" if lb.updated_at == 0 else ("Ничего не найдено." if q_e.text.strip_edges() != "" else "Сейчас открытых комнат нет. Создайте свою — её увидят все."))
 			ilist.add_child(wrap_text.call(t))
-		var starts := {"together": "все у одного штаба", "nearby": "свои базы рядом", "far": "свои базы далеко"}
+		var starts := {"together": "все у одного штаба", "nearby": "свои базы рядом", "far": "свои базы далеко","islands":"Архипелаг","rivals":"Соперничество"}
 		for d in found:
 			var row := UI.hbox(8)
 			var full: bool = int(d.get("players", 0)) >= int(d.get("max", 8))
@@ -939,7 +940,7 @@ func _page_net() -> void:
 		for k in keys:
 			var d: Dictionary = Net.lan_rooms[k]
 			var row := UI.hbox(8)
-			var starts := {"together": "все у одного штаба", "nearby": "свои базы рядом", "far": "свои базы далеко"}
+			var starts := {"together": "все у одного штаба", "nearby": "свои базы рядом", "far": "свои базы далеко","islands":"Архипелаг","rivals":"Соперничество"}
 			row.add_child(UI.label("%s — %s · %d/%d · %s%s" % [str(d.get("name", "")), str(d.get("host", "")), int(d.get("players", 0)), int(d.get("max", 8)),
 				starts.get(str(d.get("start", "")), ""), (" · с паролем" if d.get("pass", false) else "") + (" · выделенный сервер" if d.get("ded", false) else "")], 15))
 			row.get_child(0).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -1045,8 +1046,8 @@ func _page_room(adm := false) -> void:
 		room_mods[m[0]] = SrvSet.module_default(m[0])
 	if rm.get("modules") is Dictionary:
 		room_mods.merge(rm.modules, true)
-	room_ov.erase("settings/strategy")   # 1.1.17: новый мир или комната — всегда с героем, пока не отметят «Стратегию»
-	strat_on = false
+	room_ov["settings/strategy"]=true
+	strat_on = true
 	_mode_pick(v)
 	v.add_child(UI.section("Комната"))
 	var g := GridContainer.new()
@@ -1130,9 +1131,15 @@ func _page_room(adm := false) -> void:
 	seed_e.placeholder_text = "случайное"
 	seed_e.text = str(rm.get("seed", "")) if int(rm.get("seed", 0)) > 0 else ""
 	row.call("Зерно карты", seed_e, "Одинаковое зерно — одинаковая карта. Пусто — случайная")
-	var start_l := [["together", "Все вместе у одного штаба"], ["nearby", "Свои базы недалеко друг от друга"], ["far", "Свои базы далеко (торговать выгоднее)"]]
+	var start_l := [["together", "Все вместе у одного штаба"], ["nearby", "Свои базы недалеко друг от друга"], ["far", "Свои базы далеко (торговать выгоднее)"],["islands","Архипелаг · помощь и обмен"],["rivals","Соперничество · острова и атаки"]]
 	var start := opt.call(start_l, str(rm.get("start", "together")))
 	row.call("Старт", start)
+	var maps:=[["ocean","Океан"],["procedural","Материк · пре-альфа"],["fixed","Готовая карта игры"]]
+	var terrain:=opt.call(maps,str(rm.get("map_mode","ocean")))
+	terrain.set_item_disabled(2,str(DB.data.world.get("map_file",""))=="")
+	row.call("Карта",terrain)
+	var hint_arch:=UI.small("Свой остров 10×10 · личные кредиты и склады · общие технологии")
+	v.add_child(hint_arch)
 	var acc_l := [["all", "Можно брать и класть (как общий завод)"], ["put", "Можно только класть (подарки, торговля)"], ["none", "Чужое трогать нельзя"]]
 	var acc := opt.call(acc_l, str(rm.get("access", "put")))
 	row.call("Чужие ящики, печи…", acc)
@@ -1150,6 +1157,17 @@ func _page_room(adm := false) -> void:
 	var cu := chk.call("Автоматически открывать игровой порт (UPnP)", bool(rm.get("upnp", true)))
 	var cph := chk.call("Пробовать прямое соединение через NAT", bool(rm.get("punch", true)))
 	var csc := chk.call("Изученное в сканере — общее для всех (выключите — каждый изучает сам)", bool(rm.get("shared_scan", true)))
+	var adjust:=func(_i):
+		var solo:bool=start.selected>=3
+		hint_arch.visible=solo
+		for field in [terrain,wal,acc,cpk]:field.disabled=solo
+		if solo:
+			terrain.select(0)
+			wal.select(1)
+			acc.select(2)
+			cpk.button_pressed=false
+	adjust.call(0)
+	start.item_selected.connect(adjust)
 	for cb in [ct, cpk, cu, cph, csc]:
 		v.add_child(cb)
 	csc.visible = bool(DB.data.settings.get("scan", {}).get("enabled", false))   # 1.5: сканера нет
@@ -1166,8 +1184,9 @@ func _page_room(adm := false) -> void:
 	st.custom_minimum_size = Vector2(560, 0)
 	var make := func() -> String:
 		var ov: Dictionary = SrvSet.changed(room_ov)
+		ov["settings/strategy"]=strat_on
 		var r := {"name": name_e.text.strip_edges(), "public": vis.selected == 0, "password": pass_e.text, "max_players": int(mx.value),
-			"start": start_l[start.selected][0], "access": acc_l[acc.selected][0], "wallets": wal_l[wal.selected][0],
+			"map_mode":maps[terrain.selected][0],"start": start_l[start.selected][0], "access": acc_l[acc.selected][0], "wallets": wal_l[wal.selected][0],
 			"trade": ct.button_pressed, "pranks": cpk.button_pressed, "upnp": cu.button_pressed, "shared_scan": csc.button_pressed,
 			"punch": cph.button_pressed, "port": int(port_s.value), "size": int(sizes[maxi(0, size_ob.selected)][1]), "res": str(res_l[maxi(0, res_ob.selected)][0]),
 			"seed": int(seed_e.text) if seed_e.text.strip_edges().is_valid_int() else 0, "modules": room_mods.duplicate(), "ov": ov}
@@ -1180,10 +1199,11 @@ func _page_room(adm := false) -> void:
 		r2.add_child(UI.button("Создать мир на сервере", func():
 			var r := {"name": name_e.text.strip_edges() if name_e.text.strip_edges() != "" else str(_adm_info.get("name", "")),
 				"public": vis.selected == 0, "password": pass_e.text, "max_players": int(mx.value),
-				"start": start_l[start.selected][0], "access": acc_l[acc.selected][0], "wallets": wal_l[wal.selected][0],
+				"map_mode":maps[terrain.selected][0],"start": start_l[start.selected][0], "access": acc_l[acc.selected][0], "wallets": wal_l[wal.selected][0],
 				"trade": ct.button_pressed, "pranks": cpk.button_pressed, "size": int(sizes[maxi(0, size_ob.selected)][1]),
 				"res": str(res_l[maxi(0, res_ob.selected)][0]), "seed": int(seed_e.text) if seed_e.text.strip_edges().is_valid_int() else 0,
 				"modules": room_mods.duplicate(), "ov": SrvSet.changed(room_ov)}
+			r.ov["settings/strategy"]=strat_on
 			var keep := r.duplicate(true)
 			Prefs.set_value("net_room", keep)
 			st.text = "Отправляю на сервер…"
@@ -1202,7 +1222,7 @@ func _page_room(adm := false) -> void:
 			st.text = err
 			return
 		var sd := int(seed_e.text) if seed_e.text.strip_edges().is_valid_int() and int(seed_e.text) > 0 else randi() % 999999 + 1
-		_start({"profession": sel_prof, "modules": room_mods.duplicate(), "seed": sd,
+		_start({"map_mode":maps[terrain.selected][0],"profession": sel_prof, "modules": room_mods.duplicate(), "seed": sd,
 			"size": int(sizes[maxi(0, size_ob.selected)][1]), "res": str(res_l[maxi(0, res_ob.selected)][0])})))
 	# 18: продолжить сохранённый мир — сетевые миры сверху, самые свежие первыми
 	var slots: Array = SavesUI.slot_ids(true).filter(func(sl): return SavesUI.exists(sl))

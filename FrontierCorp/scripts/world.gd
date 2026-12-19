@@ -1667,6 +1667,7 @@ func node_top(c: Vector2i) -> float:
 
 ## Удар по ресурсу. Возвращает true, если ресурс разрушен.
 func hit_node(c: Vector2i, power: float, tool: String, silent := false, quiet_axe := false) -> bool:
+	if not silent and Net.arch and Net.arch.islands() and Net.arch.owner(c)!=Net.nick:return false
 	c = wc(c)
 	var n: Node_ = nodes.get(c)
 	if n == null:

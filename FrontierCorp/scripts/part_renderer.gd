@@ -60,10 +60,11 @@ func _process(delta: float) -> void:
 	var px: float = get_viewport().mesh_lod_threshold
 	if px <= 0:
 		distance = 0.0
-	var multiplier := clampf(2.0 / maxf(px, .25), .65, 2.5)
+	var multiplier := clampf(2.0 / maxf(px, .25), .46, 2.5)
 	if transport_lod:
 		lod_wait = .15 + float(get_instance_id() % 7) * .013
-		var far_view := distance > (30.0 if distance_level == 0 else 26.0) * multiplier
+		var radius:=30. if model_id in ["merger","splitter","smart_merger","smart_splitter","mole_junction"] else 76.
+		var far_view := distance > radius * (1. if distance_level==0 else .87) * multiplier
 		if int(far_view) != distance_level and _allow_swap():
 			distance_level = int(far_view)
 			for p in parts:
@@ -126,7 +127,56 @@ static func _append_shape(st: SurfaceTool, shape: Mesh, xf: Transform3D, color: 
 		st.add_vertex(xf * v[i])
 
 
+# Low-cost silhouettes for the overview only. Never replace a custom model.
+func add_factory_lod() -> bool:
+	if model_id not in ["pole","pole_mk2","turret","cannon_turret","smelter_mk2","coal_generator","miner_mk2","assembler"]:return false
+	var source:=ModelLib.parts_of(model_id,false)
+	if source.is_empty() or not source[0][0].resource_path.begins_with("res://models20/"):return false
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var dark:=Color("#273344")
+	var light:=Color("#a8b8c5")
+	var gold:=Color("#ffb644")
+	var cyan:=Color("#54e0ef")
+	var red:=Color("#a4492b")
+	var w:=float(DB.building(model_id).get("size",1))*1.76
+	_box(st,Vector3(w,.25,w),Vector3(0,.14,0),dark)
+	if model_id.begins_with("pole"):
+		_box(st,Vector3(.92,.56,.92),Vector3(0,.5,0),light)
+		for x in [-.29,.29]:
+			_box(st,Vector3(.14,3.8,.24),Vector3(x,2.,0),red)
+		for y in [2.4,3.6]:
+			_box(st,Vector3(1.9,.18,.32),Vector3(0,y,0),dark)
+			for x in [-.78,.78]:_box(st,Vector3(.22,.35,.22),Vector3(x,y+.2,0),cyan)
+	elif model_id.ends_with("turret"):
+		_box(st,Vector3(1.34,.83,1.34),Vector3(0,.66,0),light)
+		_box(st,Vector3(1.06,.23,1.06),Vector3(0,1.15,0),dark)
+		_box(st,Vector3(.97,.08,.23),Vector3(0,1.29,.3),gold)
+	elif model_id=="smelter_mk2" or model_id=="coal_generator":
+		for x in [-.25,.25]:
+			var tube:=CylinderMesh.new()
+			tube.radial_segments=10
+			tube.rings=0
+			for r in [[w*.219,2.1,1.25,red],[w*.23,.24,2.22,dark],[w*.15,.62,2.6,light],[w*.09,1.25,3.4,dark],[w*.11,.21,4.,red]]:
+				tube.top_radius=r[0];tube.bottom_radius=r[0];tube.height=r[1]
+				_append_shape(st,tube,Transform3D(Basis.IDENTITY,Vector3(x*w,r[2],0)),r[3])
+			_box(st,Vector3(w*.23,.48,.19),Vector3(x*w,.82,-w*.22),gold)
+	else:
+		_box(st,Vector3(w*.92,1.4,w*.78),Vector3(0,.94,0),light)
+		_box(st,Vector3(w*.69,.92,w*.61),Vector3(0,1.97,0),dark)
+		_box(st,Vector3(w*.59,.25,w*.63),Vector3(0,2.42,0),gold)
+		for x in [-.32,.32]:
+			_box(st,Vector3(.28,2.8,.35),Vector3(w*x,1.53,w*.26),light)
+			_box(st,Vector3(.24,.26,.18),Vector3(w*x,1.2,-w*.4),cyan)
+	st.index()
+	var mat:=StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo=true
+	mat.vertex_color_is_srgb=true
+	add_part(st.commit(),mat,Transform3D.IDENTITY,Color.WHITE,false,false,"logistics_far")
+	return true
+
 func add_transport_lod() -> void:
+	if add_factory_lod():return
 	# The overview uses selected structural parts and direction marks in one draw.
 	var model := ModelLib.model(model_id)
 	var overview := SurfaceTool.new()

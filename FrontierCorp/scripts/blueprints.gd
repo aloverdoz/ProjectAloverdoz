@@ -70,7 +70,7 @@ func copy_rect(a: Vector2i, b: Vector2i) -> Dictionary:
 	var items := []
 	var lost := 0
 	for bl in game.factory.all:
-		if bl == game.factory.hq or bl.dead or not bool(bl.p("buildable", true)) or bl.p("wild", false):
+		if bl.bstate.get("capital",false) or bl == game.factory.hq or bl.dead or not bool(bl.p("buildable", true)) or bl.p("wild", false):
 			continue
 		var o := World.delta(a_w, World.cell_to_world(bl.cell)) / C
 		var ox := roundi(o.x) - x0
@@ -82,6 +82,7 @@ func copy_rect(a: Vector2i, b: Vector2i) -> Dictionary:
 			e["r"] = bl.recipe
 		if not bl.cfg.is_empty():
 			e["cfg"] = bl.cfg.duplicate(true)
+			if bl.type=="power_buy":e.cfg.erase("from")
 			e.cfg.erase("qpair")   # A-1 r3: номер квантовой пары — не копируем (иначе общий склад удваивался)
 			if e.cfg.is_empty():
 				e.erase("cfg")

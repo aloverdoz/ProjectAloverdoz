@@ -465,7 +465,12 @@ func _ready() -> void:
 		hud.open("help")
 	if str(ng.get("command", "")) != "":
 		console.run.call_deferred(str(ng.command))
+	if island!=null and DisplayServer.get_name()!="headless":
+		var flock=preload("res://scripts/seabirds.gd").new()
+		flock.position=World.cell_to_world(world.center)
+		add_child(flock)
 	Net.attach(self)
+	if Net.arch.islands():Net.arch.restore(ng0.get("save",{}).get("archipelago",{}))
 	_check_test_args()
 	get_window().title = "%s %s" % [DB.window_title(), DB.game_version()]
 	_warmup.call_deferred()
@@ -2180,7 +2185,7 @@ func _process(delta: float) -> void:
 	blueprints.update(Vector2i(floori(hover_point.x / C), floori(hover_point.z / C)))
 	if prof_on: _prof("blueprints.update", _t_19)
 	var _t_22 := Time.get_ticks_usec() if prof_on else 0
-	world.update_visuals(player.position)
+	world.update_visuals(Net.arch.camera_pos() if Net.arch.watch!="" else player.position)
 	if sp_on:
 		world.update_split_view(split.p2().position)
 	if prof_on: _prof("world.update_visuals", _t_22)
@@ -2380,7 +2385,7 @@ func _update_camera(delta: float) -> void:
 	# 1.3: камера чуть забегает вперёд по ходу героя — видно, куда бежишь
 	_cam_lead = _cam_lead.lerp(Vector3(player.move_dir.x, 0, player.move_dir.z) * float(DB.setting("cam_lead", 0.09)), minf(1.0, delta * 2.5))
 	look += _cam_lead
-	cam_focus += World.delta(cam_focus, player.position + look) * min(1.0, delta * 6.0)
+	cam_focus += World.delta(cam_focus, (Net.arch.camera_pos() if Net.arch and Net.arch.watch!="" else player.position) + look) * min(1.0, delta * 6.0)
 	cam_focus.y = lerpf(cam_focus.y, player.cam_y(), min(1.0, delta * 6.0))
 	if world.wrap:
 		var before := cam_focus
@@ -3555,7 +3560,7 @@ func _cmd_impl(name: String, a: Dictionary):
 		"depot_upgrade":
 			return island != null and island.upgrade_depot()
 		"depot_take":
-			return island != null and factory.hq != null and factory.hq.inv.move_to(player.inv,str(a.get("id","")),clampi(int(a.get("n",1)),1,100000)) > 0
+			return island != null and factory.hq != null and factory._store().move_to(player.inv,str(a.get("id","")),clampi(int(a.get("n",1)),1,100000)) > 0
 		"shore_gather":
 			return island!=null and a.get("cell") is Vector2i and island.gather_cache(a.cell)
 		"shore_move":
@@ -3655,7 +3660,7 @@ func _cmd_impl(name: String, a: Dictionary):
 			if up != null and b.beh == "belt" and a.get("drag", false) and a.has("dir") and int(a.dir) != b.dir and int(a.dir) % 2 == b.dir % 2:
 				factory.set_dir(b, int(a.dir))
 			if Net.active():
-				b.bstate["owner"] = own0 if own0 != "" else str(a.get("owner", Net._self().actor_nick()))   # 1.1.15: улучшение не переписывает хозяина
+				b.bstate["owner"] = Net.arch.owner(b.cell) if Net.arch.islands() else (own0 if own0 != "" else str(a.get("owner", Net._self().actor_nick())))   # 1.1.15: улучшение не переписывает хозяина
 				if t == "gnome":
 					_gnome_check(b)
 			# A-7 r7: рецепт и настройки из чертежа приходят вместе с командой (гость не получает здание в ответ)
@@ -5361,6 +5366,7 @@ func save_dict() -> Dictionary:
 		data["ocean_island"] = island.state().merged({"drift":island.fishing.records(),"next_drift":island.fishing.spawn_timer,"cache_left":island.cache_left()})
 	if Net.is_host():
 		data["net_players"] = Net.players_save()
+		if Net.arch.islands():data["archipelago"]=Net.arch.state()
 	if split != null:
 		var s2: Dictionary = split.save_state()   # A-8 r5: и вещи, ждущие второго игрока
 		if not s2.is_empty():

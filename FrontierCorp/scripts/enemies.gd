@@ -1213,6 +1213,9 @@ func update(delta: float) -> void:
 			else:
 				var b = building_near(e.pos)
 				e.target = b if b != null else fac.hq
+		if Net.arch and Net.arch.islands() and e.target==fac.hq:
+			var local=Net.arch.base(Net.arch.owner(World.world_to_cell(e.pos)))
+			if local:e.target=local
 		var tp: Vector3
 		var reach: float = e.reach
 		if e.target == player:
