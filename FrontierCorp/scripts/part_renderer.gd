@@ -9,7 +9,6 @@ const STRIDE := 20  # 12 (Transform3D) + 4 (цвет) + 4 (custom)
 var parts: Array = []          # [{mm, local, color, tint, role}]
 var model_id := ""
 var roles := {}
-var transport_lod := false
 var detailed: Array = []
 var lod_wait := 0.0
 static var lod_frame:=-1
@@ -42,7 +41,7 @@ var _shadows_on := true
 
 
 func _ready() -> void:
-	set_process((transport_lod or not detailed.is_empty()) and not owners.is_empty())
+	set_process(not detailed.is_empty() and not owners.is_empty())
 
 
 func _process(delta: float) -> void:
@@ -51,9 +50,9 @@ func _process(delta: float) -> void:
 		return
 	lod_wait = .42 + float(get_instance_id() % 11) * .019
 	var camera := get_viewport().get_camera_3d()
-	if camera == null or (not transport_lod and detailed.is_empty()):
+	if camera == null or detailed.is_empty():
 		return
-	var reference: Dictionary = parts.back() if transport_lod else detailed.front()
+	var reference: Dictionary = detailed.front()
 	var bounds: AABB = reference.mm.get_aabb()
 	var eye := to_local(camera.global_position)
 	var distance := eye.distance_to(eye.clamp(bounds.position,bounds.end))
@@ -61,15 +60,6 @@ func _process(delta: float) -> void:
 	if px <= 0:
 		distance = 0.0
 	var multiplier := clampf(2.0 / maxf(px, .25), .46, 2.5)
-	if transport_lod:
-		lod_wait = .15 + float(get_instance_id() % 7) * .013
-		var radius:=30. if model_id in ["merger","splitter","smart_merger","smart_splitter","mole_junction"] else 76.
-		var far_view := distance > radius * (1. if distance_level==0 else .87) * multiplier
-		if int(far_view) != distance_level and _allow_swap():
-			distance_level = int(far_view)
-			for p in parts:
-				p.mmi.visible = (p.role == "logistics_far") == far_view
-		return
 	var middle := 22.0 * multiplier
 	var far_distance := 62.0 * multiplier
 	var hysteresis := 1.10 if distance_level == 0 else .90
@@ -95,9 +85,6 @@ func add_part(mesh: Mesh, mat: Material, local: Transform3D, color: Color, shado
 	mm.instance_count = 0
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	if role == "logistics_far":
-		mmi.visible = false
-		transport_lod = true
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
@@ -106,137 +93,6 @@ func add_part(mesh: Mesh, mat: Material, local: Transform3D, color: Color, shado
 	roles[role].append(parts.size())
 	parts.append({"mm": mm, "local": local, "color": color, "mmi": mmi, "tint": tintable, "role": role})
 	return parts.size() - 1
-
-
-# A single vertex-coloured mesh per distant chunk. Keep the original direction
-# arrows and local axes. Edited/replaced models retain their own geometry.
-static func _box(st: SurfaceTool, size: Vector3, pos: Vector3, color: Color) -> void:
-	var box := BoxMesh.new()
-	box.size = size
-	_append_shape(st,box,Transform3D(Basis.IDENTITY,pos),color)
-
-
-static func _append_shape(st: SurfaceTool, shape: Mesh, xf: Transform3D, color: Color) -> void:
-	var a := shape.surface_get_arrays(0)
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	var indices: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	st.set_color(color)
-	for i in indices:
-		st.set_normal((xf.basis * n[i]).normalized())
-		st.add_vertex(xf * v[i])
-
-
-# Low-cost silhouettes for the overview only. Never replace a custom model.
-func add_factory_lod() -> bool:
-	if model_id not in ["pole","pole_mk2","turret","cannon_turret","smelter_mk2","coal_generator","miner_mk2","assembler"]:return false
-	var source:=ModelLib.parts_of(model_id,false)
-	if source.is_empty() or not source[0][0].resource_path.begins_with("res://models20/"):return false
-	var st:=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var dark:=Color("#273344")
-	var light:=Color("#a8b8c5")
-	var gold:=Color("#ffb644")
-	var cyan:=Color("#54e0ef")
-	var red:=Color("#a4492b")
-	var w:=float(DB.building(model_id).get("size",1))*1.76
-	_box(st,Vector3(w,.25,w),Vector3(0,.14,0),dark)
-	if model_id.begins_with("pole"):
-		_box(st,Vector3(.92,.56,.92),Vector3(0,.5,0),light)
-		for x in [-.29,.29]:
-			_box(st,Vector3(.14,3.8,.24),Vector3(x,2.,0),red)
-		for y in [2.4,3.6]:
-			_box(st,Vector3(1.9,.18,.32),Vector3(0,y,0),dark)
-			for x in [-.78,.78]:_box(st,Vector3(.22,.35,.22),Vector3(x,y+.2,0),cyan)
-	elif model_id.ends_with("turret"):
-		_box(st,Vector3(1.34,.83,1.34),Vector3(0,.66,0),light)
-		_box(st,Vector3(1.06,.23,1.06),Vector3(0,1.15,0),dark)
-		_box(st,Vector3(.97,.08,.23),Vector3(0,1.29,.3),gold)
-	elif model_id=="smelter_mk2" or model_id=="coal_generator":
-		for x in [-.25,.25]:
-			var tube:=CylinderMesh.new()
-			tube.radial_segments=10
-			tube.rings=0
-			for r in [[w*.219,2.1,1.25,red],[w*.23,.24,2.22,dark],[w*.15,.62,2.6,light],[w*.09,1.25,3.4,dark],[w*.11,.21,4.,red]]:
-				tube.top_radius=r[0];tube.bottom_radius=r[0];tube.height=r[1]
-				_append_shape(st,tube,Transform3D(Basis.IDENTITY,Vector3(x*w,r[2],0)),r[3])
-			_box(st,Vector3(w*.23,.48,.19),Vector3(x*w,.82,-w*.22),gold)
-	else:
-		_box(st,Vector3(w*.92,1.4,w*.78),Vector3(0,.94,0),light)
-		_box(st,Vector3(w*.69,.92,w*.61),Vector3(0,1.97,0),dark)
-		_box(st,Vector3(w*.59,.25,w*.63),Vector3(0,2.42,0),gold)
-		for x in [-.32,.32]:
-			_box(st,Vector3(.28,2.8,.35),Vector3(w*x,1.53,w*.26),light)
-			_box(st,Vector3(.24,.26,.18),Vector3(w*x,1.2,-w*.4),cyan)
-	st.index()
-	var mat:=StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo=true
-	mat.vertex_color_is_srgb=true
-	add_part(st.commit(),mat,Transform3D.IDENTITY,Color.WHITE,false,false,"logistics_far")
-	return true
-
-func add_transport_lod() -> void:
-	if add_factory_lod():return
-	# The overview uses selected structural parts and direction marks in one draw.
-	var model := ModelLib.model(model_id)
-	var overview := SurfaceTool.new()
-	var started := false
-	for part in model.get("parts", []):
-		if not part.get("overview", false): continue
-		if not started:
-			overview.begin(Mesh.PRIMITIVE_TRIANGLES)
-			started = true
-		var simple: Dictionary = part.duplicate()
-		if simple.has("seg"): simple.seg = mini(8, simple.seg)
-		_append_shape(overview, ModelLib.part_mesh(simple), ModelLib.part_xform(simple).scaled(Vector3.ONE * float(model.get("scale",1.0))), DB.color(simple.color))
-	if started:
-		overview.index()
-		var surface := StandardMaterial3D.new()
-		surface.vertex_color_use_as_albedo = true
-		surface.vertex_color_is_srgb = true
-		add_part(overview.commit(),surface,Transform3D.IDENTITY,Color.WHITE,false,false,"logistics_far")
-		return
-	if model_id not in ["merger","splitter","smart_merger","smart_splitter","mole_junction"]:
-		return
-	var src := ModelLib.parts_of(model_id,false)
-	if src.size() < 5: return
-	for p in src:
-		if not p[0].resource_path.begins_with("res://models20/"+model_id+"/"): return
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var steel := Color("555766")
-	var base := Color("252635")
-	_box(st,Vector3(1.88,.27,1.88),Vector3(0,.15,0),base)
-	if model_id == "mole_junction":
-		_box(st,Vector3(1.84,.49,1.72),Vector3(0,.51,0),steel)
-		_box(st,Vector3(1.9,.45,1.27),Vector3(0,.72,0),Color("354683"))
-		for x in [-.67,.67]:
-			_box(st,Vector3(.16,.18,1.45),Vector3(x,.91,0),base)
-	else:
-		var splitter := model_id.ends_with("splitter")
-		var accent := Color("ffcf45") if splitter else Color("69ddff")
-		_box(st,Vector3(1.82,.64,1.82),Vector3(0,.60,0),Color("263570") if splitter else Color("514334"))
-		_box(st,Vector3(1.36,.1,1.36),Vector3(0,.88,0),base)
-		for i in 4:
-			_append_shape(st,src[i][0],src[i][2],accent)
-		for x in [-.79,.79]:
-			for z in [-.79,.79]:
-				_box(st,Vector3(.16,.19,.16),Vector3(x,.91,z),accent)
-		var rotor := CylinderMesh.new()
-		rotor.top_radius = .33
-		rotor.bottom_radius = .38
-		rotor.height = .15
-		rotor.radial_segments = 8
-		rotor.rings = 0
-		_append_shape(st,rotor,Transform3D(Basis.IDENTITY,Vector3(0,1,0)),steel)
-		_box(st,Vector3(.62,.08,.13),Vector3(0,1.12,0),Color.WHITE)
-		if model_id.begins_with("smart"):
-			_box(st,Vector3(.25,.32,.25),Vector3(0,1.23,0),accent)
-	st.index()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	add_part(st.commit(),mat,Transform3D.IDENTITY,Color.WHITE,false,false,"logistics_far")
 
 
 func _grow() -> void:
@@ -284,7 +140,7 @@ func add(owner, xf: Transform3D, active := 0.0, phase := -1.0) -> void:
 		_grow()
 	var i := owners.size()
 	owners.append(owner)
-	if owners.size() == 1 and (transport_lod or not detailed.is_empty()):
+	if owners.size() == 1 and not detailed.is_empty():
 		lod_wait=.011*float(get_instance_id()%15)
 		for info in detailed:
 			if not info.has("middle"):

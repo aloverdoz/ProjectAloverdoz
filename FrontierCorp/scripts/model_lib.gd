@@ -959,13 +959,13 @@ static func with_lods(arrs: Array, tris: int, sizes := PackedFloat32Array()) -> 
 			var idx: PackedInt32Array = arrs[Mesh.ARRAY_INDEX]
 			var lods := {}
 			var prev := tris
-			for t in [float(DB.setting("detail_size", 0.2)), 0.6, 1.5]:
+			for t in [minf(float(DB.setting("detail_size", 0.2)),0.2), 0.35]:
 				var li := PackedInt32Array()
 				for ti in tris:
 					if sizes[ti] >= t:
 						li.append(idx[ti * 3]); li.append(idx[ti * 3 + 1]); li.append(idx[ti * 3 + 2])
 				var n := li.size() / 3
-				if n > 0 and n < prev * 0.8:
+				if n >= tris * 0.35 and n < prev * 0.8:
 					# ошибка уровня — размер выброшенной детали (половина: мелочь не мелькает)
 					lods[t * 0.5] = li
 					prev = n

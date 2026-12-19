@@ -304,7 +304,6 @@ func renderer(type: String) -> PartRenderer:
 		return renderers[type]
 	var r := ModelLib.make_renderer(DB.building(type).get("model", type), true, false, true)
 	r.chunk = render_chunk()
-	if r.model_id == type: r.add_transport_lod()
 	add_child(r)
 	renderers[type] = r
 	return r
