@@ -28,6 +28,7 @@ class ChartPage:
 		water.fill(Color.WHITE)
 
 var chart_pages := {}
+var chart_revision := 0
 var island_mesh: BoxMesh
 var chart_origin := Vector2i.ZERO
 var W := 384
@@ -149,6 +150,7 @@ func set_land(c: Vector2i, on: bool) -> void:
 			islands_by_chunk[key].erase(c)
 			if islands_by_chunk[key].is_empty(): islands_by_chunk.erase(key)
 		island_cells.erase(c)
+	chart_revision += 1
 	var page: ChartPage = chart_pages.get(key)
 	if on and page == null:
 		page = ChartPage.new()
@@ -295,6 +297,7 @@ func paint_ore_pixel(c: Vector2i, color: Color) -> void:
 	if ocean:
 		var key := island_chunk(c)
 		var page: ChartPage = chart_pages.get(key)
+		chart_revision += 1
 		if page: page.ore.set_pixelv(c-key*ISLAND_CHUNK,color)
 	var at := c-chart_origin if ocean else wc(c)
 	if not ocean or Rect2i(0,0,W,W).has_point(at): ore_img.set_pixelv(at,color)
@@ -2257,6 +2260,7 @@ func _occ(c: Vector2i) -> void:
 	if ocean:
 		var key := island_chunk(c)
 		var page: ChartPage = chart_pages.get(key)
+		chart_revision += 1
 		if page: page.occupied.set_pixelv(c-key*ISLAND_CHUNK,Color.WHITE if on else Color.BLACK)
 	var at := c-chart_origin if ocean else wc(c)
 	if not ocean or Rect2i(0,0,W,W).has_point(at):

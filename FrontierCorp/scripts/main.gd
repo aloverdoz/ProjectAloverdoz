@@ -6058,6 +6058,6 @@ func _ghost_ports() -> void:
 		var ang := atan2(-dv.z, dv.x) + (PI if a[2] else 0.0)   # вход — внутрь, выход — наружу
 		var ar := MeshInstance3D.new()
 		ar.mesh = ModelLib.unit_mesh("prism")
-		ar.transform = Transform3D(back * Basis(Vector3.UP, ang) * Basis.from_euler(Vector3(-PI / 2, 0, -PI / 2)) * Basis.from_scale(Vector3(0.7, 0.8, 0.08)), back * off + Vector3(0, 0.12, 0))
+		ar.transform = Transform3D(back * Basis(Vector3.UP, ang) * Basis.from_euler(Vector3(-PI / 2, 0, -PI / 2)) * Basis.from_scale(Vector3(0.7, 0.8, 0.08)), back * off + Vector3(0, 0.48, 0))
 		ar.material_override = m
 		holder.add_child(ar)

@@ -214,6 +214,8 @@ class Win extends PanelContainer:
 		var top := position.y if _rs>0 else 8.0
 		var room := floorf(bottom - 8.0 - maxf(top, 4.0) - chrome)
 		room=maxf(room,60)
+		if id=="map" and hud.bigmap:
+			hud.bigmap.custom_minimum_size.y=minf(room,maxf(60.,user_size.y-chrome) if user_size.y>0 else 600.)
 		var content:=body.get_combined_minimum_size().y
 		if scroll.get_h_scroll_bar().visible:content+=scroll.get_h_scroll_bar().size.y
 		var want:=minf(content,room)
@@ -357,6 +359,11 @@ func build() -> void:
 	vm.shader = vs
 	vig.material = vm
 	root.add_child(vig)
+	var port_hints:=PortHints.new()
+	port_hints.game=game
+	port_hints.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	root.add_child(port_hints)
+	port_hints.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hurt_rect = ColorRect.new()
 	hurt_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hurt_rect.color = Color(0.8, 0.0, 0.0, 0.0)
@@ -986,7 +993,7 @@ func _build_windows() -> void:
 	# большая карта (M)
 	var mw := _win("map", "КАРТА", 980)
 	bigmap = Minimap.new()
-	bigmap.custom_minimum_size = Vector2(950, 600)
+	bigmap.custom_minimum_size = Vector2(240, 600)
 	mw.body.add_child(bigmap)
 	bigmap.setup(game, true)
 	# инвентарь героя строим один раз
@@ -7022,3 +7029,65 @@ class FlowView extends Control:
 		var origin := Vector2(maxf(2,(size.x-width)/2),size.y*.29)
 		draw_rect(Rect2(origin,Vector2(width,32)),Color(.04,.06,.09,.93))
 		draw_string(font,origin+Vector2(15,22),label,HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color.WHITE)
+
+# Project the actual connection cells above the 3D meshes, even on the hidden side.
+class PortHints extends Control:
+	var game
+	var active:=false
+
+	func _process(_dt):
+		var next:bool=game!=null and game.factory!=null and game.camera!=null and not game.hud.any_window_open() and not game.photo_mode and not game.demolish and (game._is_belt(game.build_type) or game.factory.grid.has(game.hover_cell))
+		if next or active:queue_redraw()
+		active=next
+
+	func _draw():
+		if not active:return
+		var cell:Vector2i=game.hover_cell
+		var f:Factory=game.factory
+		var hover=f.grid.get(cell)
+		var nearby:={}
+		if game._is_belt(game.build_type):
+			for x in range(-3,4):
+				for z in range(-3,4):
+					var b=f.grid.get(World.wc(cell+Vector2i(x,z)))
+					if b and b.beh not in ["belt","splitter","merger","junction","pipe"]:nearby[b]=true
+		if hover:nearby[hover]=true
+		for b in nearby:
+			if b.dead:continue
+			if b.pon:
+				for i in b.pout.size():_arrow(b,b.pout[i],b.pout_side[i],false)
+				for i in b.pin.size():_arrow(b,b.pin[i],b.pin_side[i],true)
+			elif b==hover and b.beh in ["merger","splitter","junction"]:
+				for side in 4:
+					var inlet:bool=side!=b.dir if b.beh=="merger" else side==(b.dir+2)%4
+					if (b.type=="bus_receive" and inlet) or (b.type=="bus_send" and not inlet):continue
+					_arrow(b,World.wc(b.cell+Factory.DIRS[side]),side,inlet,b.beh=="junction")
+			elif b.beh=="hq" or b.type in ["black_market","player_market","ufo_pad","star_gate","tech_terminal"]:
+				for side in 4:
+					for tile in Factory.side_cells(b.cell,b.size,side):_arrow(b,World.wc(tile),side,true)
+			elif f._has_output(b):
+				for tile in b.fronts():_arrow(b,tile,b.dir,false)
+
+	func _arrow(b,cell:Vector2i,side:int,inlet:bool,both:=false):
+		var cam:Camera3D=game.camera
+		var delta:Vector2i=Factory.DIRS[side]
+		var out:=Vector3(delta.x,0,delta.y)
+		var pos:=World.cell_to_world(cell)
+		pos.y=b.y+.48
+		pos=cam.global_position+World.delta(cam.global_position,pos)
+		if cam.is_position_behind(pos):return
+		var inv:=get_global_transform_with_canvas().affine_inverse()
+		var p:Vector2=inv*cam.unproject_position(pos)
+		if not Rect2(Vector2.ZERO,size).has_point(p):return
+		var axis:Vector2=p-inv*cam.unproject_position(pos-out)
+		var u:=axis.normalized() * (-1. if inlet else 1.)
+		var r:=clampf(axis.length()*.58,6.,12.)
+		var col:=Color("#70dcff") if inlet else Color("#5dff9d")
+		if both:col=Color("#ffe09a")
+		draw_circle(p,r+2.,Color("#071621ed"),true,-1,true)
+		draw_arc(p,r+1.,0,TAU,24,col,1.4,true)
+		draw_line(p-u*r*.62,p+u*r*.62,col,2.4,true)
+		for sign_dir in [-1,1]:
+			var wing:Vector2=u.orthogonal()*sign_dir*r*.46
+			draw_line(p+u*r*.62,p+wing,col,2.4,true)
+			if both:draw_line(p-u*r*.62,p+wing,col,2.4,true)

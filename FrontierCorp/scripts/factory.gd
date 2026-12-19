@@ -181,6 +181,7 @@ var grid := {}
 var all: Array = []
 var bus_rev := -1
 var bus_lines: MeshInstance3D
+var chart_turns := 0
 var rev := 0                # 21: растёт при каждой постройке и сносе (кэши списков ниже)
 var _having := {}           # параметр -> [rev, здания с этим параметром]
 var belts: Array = []
@@ -303,7 +304,8 @@ func renderer(type: String) -> PartRenderer:
 	if renderers.has(type):
 		return renderers[type]
 	var r := ModelLib.make_renderer(DB.building(type).get("model", type), true, false, true)
-	r.chunk = render_chunk()
+	# Smaller batches let Godot cull dense banks of routers independently.
+	r.chunk = minf(render_chunk(),24.) if DB.building(type).get("behavior","") in ROUTERS else render_chunk()
 	add_child(r)
 	renderers[type] = r
 	return r
@@ -1344,6 +1346,7 @@ func _refresh_lifts(around: Array) -> void:
 
 
 func set_dir(b: B, d: int) -> void:
+	if b.dir!=d:chart_turns+=1
 	if b.dir!=d and b.beh=="belt":b.cfg.erase("held_inlet")
 	b.dir = d
 	bus_rev = -1
@@ -1768,7 +1771,7 @@ func _item_r(mk: String, model: String, ms: float, key: String) -> PartRenderer:
 		im.set_shader_parameter("speed", float(p[1]))
 		item_mats[mk] = im
 	var r := PartRenderer.new()
-	r.chunk = minf(render_chunk(), 48.0)
+	r.chunk = minf(render_chunk(), 32.0)
 	r.add_part(belt_item_mesh(model, ms), item_mats[mk], Transform3D.IDENTITY, Color(1, 1, 1, 0), false, false)
 	add_child(r)
 	item_renderers[key] = r
