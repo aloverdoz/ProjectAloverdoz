@@ -4383,6 +4383,8 @@ static func repair_cfg() -> Dictionary:
 ## Что чинится в клетке: {"kind": "b"|"ruin", "b"|"r", "type", "frac"} или пусто.
 func repair_target(c: Vector2i) -> Dictionary:
 	var b = factory.building_at(c)
+	if b != null and b.beh=="foundation" and builders!=null and builders.ruin_at(c)!=null:
+		b=null
 	if b != null:
 		if b.hp < b.maxhp - 0.5 and not b.dead:
 			return {"kind": "b", "b": b, "type": b.type, "frac": clampf(1.0 - b.hp / b.maxhp, 0.0, 1.0), "cell": b.cell}

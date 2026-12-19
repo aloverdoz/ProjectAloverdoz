@@ -6,7 +6,7 @@ const TYPES := ["crawler","crawler","runner","crawler","spitter","crawler","dron
 const DAYS := {"stone":5.0,"concrete":10.0}
 const DIR := [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]
 const SIDE := ["восток","юг","запад","север"]
-const FIELDS := ["max","supply","hp","alive","span","strength","material","age","closed","cool","angered","batch","warned","rewarded","reserve"]
+const FIELDS := ["max","quota","supply","hp","alive","span","strength","material","age","closed","cool","angered","batch","warned","rewarded","reserve"]
 var sea=preload("res://scripts/shoal.gd").new()
 var g
 var w
@@ -99,6 +99,17 @@ func restore(data: Dictionary):
 		for k in FIELDS:
 			if rec.get(k)!=null:n[k]=rec[k]
 		n.span=int(n.span)
+		if g.day_n<50 and n.max>3000:
+			n.hp=3000.0*float(n.hp)/float(n.max)
+			n.max=3000.0
+		n.supply=int(n.get("supply",0))
+		if rec.get("quota")==null:n.erase("quota")
+		if not rec.has("quota") and (n.strength>0 or n.supply>0):
+			n.quota=mini([0,1000,1500,2000][clampi(n.span,1,3)],price())
+			if n.supply>=n.quota:
+				n.reserve+=n.supply-n.quota
+				n.supply=0
+				n.strength=1.0
 		n.batch=int(n.batch)
 		n.reserve=int(n.reserve)
 		draw_nest(n,idx)
@@ -337,6 +348,8 @@ func draw_nest(n:Dictionary,idx:int):
 	n.seal.visible=n.strength>0
 	if not n.has("sign"):n.sign=label(n.node,2.6 if w.ocean else 3.8)
 	n.sign.text=(Lang.t("Личинка · %d / %d")%[ceili(n.hp),n.max] if n.alive else (Lang.t("Саркофаг · %d%% · %.1f/20 д.")%[ceili(n.strength*100),n.age] if n.strength>0 else Lang.t("Логово · закрыть")))
+	if not n.alive and n.strength<=0 and n.get("supply",0)>0:
+		n.sign.text="%s · %.1f%%"%[Lang.t("Доставлено"),100.0*n.supply/cost(n)]
 	n.sign.modulate=Color.SALMON if n.alive or n.strength<=.5 else Color.AQUAMARINE
 
 func down(n:Dictionary):
@@ -355,8 +368,19 @@ func down(n:Dictionary):
 	draw_nest(n,w.nests.find(n))
 	sync(true)
 
+func price()->int:
+	return 250 if g.day_n<50 else (1000 if g.day_n<=150 else 10000)
+
 func cost(n:Dictionary)->int:
-	return [0,1000,1500,2000][clampi(int(n.span),1,3)]
+	return int(n.get("quota",price()))
+
+func contribute(n:Dictionary,item:String,amount:int):
+	n.quota=cost(n)
+	n.material=item
+	n.supply=int(n.get("supply",0))+amount
+	if n.supply>=n.quota:
+		n.supply=0
+		n.strength=1.0
 
 func finish(n:Dictionary):
 	if n.closed:return
@@ -373,11 +397,7 @@ func feed(cell:Vector2i,item:String)->bool:
 	if n.alive or n.closed or not item in DAYS or (n.material!="" and item!=n.material):return false
 	var cap:=cost(n)
 	if n.strength<=0:
-		n.material=item
-		n.supply=int(n.get("supply",0))+1
-		if n.supply>=cap:
-			n.supply=0
-			n.strength=1.0
+		contribute(n,item,1)
 		return true
 	if n.reserve>=cap:return false
 	n.reserve+=1
@@ -410,6 +430,7 @@ func advance(n:Dictionary,days:float,seconds:float):
 			n.strength=0.0
 			n.age=0.0
 			n.material=""
+			n.erase("quota")
 			n.alive=true
 			n.hp=n.max
 			n.warned=false
@@ -517,18 +538,18 @@ func command(action:String,a:Dictionary):
 		if n.material!="" and n.material!=m:return false
 		var cap:=cost(n)
 		var repair_need:=ceili((1.0-n.strength)*cap-.000001)
-		var amount:=cap-int(n.get("supply",0))
+		var amount:=mini(cap-int(n.get("supply",0)),g.factory.available(m))
 		if n.strength>0:amount=mini(cap-n.reserve+repair_need,mini(cap,g.factory.available(m)))
-		if amount<=0:return false
-		if g.factory.available(m)<amount:
-			g.notify("%s · %d / %d"%[DB.item_name(m),g.factory.available(m),amount],Color.ORANGE)
+		if amount<=0:
+			g.notify("%s · %d / %d"%[DB.item_name(m),g.factory.available(m),cap],Color.ORANGE)
 			return false
 		g.factory.pay({m:amount})
-		n.material=m
-		var repair:=mini(amount,repair_need)
-		n.strength=1.0 if n.strength<=0 else minf(1.0,n.strength+float(repair)/cap)
-		n.supply=0
-		n.reserve+=amount-repair
+		if n.strength<=0:
+			contribute(n,m,amount)
+		else:
+			var repair:=mini(amount,repair_need)
+			n.strength=minf(1.0,n.strength+float(repair)/cap)
+			n.reserve+=amount-repair
 	else:return false
 	draw_nest(n,i)
 	sync(true)
@@ -540,7 +561,7 @@ func panel():
 		g.hud.close("brood")
 		return
 	var n:Dictionary=w.nests[chosen]
-	var key:=str([chosen,n.material,n.strength>0])
+	var key:=str([chosen,n.material,n.strength>0,cost(n)])
 	if window.get_meta("brood_key","")!=key:
 		window.set_meta("brood_key",key)
 		var v=window.body
@@ -559,7 +580,10 @@ func panel():
 		v.add_child(UI.small("Лента → логово · установка и ремонт. Через 20 суток закроется само."))
 	window.get_meta("meter").value=100*n.strength
 	window.get_meta("details").text=Lang.t("Прочность %.1f%%   ·   Резерв %d   ·   %.2f / 20 д.\nКамень %d   ·   Бетон %d")%[100*n.strength,n.reserve,n.age,g.factory.available("stone"),g.factory.available("concrete")]
-	if n.strength<=0:window.get_meta("details").text+="\n%s %d / %d"%[Lang.t("Доставлено"),n.get("supply",0),cost(n)]
+	if n.strength<=0:
+		var progress:=100.0*int(n.get("supply",0))/cost(n)
+		window.get_meta("meter").value=progress
+		window.get_meta("details").text="%s %d / %d · %.1f%%\n%s %d   ·   %s %d"%[Lang.t("Доставлено"),n.get("supply",0),cost(n),progress,DB.item_name("stone"),g.factory.available("stone"),DB.item_name("concrete"),g.factory.available("concrete")]
 
 func overview():
 	var box=g.hud.windows.hives.body

@@ -1217,6 +1217,7 @@ func order_field(idx: int, origin: Vector2i, forced := "") -> bool:
 		return false
 	var span := maxi(1, dep_fp(deposits[idx]))
 	var quality := forced if forced!="" else _pick_purity(Vector2i(randi(), randi()), deposits[idx], false)
+	if forced=="" and game.day_n<25 and quality=="poor":quality="normal"
 	for c in field_cells(origin, span):
 		set_deposit(c, idx)
 		set_purity(c, quality)
@@ -1480,7 +1481,7 @@ func add_nest(c: Vector2i) -> void:
 	node.position = cell_to_world(c)
 	node.position.y = height_at(node.position)
 	add_child(node)
-	var hp := float(DB.data.enemies.get("boss_titan",{}).get("hp",6000))
+	var hp := 3000.0 if game!=null and game.day_n<50 else float(DB.data.enemies.get("boss_titan",{}).get("hp",6000))
 	nests.append({"cell": c, "pos": node.position, "hp": hp, "max": hp, "node": node,
 		"core": node.get_meta("core"), "light": node.get_meta("light"), "alive": true, "guards": true,"seal":node.get_meta("seal"),
 		"span":1 if ocean else 2,"strength":0.0,"material":"","age":0.0,"closed":false,"cool":0.0,

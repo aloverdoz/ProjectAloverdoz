@@ -61,7 +61,7 @@ static func st(key: String):
 
 ## Размер шрифта с учётом масштаба из настроек.
 static func fs(n: float) -> int:
-	return maxi(8, int(round(n * SCALE)))
+	return maxi(8, int(round((n + (1.0 if game_style and n<=20 else 0.0)) * SCALE)))
 
 
 ## Ширина окна с учётом масштаба интерфейса.

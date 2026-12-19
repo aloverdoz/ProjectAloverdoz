@@ -148,7 +148,8 @@ func _ghost(r: Dictionary) -> void:
 	game.add_child(root)
 	var c0: Vector3 = World.cell_to_world(r.cell)
 	var cen := c0 + Vector3((sz - 1) * World.C * 0.5, 0, (sz - 1) * World.C * 0.5)
-	root.position = Vector3(cen.x, game.world.height_at(cen) + 0.05, cen.z)
+	var base=f.found_top(r.cell)
+	root.position = Vector3(cen.x, (base.top if base!=null else game.world.height_at(cen)) + 0.05, cen.z)
 	root.visible = _ruins_visible()
 	r.node = root
 
@@ -156,7 +157,7 @@ func _ghost(r: Dictionary) -> void:
 ## 1.0.8: контуры развалин видны, только пока открыто окно мастерской роботов или игрок ставит мастерскую
 ## («Роботы-строители» → «Когда видны контуры»: bay / always).
 func _ruins_visible() -> bool:
-	if str(cfg().get("ruins_when", "bay")) == "always":
+	if game.rmb or str(cfg().get("ruins_when", "bay")) == "always":
 		return true
 	if game.build_type != "" and bool(DB.building(game.build_type).get("params", {}).get("builder_bay", false)):
 		return true
@@ -306,7 +307,7 @@ func _tidy(dt: float) -> void:
 	var keep := float(cfg().get("ruin_keep_min", 40.0)) * 60.0
 	for r in ruins.duplicate():
 		r.t += dt
-		var o = f.building_at(r.cell)
+		var o = f.building_at(r.cell) if DB.building(r.type).get("behavior","")=="foundation" else f.grid.get(r.cell)
 		if (o != null and not o.dead) or r.t > keep:
 			_drop_ruin(r)
 
