@@ -1,0 +1,28 @@
+name: Publish Frontier Corp Windows
+on: push
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/publish/frontier-ocean-58'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xdelta3 zip
+          gh release download frontier-ocean-57 -p FrontierCorp-Windows-x64.zip -O previous.zip
+          unzip -q previous.zip -d client
+          cat update.part* > patch
+          xdelta3 -d -s client/FrontierCorp.pck patch new.pck
+          mv new.pck client/FrontierCorp.pck
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 --max-filesize 28774265 -r 806186333-834960597 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz -o template.deflate
+          python3 -c 'import zlib,pathlib;pathlib.Path("linux_release.x86_32").write_bytes(zlib.decompress(pathlib.Path("template.deflate").read_bytes(),-15))'
+          echo '9fb91a3df61c81490006b07f72f0da5468f3981865af6d3900995aeb0e07509e  linux_release.x86_32' | sha256sum -c -
+          cp FrontierLauncher.exe install58.sh Deploy58.ps1 linux_release.x86_32 client/runtime/
+          (cd client && ARCHIVE=../FrontierCorp-Windows-x64.zip sh ../pack.sh)
+          sha256sum -c SHA256.txt
+          gh release upload frontier-ocean-58 FrontierCorp-Windows-x64.zip
