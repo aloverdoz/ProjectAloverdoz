@@ -1,0 +1,31 @@
+name: Verify Windows launcher startup
+on: push
+permissions:
+  contents: read
+jobs:
+  window:
+    runs-on: windows-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v5
+      - shell: pwsh
+        run: |
+          Set-Content -Path launcher.cfg -Value 'url=https://example.invalid/game/' -Encoding ascii
+          $exe = (Resolve-Path ./FrontierLauncher.exe).Path
+          Get-FileHash $exe
+          $proc = Start-Process $exe -PassThru
+          try {
+            for ($n=0; $n -lt 30; $n++) {
+              Start-Sleep -Seconds 1
+              $proc.Refresh()
+              if ($proc.HasExited) {throw "Exited: $($proc.ExitCode)"}
+              if ($proc.MainWindowTitle -like 'Frontier Corp*' -and $proc.Responding -and (Select-String -Quiet -Path "$env:TEMP/FrontierLauncher.log" -Pattern 'Главное окно открыто')) {
+                Write-Host "Ready: $($proc.MainWindowTitle)"
+                break
+              }
+            }
+            if ($n -eq 30) {throw 'No launcher window'}
+          } finally {
+            Get-Content "$env:TEMP/FrontierLauncher.log" -ErrorAction SilentlyContinue
+            if (!$proc.HasExited) { $proc.Kill() }
+          }
