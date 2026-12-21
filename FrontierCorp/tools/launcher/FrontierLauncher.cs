@@ -460,7 +460,7 @@ class Updater
 
 class LauncherForm : Form
 {
-    const string Title = "Project Aloverdoz";
+    const string Title = "Frontier Corp";
     Label status, version;
     TextBox news;   // 1.1.15: прокрутка — описание версии целиком плюс новости сервера
     ProgressBar bar;
@@ -498,7 +498,17 @@ class LauncherForm : Form
         check = MakeButton("Проверить файлы", new Point(28, 284), new Size(140, 32), Panel2, Color.White);
         folder = MakeButton("Папка игры", new Point(174, 284), new Size(110, 32), Panel2, Color.White);
         move = MakeButton("Сменить папку", new Point(290, 284), new Size(116, 32), Panel2, Color.White);
-        play.Click += (s, e) => Play();
+        bool firstRun = askFolder && !File.Exists(Path.Combine(up.GameDir, "version.txt"));
+        play.Click += (s, e) => {
+            if (!firstRun) { Play(); return; }
+            var p = AskFolder(up.GameDir, true);
+            if (p == null) return;
+            SetGameDir(p);
+            firstRun = false;
+            play.Text = "ИГРАТЬ";
+            move.Visible = folder.Visible = check.Visible = true;
+            Start(false);
+        };
         check.Click += (s, e) => Start(true);
         folder.Click += (s, e) => { Directory.CreateDirectory(up.GameDir); Process.Start("explorer.exe", "\"" + up.GameDir + "\""); };
         move.Click += (s, e) => ChangeFolder();
@@ -513,10 +523,16 @@ class LauncherForm : Form
         });
         Shown += (s, e) =>
         {
-            if (askFolder && !File.Exists(Path.Combine(up.GameDir, "version.txt")))
+            Program.Log("Главное окно открыто");
+            if (firstRun)
             {
-                var p = AskFolder(up.GameDir, true);
-                if (p != null) SetGameDir(p);
+                version.Text = "Первый запуск";
+                news.Text = "Нажмите «Установить», чтобы выбрать папку для игры.\r\n\r\nСервер обновлений: " + up.Url;
+                status.Text = "Установка начнётся после выбора папки.";
+                move.Visible = folder.Visible = check.Visible = false;
+                play.Text = "УСТАНОВИТЬ";
+                play.Enabled = true;
+                return;
             }
             Start(false);
         };
@@ -689,6 +705,7 @@ class LauncherForm : Form
         {
             bool installed = File.Exists(Path.Combine(up.GameDir, man != null ? man.Exe : "FrontierCorp.exe"));
             string details = Program.Explain(e);
+            Program.Log(details);
             up.Status(installed ? "Обновление не удалось. Можно запустить установленную игру." : "Ошибка загрузки. Подробности выше.");
             Ui(() => {
                 news.Text = "Адрес: " + up.Url + "manifest.txt" + Environment.NewLine + details;
@@ -747,8 +764,32 @@ static class Program
         return why + Environment.NewLine + web.Message + Environment.NewLine + web.GetBaseException().Message;
     }
 
+    static string LogFile = "";
+    public static void Log(string text)
+    {
+        try {
+            if (LogFile == "") LogFile = Path.Combine(Path.GetTempPath(), "FrontierLauncher.log");
+            File.AppendAllText(LogFile, DateTime.Now.ToString("s") + " " + text + Environment.NewLine);
+        } catch { }
+    }
+
     [STAThread]
     static int Main(string[] args)
+    {
+        bool cli = Array.IndexOf(args, "--update") >= 0 || Array.IndexOf(args, "--build") >= 0;
+        try {
+            Log("Запуск 57.2");
+            if (!cli) Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+            return Run(args);
+        } catch (Exception ex) {
+            Log(ex.ToString());
+            if (cli) Console.Error.WriteLine(ex);
+            else MessageBox.Show(ex.Message + Environment.NewLine + LogFile, "Frontier Corp — ошибка запуска");
+            return 1;
+        }
+    }
+
+    static int Run(string[] args)
     {
         if (args.Length >= 4 && args[0] == "--build")
             return Builder.Run(args[1], args[2], args[3], args.Length >= 5 ? args[4] : "", args.Length >= 6 ? args[5] : "");
@@ -779,7 +820,7 @@ static class Program
         if ((int)ServicePointManager.SecurityProtocol != 0)
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
         Uri endpoint;
-        url = url.Trim().Replace(@"\:", ":").TrimEnd('\\');
+        url = url.Trim().Replace(@"\:", ":").TrimEnd(new char[] { '\\' });
         if (!Uri.TryCreate(url, UriKind.Absolute, out endpoint) ||
             (endpoint.Scheme != "https" && endpoint.Scheme != "http") ||
             endpoint.Host == "" || endpoint.UserInfo != "" || endpoint.Query != "" || endpoint.Fragment != "")
