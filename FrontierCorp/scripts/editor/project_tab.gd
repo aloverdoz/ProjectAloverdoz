@@ -126,9 +126,9 @@ func refresh() -> void:
 		_log(DB.build_linux_server())))
 	bh.add_child(UI.button("Открыть папку сборок", func(): OS.shell_open(DB.builds_dir())))
 	bh.add_child(UI.button("Открыть старую сборку…", _open_build, "Загрузить уже собранную игру, чтобы делать обновление"))
-	if DB.runtime_exe() == "":
-		var w := UI.rich("[color=#ff6b5a]Не найден движок игры (папка runtime рядом с редактором). Без него сборка не получится — распакуйте архив редактора целиком.[/color]", 13)
-		b.add_child(w)
+	for required in ["runtime/linux_release.x86_64", "FrontierCorp.pck", "runtime/FrontierLauncher.exe", "FrontierCorp.exe"]:
+		if not FileAccess.file_exists(DB.base_dir().path_join(required)):
+			b.add_child(UI.rich("[color=#ff6b5a]Для сборки сервера с лаунчером отсутствует файл: " + required + "[/color]", 13))
 	log_lbl = UI.rich("", 13)
 	b.add_child(log_lbl)
 	# --- что правим

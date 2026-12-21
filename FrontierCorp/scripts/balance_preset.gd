@@ -11,10 +11,14 @@ static func capture(data: Dictionary) -> Dictionary:
 	return {"schema": 1, "tables": tables}
 
 
-static func quantities(value, items: Dictionary) -> bool:
+static func quantities(value, items: Dictionary, allow_credits := false) -> bool:
 	if not value is Dictionary:
 		return false
 	for key in value:
+		if key == "credits" and allow_credits:
+			if typeof(value[key]) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(value[key]) or value[key] < 0 or value[key] != floorf(value[key]):
+				return false
+			continue
 		if not items.has(key) or typeof(value[key]) not in [TYPE_FLOAT, TYPE_INT] or float(value[key]) < 0:
 			return false
 	return true
@@ -36,7 +40,7 @@ static func issue(preset) -> String:
 				return "%s/%s ожидает объект" % [table, id]
 	for id in tables.buildings:
 		var b: Dictionary = tables.buildings[id]
-		if not quantities(b.get("cost", {}), tables.items) or not b.get("params", {}) is Dictionary:
+		if not quantities(b.get("cost", {}), tables.items, true) or not b.get("params", {}) is Dictionary:
 			return "Ошибка параметров или стоимости постройки " + id
 	for id in tables.recipes:
 		var r: Dictionary = tables.recipes[id]
