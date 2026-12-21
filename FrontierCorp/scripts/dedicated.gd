@@ -175,7 +175,7 @@ func _boot() -> void:
 	http.name = "Admin"
 	add_child(http)
 	var herr: String = http.listen(int(sv("port")))
-	log_line(herr if herr != "" else "Управление из игры: «Сетевая игра» → «Управление сервером», адрес этого сервера и порт %d%s" % [
+	log_line(herr if herr != "" else "Управление из игры: «Сетевая игра» → «Управление сервером», через SSH-туннель на 127.0.0.1 и порт %d%s" % [
 		int(sv("port")), "" if has_admin() else " (пароль администратора ещё не задан — его задаст первый, кто зайдёт)"])
 	var create_new := false
 	var w_room := {}

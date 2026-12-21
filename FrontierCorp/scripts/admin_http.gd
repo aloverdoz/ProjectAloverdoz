@@ -15,7 +15,7 @@ var _bad := {}                # ip → [время неверного парол
 
 func listen(p: int) -> String:
 	port = p
-	var err := srv.listen(p, "*")
+	var err := srv.listen(p, "127.0.0.1")
 	if err != OK:
 		return "TCP-порт %d для управления из игры занят (код %d)" % [p, err]
 	return ""

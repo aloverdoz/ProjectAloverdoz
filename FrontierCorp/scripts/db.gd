@@ -1075,11 +1075,14 @@ func _zip_dir(zip: ZIPPacker, path: String, rel: String, skip_dirs := [], skip_e
 
 func build_linux_server(host := "", update_port := 8095, game_port := 24680, public_url := "") -> Dictionary:
 	host = host.strip_edges()
+	var direct_download := public_url.strip_edges() == ""
 	if host != "":
 		var valid_host := RegEx.new()
 		valid_host.compile("^[a-zA-Z0-9][a-zA-Z0-9.-]*$")
 		if valid_host.search(host) == null and not host.is_valid_ip_address():
 			return {"ok":false,"msg":"Введите публичный IP или домен сервера"}
+		if game_port < 1024 or game_port > 65535: return {"ok":false,"msg":"Игровой порт от 1024 до 65535"}
+		if update_port < 1024 or update_port > 65535: return {"ok":false,"msg":"Порт загрузки от 1024 до 65535"}
 		if update_port == game_port: return {"ok":false,"msg":"Укажите разные порты для игры и загрузки"}
 		public_url = public_url.strip_edges()
 		if public_url == "":
@@ -1102,15 +1105,36 @@ func build_linux_server(host := "", update_port := 8095, game_port := 24680, pub
 	for pair in [[engine,"FrontierServer.x86_64"],[pack,"FrontierServer.pck"]]:
 		if DirAccess.copy_absolute(pair[0], out.path_join(pair[1])) != OK:
 			return {"ok":false, "msg":"Ошибка копирования " + str(pair[1])}
-	var launch := "#!/bin/sh\ncd \"$(dirname \"$0\")\" || exit 1\nchmod +x FrontierServer.x86_64 || exit 1\nwhile true; do\n ./FrontierServer.x86_64 --headless -- --as-game --server --restart_loop \"$@\"\n rc=$?\n [ $rc -eq 75 ] || exit $rc\ndone\n"
+	for pair in [["linux_release.x86_32","FrontierServer.x86_32"],["install58.sh","install58.sh"],["Deploy58.ps1","Deploy58.ps1"]]:
+		if DirAccess.copy_absolute(base_dir().path_join("runtime").path_join(pair[0]),out.path_join(pair[1])) != OK:
+			return {"ok":false,"msg":"Нужна полная папка runtime Build 58. Проверьте " + str(pair[0])}
 	if host != "":
 		var issue := _build_server_launcher(out,public_url.trim_suffix("/")+"/",host,game_port,preset)
 		if issue != "": return {"ok":false,"msg":issue}
-		var serve := "test -f server.cfg || cp server.defaults.cfg server.cfg || exit 1\npython3 -m http.server %d --bind 0.0.0.0 --directory updates &\nhttp_pid=$!\ntrap 'kill \"$http_pid\" 2>/dev/null || true' EXIT\nsleep 1\nkill -0 \"$http_pid\" || exit 1\n" % update_port
-		launch = launch.replace("while true; do",serve+"while true; do")
-	if balance.write_text(out.path_join("start_server.sh"),launch) != OK or balance.write_text(out.path_join(balance.FILE),JSON.stringify(preset)) != OK:
-		return {"ok":false,"msg":"Ошибка записи файлов сервера"}
-	return {"ok":true,"path":out,"msg":"Сервер собран в " + out + ". Скопируйте папку на Linux и выполните sh start_server.sh."}
+	var cfg := ConfigFile.new()
+	if host != "" and direct_download: cfg.set_value("server","download_port",update_port)
+	cfg.set_value("server","port",game_port)
+	cfg.set_value("server","public",true)
+	cfg.set_value("server","lobby",true)
+	if host.is_valid_ip_address(): cfg.set_value("server","public_ip",host)
+	if cfg.save(out.path_join("server.defaults.cfg")) != OK or balance.write_text(out.path_join(balance.FILE),JSON.stringify(preset)) != OK:
+		return {"ok":false,"msg":"Ошибка записи настроек сервера"}
+	var paths := ["FrontierServer.x86_32","FrontierServer.x86_64","FrontierServer.pck","server.defaults.cfg",balance.FILE]
+	if host != "":
+		paths.append_array(["updates/manifest.txt","updates/FrontierLauncher.zip"])
+		for chunk in DirAccess.get_files_at(out.path_join("updates/chunks")):
+			paths.append("updates/chunks/"+chunk)
+	var hashes := ""
+	if host != "":
+		var tunnel := "@echo off\r\nssh -o ExitOnForwardFailure=yes -N -L 127.0.0.1:24681:127.0.0.1:%d root@%s\r\npause\r\n" % [game_port,host]
+		if balance.write_text(out.path_join("AdminTunnel.cmd"),tunnel) != OK: return {"ok":false,"msg":"Ошибка записи SSH"}
+	for path in paths:
+		var hash_value := FileAccess.get_sha256(out.path_join(path))
+		if hash_value.length()!=64: return {"ok":false,"msg":"Ошибка проверки файла " + str(path)}
+		hashes += hash_value+"  "+str(path)+"\n"
+	if balance.write_text(out.path_join("SHA256SUMS"),hashes) != OK:
+		return {"ok":false,"msg":"Не удалось записать контрольные суммы"}
+	return {"ok":true,"path":out,"msg":"Сервер собран в " + out + ". Для установки запустите Deploy58.ps1 или bash install58.sh на VPS из отдельной папки."}
 
 func _build_server_launcher(out: String, url: String, host: String, port: int, preset: Dictionary) -> String:
 	var launcher := base_dir().path_join("runtime/FrontierLauncher.exe")
@@ -1153,10 +1177,6 @@ func _build_server_launcher(out: String, url: String, host: String, port: int, p
 	if err == OK: err = zip.write_file(("url="+url+"\n").to_utf8_buffer())
 	if err == OK: err = zip.close_file()
 	if zip.close() != OK or err != OK: return "Не удалось записать архив лаунчера"
-	var cfg := ConfigFile.new()
-	cfg.set_value("server","port",port)
-	if host.is_valid_ip_address(): cfg.set_value("server","public_ip",host)
-	if cfg.save(out.path_join("server.defaults.cfg")) != OK: return "Не удалось сохранить настройки сервера"
-	var instructions := "Запуск на Linux: sh start_server.sh (требуется python3).\nСсылка игрокам: %sFrontierLauncher.zip\nРаспакуйте оба файла и запустите FrontierLauncher.exe. Подключение в сетевом меню: %s, игровой порт %d.\nОбновление на том же адресе: загрузите новые chunks, затем замените manifest.txt. Сохраните server.cfg и папку saves.\n" % [url,host,port]
+	var instructions := "Запустите Deploy58.ps1 в PowerShell или загрузите сборку в новую папку VPS и выполните bash install58.sh.\nРаздавайте через HTTPS только /opt/frontier/server/updates/ по адресу %s. Ссылка игрокам: %sFrontierLauncher.zip\nРаспакуйте оба файла. Игровой адрес %s, UDP %d. Управление через SSH-туннель.\n" % [url,url,host,port]
 	if balance.write_text(out.path_join("Launcher-README.txt"),instructions) != OK: return "Не удалось записать инструкцию"
 	return ""

@@ -1,3 +1,5 @@
+> Для Build 58 используйте [новую инструкцию](BUILD58_RU.md). Ниже описана старая версия.
+
 # Frontier Corp · Linux-сервер и лаунчер для Windows
 
 Для сборки нужен распакованный [Windows-клиент Build 57](https://github.com/aloverdoz/ProjectAloverdoz/releases/download/frontier-ocean-57/FrontierCorp-Windows-x64.zip). Для размещения подойдёт Linux x86-64 с публичным адресом, Python 3 и доступом по SSH. Собирать исходники или устанавливать редактор Godot на сервере не требуется.

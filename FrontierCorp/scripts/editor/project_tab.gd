@@ -100,11 +100,19 @@ func refresh() -> void:
 	update_port.value = Prefs.get_value("build_update_port",8095)
 	ports.add_child(update_port)
 	var public_url := LineEdit.new()
-	public_url.placeholder_text = "URL обновлений за прокси (необязательно)"
+	public_url.placeholder_text = "HTTPS URL обновлений (пусто — открытый HTTP только для тестов)"
 	public_url.text = str(Prefs.get_value("build_updates_url",""))
 	b.add_child(public_url)
+	var deploy := UI.button("Установить на VPS через SSH…",func(): pass)
+	deploy.disabled = true
+	deploy.pressed.connect(func():
+		var file := str(deploy.get_meta("script_path",""))
+		if FileAccess.file_exists(file):
+			if OS.create_process("powershell.exe",PackedStringArray(["-NoProfile","-NoExit","-File",file]),true) == -1:
+				ed.set_status("Откройте Deploy58.ps1 в PowerShell из папки сборки"))
 	var build_server := UI.button("Собрать Linux-сервер и лаунчер для игроков",func(): pass)
 	b.add_child(build_server)
+	if OS.get_name()=="Windows": b.add_child(deploy)
 	build_server.pressed.connect(func():
 		if host.text.strip_edges() == "":
 			ed.set_status("Укажите IP или домен, по которому игроки смогут скачать клиент")
@@ -119,14 +127,17 @@ func refresh() -> void:
 		ed.set_status("Сборка сервера и файлов для обновления клиента…")
 		await get_tree().process_frame
 		await get_tree().process_frame
-		_log(DB.build_linux_server(host.text,int(update_port.value),int(game_port.value),public_url.text))
+		var result := DB.build_linux_server(host.text,int(update_port.value),int(game_port.value),public_url.text)
+		_log(result)
+		deploy.disabled = not result.ok
+		if result.ok: deploy.set_meta("script_path",str(result.path).path_join("Deploy58.ps1"))
 		build_server.disabled = false)
-	b.add_child(UI.button("Собрать только сервер Linux x64",func():
+	b.add_child(UI.button("Собрать только Linux-сервер (автовыбор CPU)",func():
 		ed.flush_all()
 		_log(DB.build_linux_server())))
 	bh.add_child(UI.button("Открыть папку сборок", func(): OS.shell_open(DB.builds_dir())))
 	bh.add_child(UI.button("Открыть старую сборку…", _open_build, "Загрузить уже собранную игру, чтобы делать обновление"))
-	for required in ["runtime/linux_release.x86_64", "FrontierCorp.pck", "runtime/FrontierLauncher.exe", "FrontierCorp.exe"]:
+	for required in ["runtime/linux_release.x86_32", "runtime/install58.sh", "runtime/Deploy58.ps1", "runtime/linux_release.x86_64", "FrontierCorp.pck", "runtime/FrontierLauncher.exe", "FrontierCorp.exe"]:
 		if not FileAccess.file_exists(DB.base_dir().path_join(required)):
 			b.add_child(UI.rich("[color=#ff6b5a]Для сборки сервера с лаунчером отсутствует файл: " + required + "[/color]", 13))
 	log_lbl = UI.rich("", 13)
