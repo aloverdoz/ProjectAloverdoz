@@ -157,6 +157,8 @@ class Manifest
             off = 0;
             foreach (var c in f.Chunks) { c.Offset = off; off += c.Size; }
         }
+        if (m.Version == "" || !m.Files.Exists(f => f.Path == m.Exe))
+            throw new InvalidDataException("Сервер не вернул список файлов игры. Проверьте адрес manifest.txt.");
         return m;
     }
 }
@@ -686,9 +688,13 @@ class LauncherForm : Form
         catch (Exception e)
         {
             bool installed = File.Exists(Path.Combine(up.GameDir, man != null ? man.Exe : "FrontierCorp.exe"));
-            up.Status(installed ? "Сервер обновлений недоступен (" + e.Message + ") — можно играть в установленную версию"
-                                : "Не получилось скачать: " + e.Message + ". Проверьте интернет и нажмите «Проверить файлы».");
-            Ui(() => { play.Enabled = installed; if (have != "") version.Text = "Установлена версия: " + have; });
+            string details = Program.Explain(e);
+            up.Status(installed ? "Обновление не удалось. Можно запустить установленную игру." : "Ошибка загрузки. Подробности выше.");
+            Ui(() => {
+                news.Text = "Адрес: " + up.Url + "manifest.txt" + Environment.NewLine + details;
+                play.Enabled = installed;
+                if (have != "") version.Text = "Установлена версия: " + have;
+            });
         }
         finally
         {
@@ -728,7 +734,18 @@ class LauncherForm : Form
 
 static class Program
 {
-    const string DefaultUrl = "http://212.57.118.204:8095/";
+    public static string Explain(Exception e)
+    {
+        var web = e as WebException;
+        if (web == null) return e.Message;
+        string why = web.Status.ToString();
+        var resp = web.Response as HttpWebResponse;
+        if (resp != null) why = "HTTP " + (int)resp.StatusCode;
+        if (web.Status == WebExceptionStatus.NameResolutionFailure) why += " — DNS не нашёл сервер";
+        if (web.Status == WebExceptionStatus.TrustFailure) why += " — не удалось проверить сертификат";
+        if (web.Status == WebExceptionStatus.SecureChannelFailure) why += " — ошибка HTTPS/TLS";
+        return why + Environment.NewLine + web.Message + Environment.NewLine + web.GetBaseException().Message;
+    }
 
     [STAThread]
     static int Main(string[] args)
@@ -738,8 +755,8 @@ static class Program
         string me = System.Reflection.Assembly.GetExecutingAssembly().Location;
         string here = Path.GetDirectoryName(me);
         try { var old = me + ".old"; if (File.Exists(old)) File.Delete(old); } catch { }
-        // адрес сервера: launcher.cfg рядом с exe (строка url=...), иначе — по умолчанию
-        string url = DefaultUrl;
+        // адрес сервера: launcher.cfg рядом с exe (строка url=...), либо явно через --url
+        string url = "";
         string gameDir = Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ProjectAloverdoz"), "game");
         bool chosen = false;
         var cfg = Path.Combine(here, "launcher.cfg");
@@ -758,6 +775,21 @@ static class Program
             if (a.StartsWith("--url=")) url = a.Substring(6);
             if (a.StartsWith("--game_dir=")) { gameDir = a.Substring(11); chosen = true; }
         }
+        // Older .NET Framework defaults can omit TLS 1.2. Preserve OS defaults on modern systems.
+        if ((int)ServicePointManager.SecurityProtocol != 0)
+            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+        Uri endpoint;
+        url = url.Trim().Replace(@"\:", ":").TrimEnd('\\');
+        if (!Uri.TryCreate(url, UriKind.Absolute, out endpoint) ||
+            (endpoint.Scheme != "https" && endpoint.Scheme != "http") ||
+            endpoint.Host == "" || endpoint.UserInfo != "" || endpoint.Query != "" || endpoint.Fragment != "")
+        {
+            string msg = "Не найден адрес обновлений. Распакуйте весь ZIP в одну папку. Рядом с FrontierLauncher.exe нужен launcher.cfg со строкой url=https://адрес/game/";
+            if (Array.IndexOf(args, "--update") >= 0) Console.WriteLine("FAILED " + msg);
+            else MessageBox.Show(msg, "Frontier Corp");
+            return 1;
+        }
+        url = endpoint.AbsoluteUri;
         // проверка без окна (для автотеста): --update скачивает/обновляет и печатает итог
         if (Array.IndexOf(args, "--update") >= 0)
         {
@@ -774,7 +806,7 @@ static class Program
                 Console.WriteLine("NEWS " + (nw != "" ? nw : m.News).Replace("\n", " | "));
                 return 0;
             }
-            catch (Exception e) { Console.WriteLine("FAILED " + e.Message); return 1; }
+            catch (Exception e) { Console.WriteLine("FAILED " + Explain(e)); return 1; }
         }
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
