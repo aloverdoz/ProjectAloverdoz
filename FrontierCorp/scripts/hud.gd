@@ -241,8 +241,12 @@ class Win extends PanelContainer:
 		# A saved tall machine window must not leave blank space on short panels.
 		if user_size.y > 0.0 and (id != "building" or _rs > 0 or user_size.y < content + chrome):
 			want = clampf(user_size.y - chrome, 60.0, maxf(60.0, room))
-		if absf(scroll.custom_minimum_size.y - want) > 1.0:
+		if id!="inventory" and absf(scroll.custom_minimum_size.y - want) > 1.0:
 			scroll.custom_minimum_size.y = want
+		if id=="inventory":
+			# Do not feed the grid height or changing item counters back into the window.
+			var height:=user_size.y if user_size.y>0 else floorf((bottom-16.0)*.78)
+			scroll.custom_minimum_size.y=clampf(floorf(height-chrome),60.,room)
 		var target_height:=get_combined_minimum_size().y
 		if absf(size.y-target_height)>.5:size.y=target_height
 		if home_y < 0.0:
@@ -949,7 +953,7 @@ func _win(id: String, title: String, w: float, refresher := Callable()) -> Win:
 	win.body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	win.scroll = ScrollContainer.new()
 	win.scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
-	win.scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if id!="inventory" else ScrollContainer.SCROLL_MODE_DISABLED
+	win.scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if id not in ["inventory","craft"] else ScrollContainer.SCROLL_MODE_DISABLED
 	win.scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	win.scroll.add_child(win.body)
 	v.add_child(win.scroll)
@@ -1998,7 +2002,7 @@ func _refresh_inventory() -> void:
 	var iw: Win = windows.get("inventory")
 	if iw != null and iw.scroll != null:
 		var sep := float(inv_grid.get_theme_constant("h_separation"))
-		var cols := clampi(int((iw.scroll.size.x - iw.scroll.get_v_scroll_bar().size.x + sep) / (54.0 + sep)), 3, 24)
+		var cols := clampi(int((iw.scroll.size.x - iw.scroll.get_v_scroll_bar().get_combined_minimum_size().x + sep - 2.0) / (54.0 + sep)), 3, 24)
 		if cols != inv_grid.columns:
 			inv_grid.columns = cols
 	var occupied: int = game.player.inv.slots.filter(func(slot): return slot != null).size()
@@ -2784,6 +2788,14 @@ func _build_building_body(w: Win) -> void:
 	w.body.add_child(top)
 	if w.has_meta("dashboard"): w.remove_meta("dashboard")
 	if bld.beh in ["miner","crafter","generator"]: _dashboard(w)
+	if game.factory.pipe_end(bld):
+		var machine=bld
+		var dedicated:bool=machine.cfg.get("fluid_ports",false)
+		var cb:=CheckBox.new()
+		cb.text="Отдельные порты труб · синий вход, оранжевый выход"
+		cb.button_pressed=dedicated
+		cb.toggled.connect(func(on): _set_bcfg(machine,"fluid_ports",on,w))
+		w.body.add_child(cb)
 	if bld.beh == "hq" and bld.type != "tide_slab":
 		w.body.add_child(UI.button("Сортировать склад", func(): game.cmd("sort_hq", {"b":bld}), "Собрать стопки и разложить запасы по категориям"))
 	if game.island != null and bld.type == "tide_slab":
@@ -3022,7 +3034,7 @@ func _fluid_status(b) -> String:
 	t += "\nТруб и баков: %d · машин подключено: %d" % [fi.pipes, fi.ends]
 	if fi.nets > 1:
 		t += "\nПодключено сетей труб: %d" % fi.nets
-	if game.factory.pipe_end(b):
+	if game.factory.pipe_end(b) and not b.cfg.get("fluid_ports",false):
 		t += "\n[color=#9aa3ad]Жидкость выходит в трубу у передней стороны (стрелка), сырьё и топливо входят с остальных сторон[/color]" if b.beh == "crafter" else ""
 	return t
 
@@ -3652,7 +3664,7 @@ func _refresh_craft() -> void:
 	var st_nm := func(s0: String) -> String:   # A-9 r4: имя станции из базы (кухня, магазин утилизации), с переводом
 		return Lang.t(str(names[s0]) if names.has(s0) else game.station_name(s0))
 	w.title_lbl.text = (Lang.t("Производство") + "  /  " + st_nm.call(station)).to_upper()
-	var tabs := UI.hbox()
+	var tabs := HFlowContainer.new()
 	var near_st: Array = game.near_stations()
 	for s in ["hand"] + near_st:
 		tabs.add_child(UI.button(str(st_nm.call(s)).left(1).to_upper() + str(st_nm.call(s)).substr(1), func(): station = s; _refresh_craft()))
@@ -3677,6 +3689,8 @@ func _refresh_craft() -> void:
 	w.body.add_child(bench)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(230, 320)
+	scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_RESERVE
+	scroll.follow_focus=false
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	bench.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3717,6 +3731,8 @@ func _refresh_craft() -> void:
 			choose.icon=UI.item_texture(r["out"].keys()[0])
 			choose.add_theme_constant_override("icon_max_width",32)
 		choose.custom_minimum_size.y=42
+		choose.clip_text=true
+		choose.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		_recipe_hover(choose,rid)
 		choose.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		choose.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -5358,7 +5374,7 @@ static func help_text(ocean := true) -> String:
 		t += extra + "\n\n"
 	t += "[b]Цель:[/b] %s\n\n" % _goal_text()
 	if ocean:
-		t += "[b]Остров.[/b] Выберите удочку (1), щёлкните по бочке или ящику и щёлкните ещё раз, чтобы подтянуть его. При забросе в свободную воду дождитесь поклёвки. Рыбу можно съесть из рюкзака. Каждые пять минут течение приносит до пяти контейнеров. E у монумента открывает доставку и расширение. Кнопкой размера или R переключайте 1×1 и 2×2. Один тариф действует на 10 слоёв. Цена складывается по клеткам. В режиме разбора нажмите R и щёлкните по свободной земле, чтобы сделать водоём под насос. При просрочке доставки исчезает один слой береговых клеток вместе с постройками. Для первой печи закажите руду в меню B, а новые рецепты ищите в исследованиях J.\n"
+		t += "[b]Остров.[/b] Выберите удочку (1), щёлкните по бочке или ящику и щёлкните ещё раз, чтобы подтянуть его. При забросе в свободную воду дождитесь поклёвки. Рыбу можно съесть из рюкзака. Каждые пять минут течение приносит до пяти контейнеров. E у монумента открывает доставку и расширение. Кнопкой размера или R переключайте 1×1 и 2×2. Один тариф действует на 15 слоёв. Цена складывается по клеткам. В режиме разбора нажмите R и щёлкните по свободной земле, чтобы сделать водоём под насос. При просрочке доставки исчезает один слой береговых клеток вместе с постройками. Для первой печи закажите руду в меню B, а новые рецепты ищите в исследованиях J.\n"
 	else:
 		t += "[b]Начало.[/b] Рубите деревья и бейте камни (ЛКМ рядом с ними) — выпадут ветки, брёвна, камни. Предметы светятся и сами подбираются, когда проходите рядом.\n"
 	t += "Сделайте каменный топор и кирку ([b]%s[/b] — крафт), затем верстак и печь. Плавьте руду, стройте бур, генератор и ленты.\n\n" % k.call("craft")
@@ -6240,7 +6256,7 @@ func _pattern_panel(w: Win) -> void:
 			if m > best:
 				best = m
 				bp = p
-		hint.text = ("Совпало %d из %d клеток" % [best, Starworks.filled(bp)]) if not bp.is_empty() else "Все узоры собраны!"
+		hint.text = ("Совпало %d из %d клеток" % [best, Starworks.filled(bp)]) if not bp.is_empty() else ("Все узоры собраны!" if Starworks.patterns().all(func(p):return game.tech.patterns.has(str(p.id))) else "Пока нет совпадений")
 	for i in 16:
 		var ob := OptionButton.new()
 		ob.add_item("—", 0)

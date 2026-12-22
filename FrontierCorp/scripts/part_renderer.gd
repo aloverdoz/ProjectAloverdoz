@@ -136,6 +136,7 @@ func add(owner, xf: Transform3D, active := 0.0, phase := -1.0) -> void:
 		_owner_sub[owner] = sr
 		sr.add(owner, xf, active, phase)
 		return
+	if index_of.has(owner):remove(owner)
 	if owners.size() >= capacity:
 		_grow()
 	var i := owners.size()

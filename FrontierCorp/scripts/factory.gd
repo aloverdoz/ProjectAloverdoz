@@ -37,6 +37,10 @@ class B:
 	var adjacent: Array = []
 	var smart := false
 	var scheduled_tick := -1
+	var blocked_items := {}
+	var blocked_tick := -1
+	var blocked_ver := -1
+	var blocked_fuel := -1
 	var waiters: Array = []
 	var route_key := ""
 	var route_cfg := {}
@@ -673,10 +677,43 @@ func _clear_canopy() -> void:
 		game.world.set_occupied(c, false)
 
 
+func _fluid_sockets(b:B)->void:
+	var ports:=fluid_ports(b)
+	if ports.is_empty():return
+	var keys:Array=socket_keys.get(b,[])
+	for cell in ports:
+		var side:int=ports[cell]
+		var code:="fluid_out" if side==b.dir else "fluid_in"
+		if not port_rs.has(code):
+			var pr:=PartRenderer.new()
+			pr.chunk=render_chunk()
+			var color:=Color("#ffb04e") if side==b.dir else Color("#32d5ff")
+			for j in 3:
+				var mesh:=CylinderMesh.new()
+				mesh.radial_segments=12
+				mesh.top_radius=[.28,.32,.21][j]
+				mesh.bottom_radius=mesh.top_radius
+				mesh.height=[.72,.16,.05][j]
+				var mat:=StandardMaterial3D.new()
+				mat.albedo_color=[Color("#425469"),color,Color("#101e2b")][j]
+				if j==1:
+					mat.emission_enabled=true
+					mat.emission=color*.7
+				pr.add_part(mesh,mat,Transform3D(Basis(Vector3.BACK,PI/2),Vector3([-.30,.05,.15][j],.48,0)),Color.WHITE,false,false)
+			add_child(pr)
+			port_rs[code]=pr
+		var key:=[b,code,side]
+		var pos:=World.cell_to_world(cell)-Vector3(DIRS[side].x,0,DIRS[side].y)*C*.5
+		pos.y=b.y
+		port_rs[code].add(key,Transform3D(Basis(Vector3.UP,_dir_angle(side)),pos))
+		keys.append(key)
+	socket_keys[b]=keys
+
 func _update_sockets(b: B) -> void:
 	_clear_sockets(b)
-	if b.pon:
-		_port_sockets(b)
+	if b.pon or pipe_end(b):
+		if b.pon and not (b.beh=="miner" and pipe_end(b)):_port_sockets(b)
+		if not b.dead and b.host==null:_fluid_sockets(b)
 		return
 	if not _has_output(b) or not DB.data.models.has("belt_port"):
 		return
@@ -1107,6 +1144,10 @@ func place(type: String, cell: Vector2i, dir: int) -> B:
 	var d := DB.building(type)
 	var b := B.new()
 	b.type = type
+	if not loading and type=="orbital_elevator" and hq!=null and hq.bstate.has("orbital_progress"):
+		b.bstate.merge(hq.bstate.orbital_progress,true)
+		hq.bstate.erase("orbital_progress")
+	if not loading and b.p("pipes",false):b.cfg["fluid_ports"]=true
 	if not loading and game.tech != null and game.tech.done.has("calibration_" + type):
 		b.cfg["tune"] = Tuning.center(Tuning.kind_of(b))
 	b.beh = d.get("behavior", "decor")
@@ -1360,6 +1401,7 @@ func set_dir(b: B, d: int) -> void:
 		if not b.subs.is_empty() or b.lvl > 1:
 			fz.refresh_visual(b)   # 1.1.15: встроенные машины поворачиваются вместе с составным зданием
 	_relink_around(b)
+	refresh_pipes(b)
 
 
 # ---------------------------------------------------------------- 1.1.9: порты зданий (как в Satisfactory)
@@ -2083,7 +2125,8 @@ func upgrade(old: B, t: String):
 		fz.set_level(b, keep_lvl)
 	for s2 in keep_subs:
 		fz._attach(b, s2)
-	b.cfg = keep_cfg   # 1.1.15: настройки (выкл., ползунок, тонкая настройка, фильтры составного) сохраняются
+	b.cfg = keep_cfg
+	refresh_pipes(b)   # 1.1.15: настройки (выкл., ползунок, тонкая настройка, фильтры составного) сохраняются
 	for k in keep:
 		var inv: Inventory = b.get(k)
 		for e in keep[k]:
@@ -2113,9 +2156,17 @@ func upgrade(old: B, t: String):
 	return b
 
 
+func protected_site(b:B)->bool:
+	return b == hq or (b.p("landmark",false) and not (b.type=="orbital_elevator" and game.island!=null))
+
 func deconstruct(b: B) -> void:
-	if b == hq or b.p("landmark", false):
+	if b.dead or protected_site(b):
 		return
+	if b.type=="orbital_elevator" and hq!=null:
+		var progress := {}
+		for key in ["stage","surveyed","mission","shipments","have"]:
+			if b.bstate.has(key):progress[key]=b.bstate[key]
+		hq.bstate["orbital_progress"]=progress
 	if b.p("entangled", false) and game.get("quantum") != null:
 		game.quantum.detach(b)   # 21: содержимое пары остаётся у второго
 	if not b.subs.is_empty():
@@ -2458,6 +2509,7 @@ func _link_bus() -> void:
 
 
 func _tick(dt: float) -> void:
+	_production_tick += 1
 	if bus_rev != rev:
 		_link_bus()
 		_router_rates()
@@ -2465,10 +2517,12 @@ func _tick(dt: float) -> void:
 	var _q := Time.get_ticks_usec() if pf else 0
 	if power_dirty:
 		_rebuild_power()
+	_routing = true
 	for substep in TRANSPORT_STEPS:
 		sim_time += TRANSPORT_STEP
 		tick_i += 1
 		_transport_step()
+	_routing = false
 	if pf: game._prof("ft.belts", _q); _q = Time.get_ticks_usec()
 	if int(sim_time)>last_sample:_stock_rules()
 	_power(dt)
@@ -2847,10 +2901,10 @@ func _miner(b: B, dt: float) -> void:
 
 
 ## 13.10: скорость бура = «в минуту» качества залежи (для Mk1) × «Множитель добычи» бура (Mk2 — ×2, Mk3 — ×3...).
-## Насосы, жидкости и залежи без качества — по старому полю «Бур: секунд на руду».
+## Вода, газ, магма и залежи без качества — по старому полю «Бур: секунд на руду».
 func miner_rate(b: B) -> float:
 	var base := 60.0 / maxf(0.01, float(b.p("period", 2.0)))
-	if str(b.p("water_item", "")) != "" or str(b.p("extracts", "solid")) == "fluid":
+	if str(b.p("water_item", "")) != "" or (str(b.p("extracts", "solid")) == "fluid" and family_of(b.type)!="oil_pump"):
 		return base
 	var pu: Dictionary = game.world.purity_of(miner_cell(b.type, b.cell))
 	if pu.is_empty():
@@ -2926,6 +2980,10 @@ func _crafter(b: B, dt: float) -> void:
 	b.prog += dt * rate * Tuning.k(b, "speed") / max(0.05, float(r2.get("time", 1.0)))
 	# Avoid an extra tick when repeated additions land just below one.
 	if b.prog >= 1.0 - 1e-10:
+		if not fits_batch(b.out,r2.get("out",{})):
+			b.prog=1.0
+			b.active=false
+			return
 		for k in r2.get("out", {}):
 			b.out.add(k, int(r2["out"][k]))
 			_made(b, int(r2["out"][k]), k)
@@ -2941,10 +2999,57 @@ func _crafter(b: B, dt: float) -> void:
 		b.prog = 0.0
 
 
+# Immutable station lists for a simulation tick. Invalidate between ticks
+# so scan results, module switches and research never leave stale filters.
+var _station_lists := {}
+var _station_caps := {}
+var _routing := false
+var _production_tick := 0
+var _station_tick := -1
+var _station_revision := -1
+var _station_locks := -1
+
+func _station_list(station:String) -> Array:
+	if _station_tick != _production_tick or _station_revision != DB.revision or _station_locks != Tech.lock_rev:
+		_station_tick = _production_tick
+		_station_revision = DB.revision
+		_station_locks = Tech.lock_rev
+		_station_lists.clear()
+		_station_caps.clear()
+	if not _station_lists.has(station):
+		var ids := DB.recipes_for(station)
+		_station_lists[station] = ids
+		var caps := {}
+		for rid in ids:
+			var ins:Dictionary = DB.data.recipes[rid].get("in",{})
+			for key in ins:
+				caps[key] = maxi(int(caps.get(key,AUTO_BUFFER)),int(ins[key])*2)
+		_station_caps[station] = caps
+	return _station_lists[station]
+
 func machine_recipes(b: B) -> Array:
 	var station: String = b.p("station","")
-	if b.recipe == "": return DB.recipes_for(station)
+	if b.recipe == "": return _station_list(station)
 	return [b.recipe] if DB.station_recipe_open(b.recipe,station) else []
+
+# Reserve shared empty slots once across all products. A blocked second
+# output must never consume the ingredients or silently lose a by-product.
+static func fits_batch(inv:Inventory, products:Dictionary)->bool:
+	if products.size()==1:
+		var key=products.keys()[0]
+		return inv.can_add(key,int(products[key]))
+	var free:=0
+	var space:={}
+	for j in inv.slots.size():
+		var slot=inv.slots[j]
+		if slot==null:
+			if not inv.avoid.has(j):free+=1
+		else:
+			space[slot.id]=int(space.get(slot.id,0))+maxi(0,DB.stack_of(slot.id)-int(slot.n))
+	for key in products:
+		var need:=maxi(0,int(products[key])-int(space.get(key,0)))
+		free-=ceili(float(need)/maxi(1,DB.stack_of(key)))
+	return free>=0
 
 func _pick_recipe(b: B) -> String:
 	var ids: Array = machine_recipes(b)
@@ -2960,11 +3065,7 @@ func _pick_recipe(b: B) -> String:
 				break
 		if not ok:
 			continue
-		for k in r.get("out", {}):
-			if not b.out.can_add(k, int(r["out"][k])):
-				ok = false
-				break
-		if ok:
+		if fits_batch(b.out,r.get("out",{})):
 			return rid
 	return ""
 
@@ -2974,6 +3075,7 @@ func _pick_recipe(b: B) -> String:
 ## есть рецепт, которому подходит и он, и всё, что уже лежит внутри (иначе машина забивается).
 func _is_input(b: B, item: String) -> bool:
 	var ids: Array = machine_recipes(b)
+	if b.recipe == "" and not _station_caps[b.p("station","")].has(item):return false
 	var inside: Array = b.inv.totals().keys() if b.inv != null else []
 	if b.fuel != null and b.recipe == "":
 		# 1.1.11: топливо, случайно попавшее в сырьё (старые сохранения), не мешает другим рецептам
@@ -3025,6 +3127,10 @@ func _any_input(b: B, item: String) -> bool:
 ## 18: сколько машина держит про запас этого сырья с ленты: 2 крафта, но не меньше 50.
 ## Раньше было ровно 20 — и рецепт на 50 штук (ТВЭЛ) с ленты не запускался никогда.
 func in_cap(b: B, item: String) -> int:
+	if b.recipe == "":
+		var station:String = b.p("station","")
+		_station_list(station)
+		return int(_station_caps[station].get(item,AUTO_BUFFER))
 	var ids: Array = machine_recipes(b)
 	var need := 0
 	for rid in ids:
@@ -3283,7 +3389,7 @@ func _merge_turn(t: B, from, item:String) -> bool:
 	if t.adjacent.is_empty(): _cache_ports(t)
 	var side := t.adjacent.find(from)
 	if side < 0: return true
-	if not _input_allowed(t,side,item): return false
+	if (t.smart or t.cfg.has("stock_ports")) and not _input_allowed(t,side,item): return false
 	# A second item from the last input must yield to any ready competitor.
 	var prio := int(t.cfg.get("prio",-1)) if t.smart else -1
 	if prio >= 0:
@@ -3367,18 +3473,30 @@ func accept(t: B, item: String, from) -> bool:
 				return true
 			return false
 		"crafter":
+			# During the 40 transport substeps no production runs. A refusal
+			# remains valid until either buffer changes. Never cache manual input.
+			var memo := _routing and from != null and t.subs.is_empty() and not t.blk
+			if memo:
+				var fuel_ver := t.fuel.ver if t.fuel != null else -1
+				if t.blocked_tick != _production_tick or t.blocked_ver != t.inv.ver or t.blocked_fuel != fuel_ver:
+					t.blocked_items.clear()
+					t.blocked_tick = _production_tick
+					t.blocked_ver = t.inv.ver
+					t.blocked_fuel = fuel_ver
+				elif t.blocked_items.has(item):return false
 			if _fuel_first(t, item) and t.fuel.can_add(item, 1):
 				t.fuel.add(item, 1)
 				return true
 			# 18: с ленты — запас на 2 крафта (не меньше 50), руками — сколько влезет (вся стопка)
 			# 1.1.16: руками в «авто» можно класть сырьё разных рецептов (обычную и богатую руду вместе) — машина
 			# сама выберет рецепт, для которого хватает; с ленты по-прежнему не смешивает (чтобы не забивалась)
-			if (_is_input(t, item) or (from == null and _any_input(t, item))) and (from == null or t.inv.count(item) < in_cap(t, item)) and t.inv.can_add(item, 1):
+			if (from == null or t.inv.count(item) < in_cap(t, item)) and t.inv.can_add(item, 1) and (_is_input(t, item) or (from == null and _any_input(t, item))):
 				t.inv.add(item, 1)
 				return true
 			if t.fuel != null and fuel_ok(t, item) and t.fuel.can_add(item, 1):
 				t.fuel.add(item, 1)
 				return true
+			if memo:t.blocked_items[item] = true
 		"generator":
 			if t.fuel != null and fuel_ok(t, item) and t.fuel.can_add(item, 1):
 				t.fuel.add(item, 1)
@@ -4520,6 +4638,33 @@ func pipe_cap(b: B) -> float:
 
 
 ## Соседи здания, которые участвуют в сети труб: [[сосед, сторона от здания к соседу], ...].
+# Key = outside cell. Output on the front, intakes on the flanks.
+# Leave the front belt lane free on machines with mixed output.
+func fluid_ports(b:B)->Dictionary:
+	var result:={}
+	if not pipe_end(b) or not b.cfg.get("fluid_ports",false):return result
+	if b.beh!="generator":
+		var front:=side_cells(b.cell,b.size,b.dir)
+		var idx:=1 if b.beh=="crafter" and front.size()>1 else 0
+		result[World.wc(front[idx])]=b.dir
+	if b.beh!="miner":
+		for side in [(b.dir+1)%4,(b.dir+3)%4]:
+			for c in side_cells(b.cell,b.size,side):
+				var tile:=World.wc(c)
+				if tile not in b.pin:
+					result[tile]=side
+					break
+	return result
+
+func refresh_pipes(b:B)->void:
+	if not pipe_end(b):return
+	fluid_dirty=true
+	_update_sockets(b)
+	for c in footprint(b.type,b.cell):
+		for dir in DIRS:
+			var p:B=grid.get(World.wc(c+dir))
+			if p!=null and p.beh=="pipe":_update_arms(p)
+
 func _pipe_neighbors(b: B) -> Array:
 	var out := []
 	var mine := footprint(b.type, b.cell)
@@ -4531,6 +4676,8 @@ func _pipe_neighbors(b: B) -> Array:
 			var nb = grid.get(nc)
 			if nb == null or nb == b or nb.dead or not (is_pipe(nb) or pipe_end(nb)):
 				continue
+			if pipe_end(nb) and nb.cfg.get("fluid_ports",false) and not fluid_ports(nb).has(c):continue
+			if pipe_end(b) and b.cfg.get("fluid_ports",false) and not fluid_ports(b).has(nc):continue
 			out.append([nb, s])
 	return out
 

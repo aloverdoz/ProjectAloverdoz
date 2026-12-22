@@ -291,7 +291,8 @@
   "behavior": "belt",
   "cost": {
    "steel": 1,
-   "motor": 1
+   "motor": 1,
+   "rubber": 1
   },
   "model": "belt_mk3",
   "hp": 120,
@@ -917,7 +918,8 @@
   "cost": {
    "iron_plate": 4,
    "glass": 2,
-   "medkit": 1
+   "medkit": 1,
+   "modular_frame": 2
   },
   "model": "medbay",
   "hp": 300,
@@ -947,7 +949,8 @@
   "cost": {
    "steel": 2,
    "crystal": 1,
-   "wire": 4
+   "wire": 4,
+   "modular_frame": 1
   },
   "model": "boost_beacon",
   "hp": 200,
@@ -1020,7 +1023,8 @@
   "behavior": "decor",
   "cost": {
    "crystal": 2,
-   "monster_core": 1
+   "monster_core": 1,
+   "modular_frame": 1
   },
   "model": "monster_portal",
   "hp": 400,
@@ -1069,7 +1073,8 @@
   "behavior": "decor",
   "cost": {
    "iron_ingot": 2,
-   "wire": 2
+   "wire": 2,
+   "modular_frame": 1
   },
   "model": "siren",
   "hp": 150,
@@ -1116,7 +1121,8 @@
   "behavior": "decor",
   "cost": {
    "stone": 10,
-   "iron_ingot": 4
+   "iron_ingot": 4,
+   "modular_frame": 2
   },
   "model": "wood_boiler",
   "hp": 250,
@@ -1142,7 +1148,8 @@
   "behavior": "decor",
   "cost": {
    "plank": 4,
-   "berry": 3
+   "berry": 3,
+   "modular_frame": 1
   },
   "model": "garden_bed",
   "hp": 100,
@@ -1167,7 +1174,8 @@
   "cost": {
    "copper_ingot": 8,
    "circuit": 2,
-   "steel": 2
+   "steel": 2,
+   "modular_frame": 1
   },
   "model": "tesla",
   "hp": 500,
@@ -1196,7 +1204,8 @@
   "behavior": "decor",
   "cost": {
    "iron_plate": 1,
-   "sulfur": 2
+   "sulfur": 2,
+   "modular_frame": 1
   },
   "model": "trap_mine",
   "hp": 60,
@@ -1230,7 +1239,8 @@
   "behavior": "decor",
   "cost": {
    "iron_ingot": 6,
-   "gear": 2
+   "gear": 2,
+   "modular_frame": 2
   },
   "model": "recycler",
   "hp": 300,
@@ -1323,7 +1333,7 @@
  },
  "oil_pump": {
   "name": "Нефтяной насос",
-  "desc": "Качалка: ставится на нефтяное пятно (чёрное на земле и на карте) и качает 60 единиц нефти в минуту в трубы рядом.",
+  "desc": "Нефть · 60 ед./мин на обычной залежи. Скорость зависит от качества. Улучшение ставится поверх старого насоса.",
   "category": "fluids",
   "behavior": "miner",
   "cost": {
@@ -1407,7 +1417,7 @@
  },
  "refinery": {
   "name": "Нефтезавод",
-  "desc": "Перерабатывает нефть в топливо, пластик и резину. Жидкости подаются и забираются трубами, пластик и резина выходят на ленту.",
+  "desc": "Пластик и резина дают также топливо. Отведите его трубой со стороны стрелки. Перегонка топлива даёт кокс для ленты. Оба выхода должны иметь свободное место.",
   "category": "fluids",
   "behavior": "crafter",
   "cost": {
@@ -1520,7 +1530,8 @@
    "steel": 12,
    "motor": 4,
    "circuit": 4,
-   "concrete": 6
+   "concrete": 6,
+   "modular_frame": 2
   },
   "model": "miner_mk3",
   "hp": 600,
@@ -1548,7 +1559,8 @@
    "motor": 6,
    "circuit": 8,
    "battery": 4,
-   "plastic": 10
+   "plastic": 10,
+   "pcb": 2
   },
   "model": "miner_mk4",
   "hp": 750,
@@ -1576,7 +1588,8 @@
    "circuit": 12,
    "battery": 8,
    "crystal": 10,
-   "monster_core": 2
+   "monster_core": 2,
+   "ai_module": 2
   },
   "model": "miner_mk5",
   "hp": 900,
@@ -1601,7 +1614,8 @@
   "behavior": "belt",
   "cost": {
    "steel": 1,
-   "plastic": 1
+   "plastic": 1,
+   "stainless_steel": 1
   },
   "model": "belt_mk4",
   "hp": 140,
@@ -1621,7 +1635,8 @@
   "cost": {
    "steel": 1,
    "plastic": 1,
-   "circuit": 1
+   "circuit": 1,
+   "titanium_ingot": 1
   },
   "model": "belt_mk5",
   "hp": 160,
@@ -1662,7 +1677,8 @@
   "cost": {
    "steel": 2,
    "plastic": 1,
-   "rubber": 1
+   "rubber": 1,
+   "stainless_steel": 1
   },
   "model": "pipe_mk4",
   "hp": 140,
@@ -1685,7 +1701,8 @@
   "cost": {
    "steel": 3,
    "plastic": 2,
-   "crystal": 1
+   "crystal": 1,
+   "titanium_ingot": 1
   },
   "model": "pipe_mk5",
   "hp": 160,
@@ -1701,7 +1718,7 @@
  },
  "research_lab": {
   "name": "Лаборатория",
-  "desc": "Один опыт требует 40 машинного масла и 20 обломков брони за 4 очка, 5 ядер за 25 очков или 30 железных слитков за 2 очка.",
+  "desc": "20 машинного масла и 10 обломков брони дают 4 очка, 5 ядер — 50 очков, 15 железных слитков — 2 очка.",
   "category": "special",
   "behavior": "decor",
   "cost": {
@@ -1720,8 +1737,8 @@
    {
     "type": "research",
     "in": {
-     "goo": 40,
-     "chitin": 20
+     "goo": 20,
+     "chitin": 10
     },
     "points": 4,
     "time": 20.0,
@@ -1732,14 +1749,14 @@
     "in": {
      "monster_core": 5
     },
-    "points": 25,
+    "points": 50,
     "time": 40.0,
     "needs_power": true
    },
    {
     "type": "research",
     "in": {
-     "iron_ingot": 30
+     "iron_ingot": 15
     },
     "points": 2,
     "time": 30.0,
@@ -1761,7 +1778,8 @@
   "cost": {
    "iron_plate": 20,
    "motor": 4,
-   "rubber": 4
+   "rubber": 4,
+   "modular_frame": 1
   },
   "model": "rover",
   "hp": 400,
@@ -1782,7 +1800,8 @@
   "cost": {
    "iron_plate": 10,
    "circuit": 4,
-   "motor": 2
+   "motor": 2,
+   "modular_frame": 2
   },
   "model": "drone_port",
   "hp": 250,
@@ -1819,7 +1838,8 @@
   "behavior": "decor",
   "cost": {
    "iron_plate": 10,
-   "circuit": 2
+   "circuit": 2,
+   "modular_frame": 2
   },
   "model": "drone_dock",
   "hp": 250,
@@ -1856,7 +1876,8 @@
   "cost": {
    "iron_plate": 16,
    "motor": 2,
-   "gear": 6
+   "gear": 6,
+   "modular_frame": 2
   },
   "model": "truck_station",
   "hp": 300,
@@ -1892,7 +1913,8 @@
   "behavior": "decor",
   "cost": {
    "iron_plate": 12,
-   "gear": 4
+   "gear": 4,
+   "modular_frame": 2
   },
   "model": "truck_depot",
   "hp": 300,
@@ -1929,7 +1951,8 @@
   "cost": {
    "iron_plate": 14,
    "circuit": 6,
-   "motor": 3
+   "motor": 3,
+   "modular_frame": 2
   },
   "model": "drone_hub",
   "hp": 260,
@@ -2150,7 +2173,8 @@
   "cost": {
    "steel": 20,
    "circuit": 12,
-   "crystal": 6
+   "crystal": 6,
+   "modular_frame": 1
   },
   "model": "laser_turret",
   "hp": 2500,
@@ -2175,7 +2199,8 @@
   "cost": {
    "steel": 12,
    "circuit": 8,
-   "crystal": 4
+   "crystal": 4,
+   "pcb": 2
   },
   "model": "teleporter",
   "hp": 1200,
@@ -2199,7 +2224,8 @@
   "cost": {
    "steel": 40,
    "circuit": 20,
-   "crystal": 12
+   "crystal": 12,
+   "ai_module": 2
   },
   "model": "antimatter_gen",
   "hp": 3000,
@@ -2354,7 +2380,8 @@
   "cost": {
    "steel": 20,
    "circuit": 8,
-   "motor": 4
+   "motor": 4,
+   "modular_frame": 1
   },
   "model": "missile_turret",
   "hp": 1300,
@@ -2381,7 +2408,8 @@
   "cost": {
    "steel": 10,
    "circuit": 6,
-   "crystal": 2
+   "crystal": 2,
+   "modular_frame": 1
   },
   "model": "flame_turret",
   "hp": 900,
@@ -2456,7 +2484,8 @@
    "steel": 30,
    "circuit": 20,
    "crystal": 6,
-   "battery": 4
+   "battery": 4,
+   "modular_frame": 2
   },
   "model": "barrier_large",
   "hp": 2500,
@@ -2544,7 +2573,8 @@
   "cost": {
    "iron_plate": 12,
    "circuit": 4,
-   "motor": 2
+   "motor": 2,
+   "modular_frame": 2
   },
   "params": {
    "power": 6,
@@ -2593,7 +2623,8 @@
    "aluminum_casing": 4,
    "motor": 4,
    "circuit": 6,
-   "steel": 8
+   "steel": 8,
+   "pcb": 2
   },
   "model": "centrifuge",
   "hp": 400,
@@ -2620,7 +2651,8 @@
    "concrete": 60,
    "aluminum_casing": 20,
    "circuit": 30,
-   "motor": 10
+   "motor": 10,
+   "ai_module": 2
   },
   "model": "nuclear_reactor",
   "hp": 3000,
@@ -2648,7 +2680,8 @@
   "cost": {
    "concrete": 20,
    "steel": 10,
-   "aluminum_sheet": 6
+   "aluminum_sheet": 6,
+   "pcb": 1
   },
   "model": "waste_storage",
   "hp": 800,
@@ -2668,7 +2701,8 @@
    "steel": 10,
    "aluminum_sheet": 6,
    "motor": 2,
-   "circuit": 4
+   "circuit": 4,
+   "pcb": 2
   },
   "model": "decon_station",
   "hp": 400,
@@ -2733,7 +2767,8 @@
    "steel": 60,
    "aluminum_sheet": 30,
    "circuit": 40,
-   "concrete": 40
+   "concrete": 40,
+   "pcb": 2
   },
   "model": "ufo_pad",
   "hp": 1500,
@@ -2775,7 +2810,8 @@
    "steel": 60,
    "superconductor": 10,
    "circuit": 30,
-   "aluminum_casing": 20
+   "aluminum_casing": 20,
+   "ai_module": 2
   },
   "model": "exotic_forge",
   "hp": 900,
@@ -2828,7 +2864,8 @@
    "quantum_core": 2,
    "stellar_alloy": 10,
    "circuit": 40,
-   "motor": 10
+   "motor": 10,
+   "superconductor": 2
   },
   "model": "quantum_assembler",
   "hp": 800,
@@ -2854,7 +2891,8 @@
    "concrete": 500,
    "steel": 400,
    "stellar_alloy": 50,
-   "superconductor": 100
+   "superconductor": 100,
+   "quantum_processor": 2
   },
   "model": "star_gate",
   "hp": 20000,
@@ -3559,7 +3597,8 @@
   "cost": {
    "iron_plate": 20,
    "circuit": 6,
-   "motor": 3
+   "motor": 3,
+   "modular_frame": 2
   },
   "params": {
    "power": 30,
@@ -3586,7 +3625,8 @@
   "cost": {
    "steel": 20,
    "circuit": 12,
-   "motor": 6
+   "motor": 6,
+   "pcb": 2
   },
   "params": {
    "power": 70,
@@ -3670,7 +3710,8 @@
    "steel": 8,
    "wire": 10,
    "circuit": 4,
-   "plastic": 4
+   "plastic": 4,
+   "rubber": 1
   },
   "model": "pole_mk3",
   "hp": 220,
@@ -3694,7 +3735,8 @@
    "steel": 12,
    "circuit": 8,
    "battery": 2,
-   "plastic": 6
+   "plastic": 6,
+   "stainless_steel": 1
   },
   "model": "pole_mk4",
   "hp": 280,
@@ -3718,7 +3760,8 @@
    "steel": 20,
    "circuit": 12,
    "crystal": 6,
-   "monster_core": 1
+   "monster_core": 1,
+   "titanium_ingot": 1
   },
   "model": "pole_mk5",
   "hp": 340,
@@ -3803,7 +3846,8 @@
   "cost": {
    "steel": 6,
    "quantum_shard": 2,
-   "circuit": 10
+   "circuit": 10,
+   "superconductor": 1
   },
   "params": {
    "slots": 30,
@@ -3820,7 +3864,8 @@
   "cost": {
    "steel": 10,
    "circuit": 8,
-   "quantum_shard": 2
+   "quantum_shard": 2,
+   "superconductor": 1
   },
   "model": "entangled_pole",
   "hp": 400,
@@ -3914,7 +3959,8 @@
   "desc": "Поднимает или опускает предметы между землёй и фундаментом: 240 предметов в минуту, как конвейер Mk3.",
   "cost": {
    "steel": 4,
-   "motor": 1
+   "motor": 1,
+   "rubber": 1
   },
   "params": {
    "per_min": 240,
@@ -3936,7 +3982,8 @@
   "cost": {
    "steel": 4,
    "plastic": 4,
-   "motor": 1
+   "motor": 1,
+   "stainless_steel": 1
   },
   "params": {
    "per_min": 480,
@@ -3959,7 +4006,8 @@
    "steel": 4,
    "plastic": 4,
    "circuit": 4,
-   "motor": 1
+   "motor": 1,
+   "titanium_ingot": 1
   },
   "params": {
    "per_min": 960,
@@ -4168,7 +4216,8 @@
    "steel_beam": 60,
    "concrete": 90,
    "circuit": 40,
-   "motor": 15
+   "motor": 15,
+   "modular_frame": 2
   },
   "model": "warehouse_3",
   "hp": 1900,
@@ -4189,7 +4238,8 @@
    "aluminum_sheet": 150,
    "concrete": 200,
    "computer": 25,
-   "superconductor": 20
+   "superconductor": 20,
+   "ai_module": 2
   },
   "model": "warehouse_4",
   "hp": 2500,
@@ -4200,5 +4250,92 @@
   "sounds": {},
   "size0": 1,
   "layout1": 2
+ },
+ "oil_pump_mk4": {
+  "name": "Нефтяной насос Mk4",
+  "desc": "Нефть · 480 ед./мин на обычной залежи. Скорость зависит от качества. Улучшение ставится поверх старого насоса.",
+  "category": "fluids",
+  "behavior": "miner",
+  "cost": {
+   "titanium_frame": 2,
+   "pump_unit": 4,
+   "ai_module": 2,
+   "drill_head": 2
+  },
+  "model": "oil_pump",
+  "hp": 900,
+  "size": 3,
+  "params": {
+   "period": 0.125,
+   "power": 320,
+   "any_ground": true,
+   "extracts": "fluid",
+   "pipes": true,
+   "tune": "pressure",
+   "tier": 4,
+   "rate_mult": 8
+  },
+  "sounds": {
+   "work": "work_pump"
+  },
+  "size0": 2
+ },
+ "oil_pump_mk2": {
+  "name": "Нефтяной насос Mk2",
+  "desc": "Нефть · 120 ед./мин на обычной залежи. Скорость зависит от качества. Улучшение ставится поверх старого насоса.",
+  "category": "fluids",
+  "behavior": "miner",
+  "cost": {
+   "steel_pipe": 12,
+   "valve": 4,
+   "motor": 3,
+   "rubber": 6
+  },
+  "model": "oil_pump",
+  "hp": 600,
+  "size": 3,
+  "params": {
+   "period": 0.5,
+   "power": 80,
+   "any_ground": true,
+   "extracts": "fluid",
+   "pipes": true,
+   "tune": "pressure",
+   "tier": 2,
+   "rate_mult": 2
+  },
+  "sounds": {
+   "work": "work_pump"
+  },
+  "size0": 2
+ },
+ "oil_pump_mk3": {
+  "name": "Нефтяной насос Mk3",
+  "desc": "Нефть · 240 ед./мин на обычной залежи. Скорость зависит от качества. Улучшение ставится поверх старого насоса.",
+  "category": "fluids",
+  "behavior": "miner",
+  "cost": {
+   "stainless_steel": 12,
+   "pump_unit": 3,
+   "hydraulics": 2,
+   "computer": 1
+  },
+  "model": "oil_pump",
+  "hp": 750,
+  "size": 3,
+  "params": {
+   "period": 0.25,
+   "power": 160,
+   "any_ground": true,
+   "extracts": "fluid",
+   "pipes": true,
+   "tune": "pressure",
+   "tier": 3,
+   "rate_mult": 4
+  },
+  "sounds": {
+   "work": "work_pump"
+  },
+  "size0": 2
  }
 }

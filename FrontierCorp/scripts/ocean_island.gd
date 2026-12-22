@@ -174,7 +174,7 @@ static func ring_price(n: int) -> Dictionary:
 	if overrides.has(str(n)): return overrides[str(n)]
 	var rows: Array = DB.setting("shore_row_costs",DEFAULT_ROWS)
 	if rows.is_empty(): rows=DEFAULT_ROWS
-	var tier := ceili(maxi(n,1) / 10.0)
+	var tier := ceili(maxi(n,1) / 15.0)
 	var index:=clampi(tier-1,0,rows.size()-1)
 	var result: Dictionary = rows[index].duplicate()
 	# Later rows keep the industrial mix, with a gradually increasing surcharge.

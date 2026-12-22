@@ -2815,7 +2815,7 @@ func area_targets(rect: Rect2i) -> Array:
 	var targets := []
 	var bases := []
 	for b in factory.all:
-		if b.dead or b == factory.hq or b.type == "shore_cache" or b.p("landmark", false) or b.p("wild", false): continue
+		if b.dead or b == factory.hq or b.type == "shore_cache" or factory.protected_site(b) or b.p("wild", false): continue
 		if not rect.intersects(Rect2i(b.cell,Vector2i.ONE*b.size)): continue
 		if Net.active() and Net._self().deny("demolish", {"cell":b.cell}, Net._self().nick) != "": continue
 		if b.beh == "foundation":
@@ -2845,7 +2845,7 @@ func dismantle_selection(targets: Array, obstacles: Array) -> void:
 		if world.nodes.get(node.cell) == node and area_clearable(node):
 			cmd("demolish", {"cell":node.cell, "area_obstacle":node.res})
 	for b in targets:
-		if b.dead or b == factory.hq or b.p("landmark", false): continue
+		if b.dead or b == factory.hq or factory.protected_site(b): continue
 		if not Net.is_client() and factory.building_at(b.cell) != b: continue
 		cmd("demolish", {"cell":b.cell, "area_type":b.type})
 
@@ -3743,16 +3743,20 @@ func _cmd_impl(name: String, a: Dictionary):
 					world.remove_node(a.cell)
 				return
 			var b = factory.building_at(a.cell)
-			if a.has("area_type") and (b == null or b.type != a.area_type or b.type == "shore_cache" or b.p("wild", false) or b.p("landmark", false)): return
+			if a.has("area_type") and (b == null or b.type != a.area_type or b.type == "shore_cache" or b.p("wild", false) or factory.protected_site(b)): return
 			if b != null and b.beh == "foundation" and factory.found_why(b) != "":
 				notify(factory.found_why(b), Color(1, 0.7, 0.4))
 				return
-			if b != null and b != factory.hq:
+			if b != null and factory.protected_site(b):
+				notify("Этот объект нельзя разобрать",Color.ORANGE)
+				return
+			if b != null and not b.dead:
 				if a.has("area_type"):
 					factory.deconstruct(b)
 					return
-				factory.sink_out(b)  # 1.3: разбирается — оседает и уходит в землю
 				factory.deconstruct(b)
+				if not b.dead:return
+				factory.sink_out(b)
 				fx.dirt(b.center(), 0.5 + 0.2 * b.size)
 				if b.size>1:fx.puff(b.center()+Vector3.UP*.65,"sparks",.9)
 				fx.chips(b.center() + Vector3(0, 0.8, 0), Color(0.6, 0.55, 0.5))
@@ -3810,8 +3814,10 @@ func _cmd_impl(name: String, a: Dictionary):
 			return _cmd_impl("place", {"type": "mole_junction", "cell": jcell, "dir": jdir})
 		"bcfg":
 			# настройки умного разделителя / соединителя, ручка тонкой настройки
+			var old_ports:bool=a.b.cfg.get("fluid_ports",false)
 			var keep_q = a.b.cfg.get("qpair")
 			a.b.cfg = a.cfg.duplicate(true)
+			if old_ports!=a.b.cfg.get("fluid_ports",false): factory.refresh_pipes(a.b)
 			if a.b.beh=="hq_link":factory.bus_rev=-1
 			a.b.blocked_since = -1.0
 			a.b.overflow_since = -1.0
@@ -5484,6 +5490,8 @@ func load_game(data: Dictionary) -> void:
 		if island != null and nb.type == "campfire" and nb.bstate.get("extinguished",false):
 			island.fire_visual(nb,false)
 	factory.loading = false
+	for pump in factory.all:
+		if pump.cfg.get("fluid_ports",false):factory.refresh_pipes(pump)
 	carriers.restore_flights(data.get("carriers", []))
 	# провода: в старых сохранениях их нет — подключаем всё само
 	factory.links.clear()

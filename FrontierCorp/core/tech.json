@@ -211,17 +211,17 @@
    "recipes": [
     "stim_power",
     "circuit",
-    "motor",
     "stim_core",
     "canister",
-    "circuit_plastic",
     "climate_suit",
     "circuit_dense"
    ]
   },
   "requires": [
    "t_mining",
-   "t_workshop"
+   "t_workshop",
+   "t_tooling",
+   "t_found"
   ],
   "credits": 300
  },
@@ -305,9 +305,9 @@
   "icon": "miner_mk2",
   "desc": "Бур, плавильня и сборщик Mk2, лента Mk2. Ставятся прямо поверх старых.",
   "cost": {
-   "steel": 30,
-   "circuit": 10,
-   "motor": 4
+   "motor": 3,
+   "circuit": 6,
+   "modular_frame": 4
   },
   "unlocks": {
    "buildings": [
@@ -321,7 +321,8 @@
    ]
   },
   "requires": [
-   "t_coal"
+   "t_coal",
+   "t_steel2"
   ],
   "research": 10,
   "credits": 1200
@@ -357,9 +358,10 @@
   "icon": "oil_pump",
   "desc": "На карте появляются нефтяные пятна. Качалки, трубы, баки, нефтезавод, упаковщик и топливный генератор.",
   "cost": {
-   "steel": 40,
-   "motor": 8,
-   "circuit": 10
+   "valve": 6,
+   "motor": 4,
+   "steel_pipe": 12,
+   "circuit": 6
   },
   "unlocks": {
    "buildings": [
@@ -368,6 +370,9 @@
     "refinery",
     "packager",
     "fuel_generator"
+   ],
+   "recipes": [
+    "circuit_plastic"
    ]
   },
   "requires": [
@@ -408,11 +413,12 @@
   "tier": 4,
   "order": 0,
   "icon": "belt_mk3",
-  "desc": "Бур Mk3, лента Mk3 (240 в минуту), трубы Mk2 и Mk3 (600 и 900 в минуту).",
+  "desc": "Бур Mk3, лента Mk3 (240 в минуту), трубы Mk2 и Mk3 (600 и 900 в минуту). Нефтяной насос Mk2.",
   "cost": {
-   "steel": 40,
-   "motor": 10,
-   "plastic": 20
+   "plastic": 16,
+   "rubber": 12,
+   "motor": 4,
+   "modular_frame": 4
   },
   "unlocks": {
    "buildings": [
@@ -421,11 +427,13 @@
     "miner_mk3",
     "pipe_mk3",
     "pole_mk3",
-    "lift_mk3"
+    "lift_mk3",
+    "oil_pump_mk2"
    ]
   },
   "requires": [
-   "t_oil"
+   "t_oil",
+   "t_geo2"
   ],
   "research": 30,
   "credits": 3500
@@ -437,9 +445,10 @@
   "icon": "medbay",
   "desc": "Медпункт, маяк ускорения, торговый терминал и другие здания из блоков поведения.",
   "cost": {
-   "circuit": 10,
-   "steel": 10,
-   "glass": 10
+   "rubber": 8,
+   "circuit": 8,
+   "valve": 4,
+   "plastic": 8
   },
   "unlocks": {
    "buildings": [
@@ -452,10 +461,15 @@
     "tesla",
     "trap_mine",
     "recycler"
+   ],
+   "recipes": [
+    "synth_core"
    ]
   },
   "requires": [
-   "t_power"
+   "t_power",
+   "t_oil",
+   "t_geo2"
   ],
   "credits": 3500
  },
@@ -464,12 +478,12 @@
   "tier": 5,
   "order": 0,
   "icon": "miner_mk4",
-  "desc": "Плазменный бур Mk4, лента Mk4 (480 в минуту) и труба Mk4 (1200 в минуту).",
+  "desc": "Плазменный бур Mk4, лента Mk4 (480 в минуту) и труба Mk4 (1200 в минуту). Нефтяной насос Mk3.",
   "cost": {
-   "steel": 80,
-   "circuit": 30,
-   "battery": 10,
-   "plastic": 40
+   "computer": 3,
+   "pump_unit": 3,
+   "pcb": 12,
+   "stainless_steel": 18
   },
   "unlocks": {
    "buildings": [
@@ -478,12 +492,14 @@
     "pipe_mk4",
     "builder_bay_mk2",
     "pole_mk4",
-    "lift_mk4"
+    "lift_mk4",
+    "oil_pump_mk3"
    ]
   },
   "requires": [
    "t_mk3",
-   "t_chem"
+   "t_chem",
+   "t_electro"
   ],
   "credits": 10000,
   "research": 60
@@ -493,12 +509,12 @@
   "tier": 6,
   "order": 0,
   "icon": "miner_mk5",
-  "desc": "Квантовый бур Mk5, лента Mk5 (960 в минуту) и труба Mk5 (1800 в минуту). В мирной игре купите 10 ядер монстра за 100 купонов в магазине утилизации.",
+  "desc": "Квантовый бур Mk5, лента Mk5 (960 в минуту) и труба Mk5 (1800 в минуту). Нефтяной насос Mk4.",
   "cost": {
-   "steel": 150,
-   "circuit": 60,
-   "crystal": 40,
-   "monster_core": 10
+   "drill_head": 6,
+   "titanium_frame": 3,
+   "ai_module": 4,
+   "computer": 5
   },
   "unlocks": {
    "buildings": [
@@ -507,11 +523,13 @@
     "pipe_mk5",
     "pole_mk5",
     "lift_mk5",
-    "warehouse_4"
+    "warehouse_4",
+    "oil_pump_mk4"
    ]
   },
   "requires": [
-   "t_mk4"
+   "t_mk4",
+   "t_geo3"
   ],
   "credits": 30000,
   "research": 150
@@ -523,9 +541,10 @@
   "icon": "plasma_turret",
   "desc": "Плазменная турель: очень сильная, на энергии, молния бьёт ещё двоих.",
   "cost": {
-   "steel": 60,
-   "circuit": 30,
-   "crystal": 15
+   "battery": 6,
+   "plastic": 12,
+   "circuit": 10,
+   "crystal": 5
   },
   "unlocks": {
    "buildings": [
@@ -534,7 +553,9 @@
   },
   "requires": [
    "t_laser",
-   "t_mk2"
+   "t_mk2",
+   "t_oil",
+   "t_geo2"
   ],
   "research": 40,
   "credits": 3000
@@ -546,9 +567,9 @@
   "icon": "teleporter",
   "desc": "Телепорт: поставьте два и больше — в окне «Перенестись».",
   "cost": {
-   "steel": 50,
-   "circuit": 30,
-   "crystal": 15
+   "computer": 3,
+   "pcb": 10,
+   "crystal": 12
   },
   "unlocks": {
    "buildings": [
@@ -556,7 +577,8 @@
    ]
   },
   "requires": [
-   "t_transport"
+   "t_transport",
+   "t_electro"
   ],
   "research": 60,
   "credits": 8000
@@ -568,10 +590,9 @@
   "icon": "antimatter_gen",
   "desc": "Генератор антиматерии: 400 энергии без топлива.",
   "cost": {
-   "steel": 120,
-   "circuit": 50,
-   "crystal": 40,
-   "battery": 20
+   "titanium_frame": 3,
+   "ai_module": 5,
+   "crystal": 20
   },
   "unlocks": {
    "buildings": [
@@ -579,7 +600,8 @@
    ]
   },
   "requires": [
-   "t_mk4"
+   "t_mk4",
+   "t_geo3"
   ],
   "research": 120,
   "credits": 25000
@@ -591,9 +613,10 @@
   "icon": "rover",
   "desc": "Вездеход, дроны и грузовики: перевозка предметов между частями базы без лент.",
   "cost": {
-   "iron_plate": 40,
-   "motor": 10,
-   "circuit": 10
+   "motor": 5,
+   "rubber": 12,
+   "modular_frame": 6,
+   "circuit": 8
   },
   "unlocks": {
    "buildings": [
@@ -609,7 +632,9 @@
    ]
   },
   "requires": [
-   "t_power"
+   "t_power",
+   "t_oil",
+   "t_geo2"
   ],
   "research": 15,
   "credits": 3500
@@ -636,7 +661,8 @@
   "requires": [
    "t_defense",
    "t_coal",
-   "t_workshop"
+   "t_workshop",
+   "t_steel2"
   ],
   "credits": 500
  },
@@ -672,10 +698,10 @@
   "icon": "missile_turret",
   "desc": "Ракетная установка, плазменный огнемёт и большой энергощит.",
   "cost": {
-   "steel": 60,
-   "circuit": 40,
-   "crystal": 10,
-   "battery": 6
+   "rubber": 8,
+   "motor": 5,
+   "battery": 6,
+   "modular_frame": 4
   },
   "unlocks": {
    "buildings": [
@@ -687,7 +713,9 @@
   "requires": [
    "t_def3",
    "t_laser",
-   "t_chem"
+   "t_chem",
+   "t_oil",
+   "t_geo2"
   ],
   "research": 20,
   "credits": 3000
@@ -729,9 +757,10 @@
   "icon": "alunite",
   "desc": "Залежи алунита. Раствор глинозёма → алюминиевый лом → слитки, листы и корпуса. Защитный костюм.",
   "cost": {
-   "steel": 50,
-   "plastic": 20,
-   "circuit": 20
+   "plastic": 16,
+   "rubber": 8,
+   "motor": 4,
+   "valve": 6
   },
   "unlocks": {
    "recipes": [
@@ -756,9 +785,9 @@
   "icon": "uranium_ore",
   "desc": "Урановые залежи (радиоактивны!), жёлтый кек, центрифуга, хранилище отходов, дезактивация.",
   "cost": {
-   "aluminum_sheet": 40,
-   "circuit": 30,
-   "steel": 60
+   "aluminum_casing": 10,
+   "computer": 4,
+   "lead_ingot": 15
   },
   "unlocks": {
    "buildings": [
@@ -774,7 +803,8 @@
    ]
   },
   "requires": [
-   "t_aluminum"
+   "t_aluminum",
+   "t_electro"
   ],
   "research": 45,
   "credits": 8000
@@ -786,9 +816,10 @@
   "icon": "nuclear_reactor",
   "desc": "АЭС: огромная энергия, если правильно настроить охлаждение, загрузку и стержни. Переработка отходов.",
   "cost": {
-   "aluminum_casing": 30,
+   "aluminum_casing": 12,
    "enriched_uranium": 10,
-   "circuit": 50
+   "ai_module": 3,
+   "turbine": 3
   },
   "unlocks": {
    "buildings": [
@@ -800,7 +831,8 @@
    ]
   },
   "requires": [
-   "t_uranium"
+   "t_uranium",
+   "t_geo3"
   ],
   "research": 60,
   "credits": 25000
@@ -852,9 +884,9 @@
   "icon": "ufo_pad",
   "desc": "Посадочная площадка НЛО: обмен товаров на экзотику по плавающим ценам.",
   "cost": {
-   "aluminum_sheet": 40,
-   "circuit": 60,
-   "steel": 60
+   "aluminum_sheet": 20,
+   "computer": 5,
+   "hydraulics": 5
   },
   "unlocks": {
    "buildings": [
@@ -863,7 +895,8 @@
   },
   "requires": [
    "t_transport",
-   "t_aluminum"
+   "t_aluminum",
+   "t_electro"
   ],
   "research": 40,
   "credits": 8000
@@ -929,9 +962,10 @@
   "icon": "quantum_assembler",
   "desc": "Квантовые ядра, хроношестерни, квантовый сборщик.",
   "cost": {
-   "void_crystal": 20,
-   "superconductor": 40,
-   "circuit": 200
+   "ai_module": 5,
+   "superconductor": 20,
+   "void_crystal": 10,
+   "titanium_frame": 3
   },
   "unlocks": {
    "buildings": [
@@ -944,7 +978,8 @@
   },
   "requires": [
    "t_exotic",
-   "t_mk5"
+   "t_mk5",
+   "t_geo3"
   ],
   "research": 90,
   "credits": 60000
@@ -982,7 +1017,8 @@
   "cost": {
    "antimatter_cell": 10,
    "dark_lens": 2,
-   "quantum_core": 30
+   "quantum_core": 30,
+   "quantum_processor": 2
   },
   "unlocks": {
    "buildings": [
@@ -990,7 +1026,8 @@
    ]
   },
   "requires": [
-   "t_antimatter2"
+   "t_antimatter2",
+   "t_geo4"
   ],
   "research": 200,
   "credits": 400000
@@ -1057,14 +1094,15 @@
   "icon": "assembler",
   "desc": "Объединение 4: уровень 5 и составные здания из 5 частей.",
   "cost": {
-   "steel": 60,
-   "circuit": 30,
-   "battery": 6
+   "hydraulics": 4,
+   "computer": 2,
+   "heavy_frame": 2
   },
   "unlocks": {},
   "requires": [
    "t_fuse3",
-   "t_chem"
+   "t_chem",
+   "t_electro"
   ],
   "research": 40,
   "credits": 8000
@@ -1133,7 +1171,7 @@
   "tier": 2,
   "order": 8,
   "icon": "bearing",
-  "desc": "Коксовая печь, дробилка (+50% металла), смеситель, производитель. Балки, трубы, листы, подшипники, роторы и статоры, рамы, клапаны, поршни. Стальная кирка и тесак.",
+  "desc": "Коксовая печь, дробилка (+50% металла), смеситель, производитель. Балки, трубы, листы, подшипники, роторы и статоры, рамы, клапаны, поршни. Стальная кирка и тесак. Сборка мотора из ротора, статора и подшипника.",
   "cost": {
    "steel": 30,
    "bronze_ingot": 20,
@@ -1170,18 +1208,19 @@
     "crushed_copper",
     "crushed_tin",
     "d17_steel_coke",
-    "d17_motor",
     "d17_iron_crushed",
     "d17_copper_crushed",
     "d17_tin_crushed",
     "d17_concrete_mix",
     "steel_pickaxe",
-    "steel_cleaver"
+    "steel_cleaver",
+    "motor"
    ]
   },
   "requires": [
    "t_coal",
-   "t_metal"
+   "t_metal",
+   "t_tooling"
   ],
   "research": 15,
   "credits": 600
@@ -1219,9 +1258,10 @@
   "icon": "pcb",
   "desc": "Дуговая печь и чистый цех: кремний, золотая проволока, печатные платы, микросхемы вдвое выгоднее. Нержавейка, свинец, аккумуляторы, насосный узел, гидравлика, компьютеры, консервы, взрывчатка, противогаз.",
   "cost": {
-   "steel_sheet": 20,
-   "copper_ingot": 40,
-   "gold_ore": 10
+   "steel_sheet": 8,
+   "plastic": 12,
+   "gold_ore": 6,
+   "valve": 4
   },
   "unlocks": {
    "buildings": [
@@ -1248,7 +1288,8 @@
     "gas_mask",
     "ration",
     "antirad",
-    "d17_gas_canister"
+    "d17_gas_canister",
+    "d17_motor"
    ]
   },
   "requires": [
@@ -1347,9 +1388,9 @@
   "icon": "quantum_portal",
   "desc": "Квантовый портал: жилы в суперпозиции (схлопываются, когда на них смотрят), запутанные ящики и станции, квантовые тени.",
   "cost": {
-   "enriched_uranium": 20,
-   "superconductor": 30,
-   "circuit": 150
+   "enriched_uranium": 12,
+   "superconductor": 15,
+   "computer": 8
   },
   "unlocks": {
    "buildings": [
@@ -1360,7 +1401,8 @@
   },
   "requires": [
    "t_nuclear",
-   "t_mk5"
+   "t_mk5",
+   "t_exotic"
   ],
   "credits": 80000,
   "research": 180
@@ -1370,7 +1412,8 @@
   "desc": "Транспорт на 20 единиц груза за рейс.",
   "tier": 2,
   "requires": [
-   "t_logistics"
+   "t_logistics",
+   "t_steel2"
   ],
   "research": 10,
   "credits": 160,
@@ -1409,13 +1452,15 @@
   "desc": "Транспорт на 60 единиц груза за рейс.",
   "tier": 4,
   "requires": [
-   "t_geo2"
+   "t_geo2",
+   "t_oil"
   ],
   "research": 20,
   "credits": 320,
   "cost": {
-   "computer": 2,
-   "hydraulics": 3
+   "rubber": 10,
+   "motor": 4,
+   "plastic": 12
   },
   "unlocks": {
    "recipes": [

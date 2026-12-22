@@ -200,7 +200,7 @@ func spawn_one(g,s,row:Array)->bool:
 	s.mob=e
 	e.brood=false
 	e.yaw=atan2(float(d.y),float(-d.x))
-	e.maxhp=250 if g.day_n<50 else (500 if g.day_n<100 else (1000 if g.day_n<150 else 1500))
+	e.maxhp=125 if g.day_n<50 else (250 if g.day_n<100 else (500 if g.day_n<150 else 750))
 	e.hp=e.maxhp if row.size()<14 else minf(e.maxhp,float(row[5]))
 	e.hunting=s.mode!=3
 	return true
