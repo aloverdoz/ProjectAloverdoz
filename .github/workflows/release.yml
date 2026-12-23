@@ -21,4 +21,4 @@ jobs:
           mv new.pck client/FrontierCorp.pck
           (cd client && ARCHIVE=../FrontierCorp-Windows-x64.zip sh ../pack.sh)
           sha256sum -c SHA256.txt
-          gh release upload frontier-ocean-63 FrontierCorp-Windows-x64.zip
+          gh release upload frontier-ocean-63 FrontierCorp-Windows-x64.zip --clobber
