@@ -673,7 +673,8 @@ static var SUB := {
 		["fuel_slots", "Ячеек для топлива", "int", ""],
 		["pollution", "Загрязнение, пока работает", "float", "Пусто — по виду: генератор на топливе 3, бур 1, печь 1.5, машина 0.5. 0 — чистое здание"],
 		["per_min", "Лента: предметов в минуту", "float", "Mk1 — 60, Mk2 — 120, Mk3 — 240, Mk4 — 480, Mk5 — 960. Пусто — правило игры «Скорость лент»"],
-		["rate_mult", "Бур: множитель добычи ×", "float", "Во сколько раз быстрее бура Mk1: Mk2 — 2, Mk3 — 3. Скорость = «в минуту» качества залежи × множитель"],
+		["legendary_rate", "Легендарная залежь, ед./мин", "int", "0 — использовать общий множитель"],
+		["rate_mult", "Бур: множитель добычи ×", "float", "Множитель скорости добычи по качеству залежи. Для легендарной можно задать отдельную скорость."],
 		["tier", "Уровень (Mk)", "int", "Показывается в меню стройки и окне здания. Здание того же вида и размера ставится поверх старого как улучшение"],
 		["in_slots", "Ячеек входа", "int", "Сколько разных видов сырья машина держит (по умолчанию 4)"],
 		["out_slots", "Ячеек выхода", "int", ""],
@@ -1071,7 +1072,7 @@ static var SUB := {
 
 
 const BEH_PARAMS := {
-	"miner": ["no_fusion", "tune", "power", "period", "rate_mult", "tier", "extracts", "water_item", "on_water", "pipes"], "crafter": ["no_fusion", "power", "speed", "fuel", "tier", "in_slots", "out_slots", "pipes", "acid_proof", "tune"], "storage": ["no_fusion", "slots", "rad_shield", "power", "decon_radius", "decon_rate", "decon_per_item", "decon_item", "ufo_pad", "megaproject", "player_market", "outpost"],
+	"miner": ["no_fusion", "tune", "power", "period", "rate_mult", "legendary_rate", "tier", "extracts", "water_item", "on_water", "pipes"], "crafter": ["no_fusion", "power", "speed", "fuel", "tier", "in_slots", "out_slots", "pipes", "acid_proof", "tune"], "storage": ["no_fusion", "slots", "rad_shield", "power", "decon_radius", "decon_rate", "decon_per_item", "decon_item", "ufo_pad", "megaproject", "player_market", "outpost"],
 	"hq": ["slots", "power", "gun_damage", "gun_range", "gun_rate"], "generator": ["no_fusion", "tune", "power", "solar", "wind", "reactor", "fuels", "burn_mult", "fuel_slots", "radius", "pipes", "water_per_min", "on_deposit"],
 	"vehicle": ["speed"], "pole": ["radius", "transfer", "link", "power_trade"], "battery": ["no_fusion", "capacity", "radius"], "turret": ["no_fusion", "tune", "damage", "range", "rate", "ammo", "power", "chain", "chain_range", "splash", "splash_k", "beam_color", "shot_sound"],
 	"light": ["no_fusion", "light_color", "light_range", "power"], "wall": ["low", "gate"], "station": ["station"], "belt": ["per_min", "tier"], "splitter": ["smart", "per_min"], "merger": ["smart", "per_min"],

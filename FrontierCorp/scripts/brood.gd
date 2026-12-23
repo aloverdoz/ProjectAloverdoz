@@ -69,7 +69,7 @@ func packet() -> Dictionary:
 		var record := {"x":n.cell.x,"z":n.cell.y}
 		for k in FIELDS:record[k]=n.get(k)
 		nests.append(record)
-	return {"targets":sea.targets(),"bites":sea.stats(),"override":override_mode,"paused_at":suspended_at,"ships":fleet,"nests":nests,"stamp":clock,"init":initialized,"retry":next_launch}
+	return {"seal_tariff":2,"targets":sea.targets(),"bites":sea.stats(),"override":override_mode,"paused_at":suspended_at,"ships":fleet,"nests":nests,"stamp":clock,"init":initialized,"retry":next_launch}
 
 func restore(data: Dictionary):
 	w=g.world
@@ -103,15 +103,21 @@ func restore(data: Dictionary):
 			n.hp=3000.0*float(n.hp)/float(n.max)
 			n.max=3000.0
 		n.supply=int(n.get("supply",0))
-		if rec.get("quota")==null:n.erase("quota")
-		if not rec.has("quota") and (n.strength>0 or n.supply>0):
-			n.quota=mini([0,1000,1500,2000][clampi(n.span,1,3)],price())
-			if n.supply>=n.quota:
-				n.reserve+=n.supply-n.quota
-				n.supply=0
-				n.strength=1.0
-		n.batch=int(n.batch)
 		n.reserve=int(n.reserve)
+		n.batch=int(n.batch)
+		# Preserve the price tier at the first deposit. Convert a legacy quota once,
+		# including when a host sends the same snapshot more than once.
+		if rec.get("quota")!=null:
+			var stored:=int(rec.quota)
+			n.quota=maxi(1,ceili(stored/5.0) if int(data.get("seal_tariff",1))<2 else stored)
+		elif n.strength>0 or n.supply>0:
+			n.quota=mini([0,200,300,400][clampi(n.span,1,3)],price())
+		else:
+			n.erase("quota")
+		if n.supply>0 and n.supply>=cost(n):
+			n.reserve+=n.supply-cost(n)
+			n.supply=0
+			n.strength=1.0
 		draw_nest(n,idx)
 	var sig := str(data.ships)
 	if sig!=last_fleet:
@@ -369,7 +375,7 @@ func down(n:Dictionary):
 	sync(true)
 
 func price()->int:
-	return 250 if g.day_n<50 else (1000 if g.day_n<=150 else 10000)
+	return 50 if g.day_n<50 else (200 if g.day_n<=150 else 2000)
 
 func cost(n:Dictionary)->int:
 	return int(n.get("quota",price()))

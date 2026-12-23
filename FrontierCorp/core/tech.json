@@ -509,7 +509,7 @@
   "tier": 6,
   "order": 0,
   "icon": "miner_mk5",
-  "desc": "Квантовый бур Mk5, лента Mk5 (960 в минуту) и труба Mk5 (1800 в минуту). Нефтяной насос Mk4.",
+  "desc": "Бур, лента и труба Mk5. Нефтяные насосы Mk4 и Mk5.",
   "cost": {
    "drill_head": 6,
    "titanium_frame": 3,
@@ -524,7 +524,8 @@
     "pole_mk5",
     "lift_mk5",
     "warehouse_4",
-    "oil_pump_mk4"
+    "oil_pump_mk4",
+    "oil_pump_mk5"
    ]
   },
   "requires": [

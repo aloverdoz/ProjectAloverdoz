@@ -1954,7 +1954,13 @@ func _wake(b: B) -> void:
 		return
 	for w:B in b.waiters:
 		if w.item != "" and not w.dead:
-			if _next_tick==tick_i+1 and w.scheduled_tick>tick_i+1:
+			# Propagate a vacancy back through an already mature belt queue
+			# in this same slice. Enqueue instead of recursing, so the frame
+			# budget still applies to long lines. Routers keep their turn order.
+			if _routing and not _due.is_empty() and b.beh=="belt" and w.beh=="belt" and w.next==b and w.scheduled_tick<0 and sim_time+.000001>=w.t_in+w.period:
+				w.scheduled_tick=tick_i
+				_due.append(w)
+			elif _next_tick==tick_i+1 and w.scheduled_tick>tick_i+1:
 				w.scheduled_tick=_next_tick
 				_next_due.append(w)
 			else:_schedule(w, tick_i + 1)
@@ -2656,7 +2662,7 @@ func _tick(dt:float, deadline:=0)->bool:
 			continue
 		match b.beh:
 			"miner":
-				_miner(b, dt if b.type.begins_with("miner") else dt * mult * b.mult * Progress17.k(b,_mastery))
+				_miner(b, dt if (b.type.begins_with("miner") or b.type.begins_with("oil_pump")) else dt * mult * b.mult * Progress17.k(b,_mastery))
 			"crafter":
 				_crafter(b, dt * mult * b.mult * Progress17.k(b,_mastery))
 			"generator":
@@ -3005,7 +3011,7 @@ func _miner(b: B, dt: float) -> void:
 	b.active = b.want and s > 0.01
 	if not b.active:
 		return
-	b.timer += dt * s * (1.0 if b.type.begins_with("miner") else _machine_tune(b, "speed"))
+	b.timer += dt * s * _machine_tune(b, "speed")
 	var per := miner_period(b)
 	var n := 0
 	while b.timer + 1e-10 >= per and n < 8:
@@ -3031,8 +3037,15 @@ func miner_rate(b: B) -> float:
 	var pu: Dictionary = game.world.purity_of(miner_cell(b.type, b.cell))
 	if pu.is_empty():
 		return base
-	var mult := float(b.p("rate_mult", b.p("tier", 1)))
-	return maxf(0.1, float(pu.get("per_min", 60.0)) * maxf(0.01, mult))
+	return deposit_rate(b.type,pu)
+
+
+static func deposit_rate(id:String, pu:Dictionary)->float:
+	var params:Dictionary=DB.building(id).get("params",{})
+	if pu.get("id","")=="legendary" and float(params.get("legendary_rate",0))>0:
+		return float(params.legendary_rate)
+	var mult:=float(params.get("rate_mult",params.get("tier",1)))
+	return maxf(0.1,float(pu.get("per_min",60.0))*maxf(0.01,mult))
 
 
 func miner_period(b: B) -> float:
@@ -3574,7 +3587,7 @@ func _carry_t(from) -> float:
 
 
 ## Может ли здание t принять предмет от соседа from (from = null — от героя).
-func accept(t: B, item: String, from) -> bool:
+func accept(t: B, item: String, from, crossing_time := -1.0) -> bool:
 	if t.dead:
 		return false
 	if t.type == "bus_receive" and (not (from is B) or from.type != "bus_send" or from.next != t): return false
@@ -3592,7 +3605,7 @@ func accept(t: B, item: String, from) -> bool:
 				if t.beh == "belt" and from != null and _spill(t, item):
 					return true
 				if from is B and (from.out != null or from.beh == "storage"): t.supply_cell = from.cell
-				set_item(t, item, _carry_t(from))
+				set_item(t, item, crossing_time if crossing_time>=0.0 else _carry_t(from))
 				return true
 		"junction":
 			# 21: «Кротовина» — предмет проходит под поперечной лентой насквозь, на другую сторону
@@ -3601,21 +3614,28 @@ func accept(t: B, item: String, from) -> bool:
 			var d := t.adjacent.find(from)
 			if d < 0: return false
 			var cross := (d & 1) != 0
-			if sim_time + .000001 < (t.cross_free if cross else t.t_free): return false
+			var ready := t.cross_free if cross else t.t_free
+			if sim_time + .000001 < ready: return false
 			var out: B = t.adjacent[(d+2)%4]
 			if out == null or out == from or out.next == t: return false
+			# Preserve the substep fraction across a chain. A 12 ms crossing
+			# must not round up to 15 ms on every transfer. Do not accumulate
+			# credit during downtime or consume a lane when its exit refuses.
+			var arrival := crossing_time if crossing_time>=0.0 else _carry_t(from)
+			if arrival<0.0:arrival=sim_time
+			var transit := clampf(maxf(ready,arrival),sim_time-TRANSPORT_STEP+.000001,sim_time)
 			_jn_depth += 1
-			var ok := accept(out,item,t)
+			var ok := accept(out,item,t,transit)
 			_jn_depth -= 1
 			if ok:
-				if cross: t.cross_free = sim_time + t.cross_period
-				else: t.t_free = sim_time + t.period
+				if cross: t.cross_free = transit + t.cross_period
+				else: t.t_free = transit + t.period
 				t.passed += 1
 			return ok
 		"merger":
 			if t.item == "" and _merge_turn(t, from, item):
 				if from is B and (from.out != null or from.beh == "storage"): t.supply_cell = from.cell
-				set_item(t, item, _carry_t(from))
+				set_item(t, item, crossing_time if crossing_time>=0.0 else _carry_t(from))
 				return true
 		"hq":
 			if t.inv.add(item, 1) == 0:
@@ -3632,7 +3652,7 @@ func accept(t: B, item: String, from) -> bool:
 				return true
 			return false
 		"crafter":
-			# During the 40 transport substeps no production runs. A refusal
+			# During the transport substeps no production runs. A refusal
 			# remains valid until either buffer changes. Never cache manual input.
 			var memo := _routing and from != null and t.subs.is_empty() and not t.blk
 			if memo:
@@ -4670,7 +4690,7 @@ func rate_max(b: B, rid := "", tuned := true) -> float:
 	var tune_speed := Tuning.k(b, "speed") if tuned and b.beh in ["miner","crafter"] else 1.0
 	match b.beh:
 		"miner":
-			if b.type.begins_with("miner"):return miner_rate(b) * clock(b)
+			if (b.type.begins_with("miner") or b.type.begins_with("oil_pump")):return miner_rate(b) * tune_speed * clock(b)
 			return minf(8.0 * 60.0 / TICK, miner_rate(b) * mult * Progress17.k(b) * tune_speed * clock(b))
 		"belt","merger","splitter","hq_link":
 			return 60.0 / b.period

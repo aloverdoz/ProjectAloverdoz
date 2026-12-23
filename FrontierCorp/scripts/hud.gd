@@ -3574,7 +3574,7 @@ func _building_status(b) -> String:
 		else:
 			t += "\n[color=#7dff5a]%s[/color]" % DB.tx("tp_ok", "Работает без помех")   # 1.7: строка есть всегда — окно не прыгает
 		# 17.10: мастерство машины и связка с соседями
-		if not b.type.begins_with("miner"):
+		if not (b.type.begins_with("miner") or b.type.begins_with("oil_pump")):
 			var lv := Progress17.level(b)
 			var nx := Progress17.next_step(b)
 			var syn := float(b.bstate.get("syn", 0.0))
@@ -3600,9 +3600,8 @@ func _building_status(b) -> String:
 		"miner":
 			t += "\nДобывает: [b]%s[/b] · %s" % [DB.item_name(b.recipe), "работает" if b.active else "выход заполнен или нет энергии"]
 			var pu: Dictionary = game.world.purity_of(game.factory.miner_cell(b.type, b.cell))
-			if not pu.is_empty() and str(b.p("extracts", "solid")) != "fluid":
-				t += "\nБаза без бонусов: [color=%s][b]%s[/b][/color] (%d в минуту) × бур %s = [b]%d[/b] в минуту" % [str(pu.get("color", "#ffffff")), str(pu.get("name", "")),
-					int(float(pu.get("per_min", 60))), "×%s" % str(snappedf(float(b.p("rate_mult", b.p("tier", 1))), 0.1)), int(round(f.miner_rate(b)))]
+			if not pu.is_empty() and (str(b.p("extracts", "solid")) != "fluid" or b.type.begins_with("oil_pump")):
+				t += "\n[color=%s][b]%s[/b][/color] · [b]%d[/b] %s" % [str(pu.get("color", "#ffffff")), Lang.t(str(pu.get("name", ""))), roundi(f.miner_rate(b)), Lang.t("ед./мин")]
 		"crafter":
 			if b.crafting != "":
 				t += "\nДелает: [b]%s[/b]" % DB.data.recipes.get(b.crafting, {}).get("name", b.crafting)
@@ -3904,7 +3903,7 @@ func _refresh_records() -> void:
 	w.body.add_child(UI.title("Лучшие машины", 16))
 	var ms := []
 	for b in game.factory.machines:
-		if not b.dead and not b.type.begins_with("miner") and int(b.bstate.get("crafts", 0)) > 0:
+		if not b.dead and not (b.type.begins_with("miner") or b.type.begins_with("oil_pump")) and int(b.bstate.get("crafts", 0)) > 0:
 			ms.append(b)
 	ms.sort_custom(func(a, b): return int(a.bstate.get("crafts", 0)) > int(b.bstate.get("crafts", 0)))
 	if ms.is_empty():

@@ -4564,15 +4564,16 @@ func info_text() -> String:
 				t += "\nЛучше всего: %s" % {"axe": "топор", "pickaxe": "кирка"}.get(tool, tool)
 			t += "\nЛКМ рядом — добывать"
 		if dep != "":
-			t += ("\n\n" if t != "" else "") + "[b]Месторождение[/b]: %s\nСюда ставится бур" % DB.item_name(dep)
+			t += ("\n\n" if t != "" else "") + ("[b]%s[/b] · %s" % [DB.item_name(dep),Lang.t("Нефтяной насос")] if dep=="oil" else "[b]Месторождение[/b]: %s\nСюда ставится бур" % DB.item_name(dep))
 			var pu: Dictionary = world.purity_of(hover_cell)
 			if not pu.is_empty():
-				var pm := float(pu.get("per_min", 60))
 				var mk := []
-				for mid in ["miner", "miner_mk2", "miner_mk3", "miner_mk4", "miner_mk5"]:
+				var family := "oil_pump" if dep=="oil" else "miner"
+				for tier in range(1,6):
+					var mid := family if tier==1 else family+"_mk"+str(tier)
 					if DB.data.buildings.has(mid):
-						mk.append("Mk%d — %d" % [mk.size() + 1, int(pm * float(DB.building(mid).get("params", {}).get("rate_mult", mk.size() + 1)))])
-				t += "\nКачество: [color=%s][b]%s[/b][/color] — руды в минуту: %s" % [str(pu.get("color", "#ffffff")), str(pu.get("name", pu.get("id", ""))), ", ".join(mk)]
+						mk.append("Mk%d — %d" % [mk.size() + 1, roundi(Factory.deposit_rate(mid,pu))])
+				t += "\nКачество: [color=%s][b]%s[/b][/color] · %s" % [str(pu.get("color", "#ffffff")), str(pu.get("name", pu.get("id", ""))), ", ".join(mk)+" "+Lang.t("ед./мин")]
 			if world.can_mine(hover_cell):
 				t += "\nЛКМ рядом — добывать руками (киркой быстрее)"
 		if t == "" and world.water_at(hover_cell):
