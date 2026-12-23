@@ -171,13 +171,20 @@ class B:
 				out.append(c)
 		return out
 
+	var _params:Dictionary
+	var _params_rev:=-1
+	var _params_type:=""
 	func p(key: String, def = null):
 		if pow_ov >= 0.0 and key == "power":
 			return pow_ov
 		if type == "drone_port" and key == "power":
 			var watts := float(DB.bparam(type, key, def))
 			return watts + float(preload("res://scripts/carriers.gd").fleet_capacity(self)) * 0.006
-		return DB.bparam(type, key, def)
+		if _params_rev!=DB.revision or _params_type!=type:
+			_params=DB.data.buildings.get(type,{}).get("params",{})
+			_params_rev=DB.revision
+			_params_type=type
+		return _params.get(key,def)
 
 
 var game
@@ -2429,19 +2436,54 @@ func nearest_building(pos: Vector3, r: int) -> B:
 
 # ---------------------------------------------------------------- симуляция
 
+# Heavy local strategy games can take longer than a rendered frame to
+# finish one fixed tick. Never discard work or start a second tick mid-flight.
+const FRAME_WORK_US := 7500
+var sim_percent:=100.0
+var _rate_time:=0
+var _rate_tick:=0
+var _phase := 0
+var _substep := 0
+var _machine_index := 0
+var _batch: Array = []
+var _due: Array = []
+var _due_index := 0
+var _mult := 1.0
+var _mastery:Dictionary
+
+func paced() -> bool:
+	return (all.size()>=1500 or _phase!=0) and game.strategy and not Net.active() and not Net._self().dedicated and (game.split==null or not game.split.active) and bool(Prefs.get_value("pace_factory",true))
+
+func world_delta(delta:float)->float:
+	# Keep one extra tick of headroom to preserve fractional frame time. The game clock and factory use the
+	# same admitted time, while camera and interface keep real frame time.
+	return minf(delta,maxf(0.0,2.0*TICK-acc)) if paced() else delta
+
 func _process(delta: float) -> void:
 	if game == null or game.is_frozen():
+		_rate_time=0
 		return
-	acc += delta
+	var now:=Time.get_ticks_usec()
+	if not _rate_time or now-_rate_time>=1000000:
+		if _rate_time:sim_percent=100000.0*(tick_i-_rate_tick)/(now-_rate_time)
+		_rate_tick=tick_i
+		_rate_time=now
+	_advance(delta,FRAME_WORK_US if paced() else 0)
+
+func _advance(delta:float,budget:int)->void:
+	acc += minf(delta,maxf(0.,2.0*TICK-acc)) if budget>0 else delta
 	var steps := 0
+	var deadline:=Time.get_ticks_usec()+budget if budget>0 else 0
 	batch_cargo=true
-	while acc >= TICK and steps < 4:
-		acc -= TICK
+	while (_phase!=0 or acc+1e-10>=TICK) and steps < 4:
+		if _phase==0:acc=maxf(0.,acc-TICK)
 		var t0 := Time.get_ticks_usec()
-		_tick(TICK)
+		var done:=_tick(TICK,deadline)
 		prof_tick += Time.get_ticks_usec() - t0
+		if not done:break
 		prof_ticks += 1
 		steps += 1
+		if deadline and Time.get_ticks_usec()>=deadline:break
 	batch_cargo=false
 	for b:B in pending_cargo:
 		if b.dead:continue
@@ -2450,7 +2492,7 @@ func _process(delta: float) -> void:
 	pending_cargo.clear()
 	var _pt := Time.get_ticks_usec()
 	for k in item_mats:
-		item_mats[k].set_shader_parameter("now", sim_time + acc)
+		item_mats[k].set_shader_parameter("now", sim_time + (acc if _phase==0 and acc<TICK else 0.))
 	_update_turret_heads(delta)
 	_update_flash(delta)
 	_update_lights()
@@ -2508,34 +2550,58 @@ func _link_bus() -> void:
 	bus_lines.visible = true
 
 
-func _tick(dt: float) -> void:
-	_production_tick += 1
+func _tick(dt:float, deadline:=0)->bool:
+	var pf: bool = game.prof_on
+	var _q := Time.get_ticks_usec() if pf else 0
+	if _phase==0:
+		_phase=1
+		_substep=0
 	if bus_rev != rev:
 		_link_bus()
 		_router_rates()
-	var pf: bool = game.prof_on
-	var _q := Time.get_ticks_usec() if pf else 0
-	if power_dirty:
-		_rebuild_power()
-	_routing = true
-	for substep in TRANSPORT_STEPS:
-		sim_time += TRANSPORT_STEP
-		tick_i += 1
-		_transport_step()
-	_routing = false
-	if pf: game._prof("ft.belts", _q); _q = Time.get_ticks_usec()
-	if int(sim_time)>last_sample:_stock_rules()
-	_power(dt)
-	if pf: game._prof("ft.power", _q); _q = Time.get_ticks_usec()
-	fz.tick_power(dt)
-	fluid_acc += dt
-	if fluid_acc >= float(DB.setting("fluid_tick", 0.25)) - 0.001 or fluid_dirty:
-		_fluids(fluid_acc)
-		fluid_acc = 0.0
-	if pf: game._prof("ft.fluids", _q); _q = Time.get_ticks_usec()
-	var mult: float = 1.0 + game.bonus("machine_speed")
+	if power_dirty:_rebuild_power()
+	if _phase==1:
+		_production_tick+=1 # invalidate refusals after any intervening player actions
+		_routing=true
+		while _substep<TRANSPORT_STEPS:
+			if _due.is_empty():
+				sim_time+=TRANSPORT_STEP
+				tick_i+=1
+			if not _transport_step(deadline):
+				_routing=false
+				if pf:game._prof("ft.belts",_q)
+				return false
+			_substep+=1
+		_routing=false
+		_phase=2
+		if pf: game._prof("ft.belts", _q); _q = Time.get_ticks_usec()
+		if deadline and Time.get_ticks_usec()>=deadline:return false
+	if _phase==2:
+		if int(sim_time)>last_sample:_stock_rules()
+		_power(dt)
+		if pf: game._prof("ft.power", _q); _q = Time.get_ticks_usec()
+		fz.tick_power(dt)
+		fluid_acc += dt
+		if fluid_acc >= float(DB.setting("fluid_tick", 0.25)) - 0.001 or fluid_dirty:
+			_fluids(fluid_acc)
+			fluid_acc = 0.0
+		if pf: game._prof("ft.fluids", _q); _q = Time.get_ticks_usec()
+		_mult=1.0+game.bonus("machine_speed")
+		_mastery=Progress17.mcfg()
+		# A building can be demolished between frames. Snapshot references
+		# only, skip dead objects and defer newly placed machines to next tick.
+		_batch=machines.duplicate() if deadline else machines
+		_machine_index=0
+		_phase=3
+	var mult:=_mult
 	var _m := 0
-	for b in machines:
+	while _machine_index<_batch.size():
+		if deadline and (_machine_index&15)==0 and Time.get_ticks_usec()>=deadline:
+			if pf:game._prof("ft.machines",_q)
+			return false
+		var b:B=_batch[_machine_index]
+		_machine_index+=1
+		if b.dead:continue
 		if pf: _m = Time.get_ticks_usec()
 		var was: bool = b.active
 		if b.ev_halt:
@@ -2551,9 +2617,9 @@ func _tick(dt: float) -> void:
 			continue
 		match b.beh:
 			"miner":
-				_miner(b, dt * mult * b.mult * Progress17.k(b))
+				_miner(b, dt * mult * b.mult * Progress17.k(b,_mastery))
 			"crafter":
-				_crafter(b, dt * mult * b.mult * Progress17.k(b))
+				_crafter(b, dt * mult * b.mult * Progress17.k(b,_mastery))
 			"generator":
 				if b.p("reactor", false) and (b.net < 0 or nets.is_empty()):
 					nuc.power(b, dt, true)   # без сети реактор всё равно греется
@@ -2594,6 +2660,9 @@ func _tick(dt: float) -> void:
 		_update_blocks(block_acc)
 		block_acc = 0.0
 
+	_batch=[]
+	_phase=0
+	return true
 
 ## Здания, собранные из блоков поведения (4 раза в секунду).
 func _update_blocks(dt: float) -> void:
@@ -2708,7 +2777,7 @@ static func clock(b) -> float:
 		return clock(b.host)   # A-2 r4: встроенные машины работают так, как выставлено у основы
 	if b == null or b.cfg.get("off", false):
 		return 0.0
-	if on_off_only(b):
+	if not b.cfg.has("clock") or on_off_only(b):
 		return 1.0
 	return clampf(float(b.cfg.get("clock", 100.0)) / 100.0, 0.0, 1.0)
 
@@ -2999,19 +3068,30 @@ func _crafter(b: B, dt: float) -> void:
 		b.prog = 0.0
 
 
-# Immutable station lists for a simulation tick. Invalidate between ticks
-# so scan results, module switches and research never leave stale filters.
+# Discovery is additive within a world. Rebuild on scan, tech or data changes.
 var _station_lists := {}
 var _station_caps := {}
 var _routing := false
 var _production_tick := 0
 var _station_tick := -1
+var _station_known := -1
+var _station_scans := -1
+var _station_discovery := false
+var _station_strategy := false
 var _station_revision := -1
 var _station_locks := -1
 
 func _station_list(station:String) -> Array:
-	if _station_tick != _production_tick or _station_revision != DB.revision or _station_locks != Tech.lock_rev:
-		_station_tick = _production_tick
+	if _station_tick!=_production_tick:
+		_station_tick=_production_tick
+		var strat:=bool(DB.setting("strategy",false))
+		if strat!=_station_strategy:
+			_station_strategy=strat
+			_station_revision=-1
+	if _station_known!=DB.known.size() or _station_scans!=DB.researched.size() or _station_discovery!=DB.discovery or _station_revision != DB.revision or _station_locks != Tech.lock_rev:
+		_station_known=DB.known.size()
+		_station_scans=DB.researched.size()
+		_station_discovery=DB.discovery
 		_station_revision = DB.revision
 		_station_locks = Tech.lock_rev
 		_station_lists.clear()
@@ -3823,15 +3903,16 @@ func _power(dt: float) -> void:
 		n.cap = 0.0
 		n.gen_max = 0.0
 	var constant_load := power_constant()
+	var scale_power:=bool(Fusion.cfg().get("power_scale",true))
 	# спрос: машины, которым есть что делать (список потребителей строится при перестройке сети)
 	for b in consumers:
 		if b.net < 0 or b.dead:
 			continue
 		if b.bstate.get("stock_stop",false) and b.cfg.has("stock_rule") and b.subs.is_empty() and b.beh in ["miner","crafter"]:continue
-		var need := float(b.p("power", 0)) * Fusion.power_k(b) * clock(b)
 		if not b.subs.is_empty():
 			nets[b.net].demand += b.grid_need
 			continue
+		var need:float = float(b.p("power", 0)) * (b.mult if scale_power else 1.0) * clock(b)
 		if need > 0.0 and (b.want or (constant_load and b.beh in ["miner", "crafter"]) or b.beh == "turret" or (b.beh == "hq_link" and link_busy(b)) or (not b.blk and b.beh in ["decor", "storage"]) or float(b.p("shield_radius", 0)) > 0.0 or float(b.p("heat", 0)) != 0.0 or b.p("defense", "") != ""):
 			nets[b.net].demand += need
 	var day: float = game.sun_power() if game.has_method("sun_power") else game.daylight()
@@ -3853,9 +3934,10 @@ func _power(dt: float) -> void:
 			"generator":
 				var before: float = n.supply
 				var pw: float = float(b.p("power", 0)) * b.mult
-				pw *= Tuning.k(b, "supply") * clock(b)
+				var setting:=clock(b)
+				pw *= Tuning.k(b, "supply") * setting
 				n.gen_max += pw
-				if clock(b) <= 0.0:
+				if setting <= 0.0:
 					if b.active:
 						b.active = false
 						renderer(b.type).set_active(b, 0.0)
@@ -4171,6 +4253,12 @@ var _emit_t := 0.0
 ## Звуки работы рядом с героем: id звука -> {d: до ближайшего, pos: где он, n: сколько таких машин}
 var work_near := {}
 var _effect_sources := []
+var _effect_bins := {}
+var _effect_cell := Vector2i.MAX
+
+func _effect_bin(v:Vector3)->Vector2i:
+	return Vector2i(floori(v.x/56.0),floori(v.z/56.0))
+
 var _effect_revision := -1
 var _effect_db := -1
 var _emitters_by_type := {}
@@ -4188,15 +4276,29 @@ func _update_emitters(delta: float) -> void:
 	var wn := {}
 	if _effect_revision != rev or _effect_db!=DB.revision:
 		_effect_sources.clear()
+		_effect_bins.clear()
+		_effect_cell=Vector2i.MAX
 		_emitters_by_type.clear()
 		for b:B in all:
 			if b.beh=="belt":continue
 			if not _emitters_by_type.has(b.type):
 				_emitters_by_type[b.type]=ModelLib.model(DB.building(b.type).get("model",b.type)).get("emitters",[])
 			if b.beh not in ["merger","splitter","junction","pipe"] or not _emitters_by_type[b.type].is_empty() or DB.building(b.type).get("sounds",{}).has("work"):
-				_effect_sources.append(b)
+				if World.wrap_w>0:
+					_effect_sources.append(b)
+				else:
+					var bin:=_effect_bin(b.center())
+					if not _effect_bins.has(bin):_effect_bins[bin]=[]
+					_effect_bins[bin].append(b)
 		_effect_revision = rev
 		_effect_db=DB.revision
+	if World.wrap_w<=0 and _effect_cell!=_effect_bin(pp):
+		_effect_cell=_effect_bin(pp)
+		_effect_sources.clear()
+		for dx in range(-1,2):
+			for dz in range(-1,2):
+				var bin:=_effect_cell+Vector2i(dx,dz)
+				if _effect_bins.has(bin):_effect_sources.append_array(_effect_bins[bin])
 	for b in damaged:
 		if b.beh in ["merger","splitter","junction","pipe"] and b.hp<b.maxhp*.5 and _emitters_by_type.get(b.type,[]).is_empty() and not DB.building(b.type).get("sounds",{}).has("work") and World.dist(pp,b.center())<55 and randf()<dt/.5:
 			game.fx.puff(pp+World.delta(pp,b.center())+Vector3.UP,"sparks",.7)
@@ -5023,107 +5125,115 @@ func having(key: String) -> Array:
 static func render_chunk() -> float:
 	return float(DB.setting("render_chunk", 64.0))
 
-func _transport_step() -> void:
-	var due = sched.get(tick_i)
-	if due != null:
+func _transport_step(deadline:int)->bool:
+	if _due.is_empty():
+		var due=sched.get(tick_i)
+		if due==null:return true
 		sched.erase(tick_i)
-		for b: B in due:
-			if b.scheduled_tick != tick_i: continue
-			b.scheduled_tick = -1
-			if b.dead or b.item == "":
+		_due=due
+		_due_index=0
+	while _due_index<_due.size():
+		if deadline and (_due_index&31)==0 and Time.get_ticks_usec()>=deadline:return false
+		var b:B=_due[_due_index]
+		_due_index+=1
+		if b.scheduled_tick != tick_i: continue
+		b.scheduled_tick = -1
+		if b.dead or b.item == "":
+			continue
+		if sim_time + 0.000001 < b.t_in + b.period:
+			_schedule(b,tick_i + maxi(1,ceili((b.t_in+b.period-sim_time)/TRANSPORT_STEP-0.001)))
+			continue
+		if b.beh == "splitter":
+			_split(b)
+			continue
+		if b.beh == "merger":
+			var dst: B = b.next
+			if dst == null:
+				continue # _link reschedules occupied nodes on reconnection
+			if dst.beh == "merger" and dst.type != "bus_receive" and not dst.blk and not dst.dead and dst.next != b:
+				if dst.item != "":
+					if b not in dst.waiters: dst.waiters.append(b)
+					_schedule(b,tick_i + 600 + (b.cell.x*7+b.cell.y*13)%127)
+				elif _merge_turn(dst,b,b.item):
+					if b.out != null: dst.supply_cell = b.cell
+					# One occupied slot changes hands. Keep the same transit clock and
+					# wake order as set_item/clear_item without touching global counts.
+					var finish := b.t_in+b.period
+					var arrival := maxf(finish,dst.t_free)
+					dst.item=b.item
+					dst.t_in=arrival if arrival>=0 and arrival>sim_time-TICK*2.0 else sim_time
+					_schedule(dst,tick_i+maxi(1,ceili((dst.t_in+dst.period-sim_time)/TRANSPORT_STEP-.001)))
+					b.item=""
+					b.passed+=1
+					b.t_free=minf(sim_time,finish)
+					if not b.waiters.is_empty():_wake(b)
+					if b.supply_cell!=null and b.period<TICK:_supply_again(b)
+				else:
+					_schedule(b,tick_i + 1)
 				continue
-			if sim_time + 0.000001 < b.t_in + b.period:
-				_schedule(b,tick_i + maxi(1,ceili((b.t_in+b.period-sim_time)/TRANSPORT_STEP-0.001)))
-				continue
-			if b.beh == "splitter":
-				_split(b)
-				continue
-			if b.beh == "merger":
-				var dst: B = b.next
-				if dst == null:
-					continue # _link reschedules occupied nodes on reconnection
-				if dst.beh == "merger" and dst.type != "bus_receive" and not dst.blk and not dst.dead and dst.next != b:
-					if dst.item != "":
-						if b not in dst.waiters: dst.waiters.append(b)
+			if dst.beh == "junction" and not dst.blk:
+				# Keep the original substep ordering at crossings, including
+				# simultaneous contenders from perpendicular directions.
+				var side := dst.adjacent.find(b)
+				if sim_time + .000001 < (dst.cross_free if (side & 1) != 0 else dst.t_free):
+					var lane_ready := dst.cross_free if (side & 1) != 0 else dst.t_free
+					_schedule(b,tick_i + maxi(1,ceili((lane_ready-sim_time-.000001)/TRANSPORT_STEP)))
+					continue
+				if side >= 0:
+					var exit: B = dst.adjacent[(side+2)%4]
+					if exit==null or exit.next==dst:
+						_schedule(b,tick_i+80)
+						continue
+					if exit != null and exit.item != "" and not exit.blk and exit.beh in ["merger","splitter","belt"]:
+						# The far side wakes the sender as soon as its slot clears.
+						# A bounded retry also handles edits beyond the crossing.
+						if b not in exit.waiters: exit.waiters.append(b)
 						_schedule(b,tick_i + 600 + (b.cell.x*7+b.cell.y*13)%127)
-					elif _merge_turn(dst,b,b.item):
-						if b.out != null: dst.supply_cell = b.cell
-						# One occupied slot changes hands. Keep the same transit clock and
-						# wake order as set_item/clear_item without touching global counts.
-						var finish := b.t_in+b.period
-						var arrival := maxf(finish,dst.t_free)
-						dst.item=b.item
-						dst.t_in=arrival if arrival>=0 and arrival>sim_time-TICK*2.0 else sim_time
-						_schedule(dst,tick_i+maxi(1,ceili((dst.t_in+dst.period-sim_time)/TRANSPORT_STEP-.001)))
+						continue
+			if accept(dst,b.item,b):
+				clear_item(b)
+			else:
+				_retry_output(b,dst)
+			continue
+		if sim_time + 0.001 < b.t_in + b.period:
+			continue
+		var t:B = b.next
+		if t == null:
+			if b.beh=="belt" and game.world.nest_cells.has(b.front()):
+				if game.brood.feed(b.front(),b.item):clear_item(b)
+				else:_schedule(b,tick_i+250)
+			continue
+		if t.beh == "belt":
+			if not _belt_starts_at(t, b): continue
+			if t.item == "":
+				if t.next != b:
+					if t.kind != 0 and _spill(t, b.item):
+						clear_item(b)
+					elif b.beh=="belt" and (batch_cargo or headless_transport):
+						# One slot changes hands. Preserve the exact arrival time and wake order.
+						var finish:=b.t_in+b.period
+						t.item=b.item
+						t.t_in=finish if finish>=0 and finish>sim_time-TICK*2.0 else sim_time
+						_schedule(t,tick_i+maxi(1,ceili((t.t_in+t.period-sim_time)/TRANSPORT_STEP-.001)))
 						b.item=""
 						b.passed+=1
 						b.t_free=minf(sim_time,finish)
+						if not headless_transport:
+							pending_cargo[t]=true
+							pending_cargo[b]=true
 						if not b.waiters.is_empty():_wake(b)
 						if b.supply_cell!=null and b.period<TICK:_supply_again(b)
 					else:
-						_schedule(b,tick_i + 1)
-					continue
-				if dst.beh == "junction" and not dst.blk:
-					# Keep the original substep ordering at crossings, including
-					# simultaneous contenders from perpendicular directions.
-					var side := dst.adjacent.find(b)
-					if sim_time + .000001 < (dst.cross_free if (side & 1) != 0 else dst.t_free):
-						var deadline := dst.cross_free if (side & 1) != 0 else dst.t_free
-						_schedule(b,tick_i + maxi(1,ceili((deadline-sim_time-.000001)/TRANSPORT_STEP)))
-						continue
-					if side >= 0:
-						var exit: B = dst.adjacent[(side+2)%4]
-						if exit==null or exit.next==dst:
-							_schedule(b,tick_i+80)
-							continue
-						if exit != null and exit.item != "" and not exit.blk and exit.beh in ["merger","splitter","belt"]:
-							# The far side wakes the sender as soon as its slot clears.
-							# A bounded retry also handles edits beyond the crossing.
-							if b not in exit.waiters: exit.waiters.append(b)
-							_schedule(b,tick_i + 600 + (b.cell.x*7+b.cell.y*13)%127)
-							continue
-				if accept(dst,b.item,b):
-					clear_item(b)
-				else:
-					_retry_output(b,dst)
-				continue
-			if sim_time + 0.001 < b.t_in + b.period:
-				continue
-			var t:B = b.next
-			if t == null:
-				if b.beh=="belt" and game.world.nest_cells.has(b.front()):
-					if game.brood.feed(b.front(),b.item):clear_item(b)
-					else:_schedule(b,tick_i+250)
-				continue
-			if t.beh == "belt":
-				if not _belt_starts_at(t, b): continue
-				if t.item == "":
-					if t.next != b:
-						if t.kind != 0 and _spill(t, b.item):
-							clear_item(b)
-						elif b.beh=="belt" and (batch_cargo or headless_transport):
-							# One slot changes hands. Preserve the exact arrival time and wake order.
-							var finish:=b.t_in+b.period
-							t.item=b.item
-							t.t_in=finish if finish>=0 and finish>sim_time-TICK*2.0 else sim_time
-							_schedule(t,tick_i+maxi(1,ceili((t.t_in+t.period-sim_time)/TRANSPORT_STEP-.001)))
-							b.item=""
-							b.passed+=1
-							b.t_free=minf(sim_time,finish)
-							if not headless_transport:
-								pending_cargo[t]=true
-								pending_cargo[b]=true
-							if not b.waiters.is_empty():_wake(b)
-							if b.supply_cell!=null and b.period<TICK:_supply_again(b)
-						else:
-							set_item(t, b.item, b.t_in + b.period)
-							clear_item(b)
-				else:
-					if not b in t.waiters: t.waiters.append(b)
-			elif accept(t, b.item, b):
-				clear_item(b)
+						set_item(t, b.item, b.t_in + b.period)
+						clear_item(b)
 			else:
-				_retry_output(b,t)
+				if not b in t.waiters: t.waiters.append(b)
+		elif accept(t, b.item, b):
+			clear_item(b)
+		else:
+			_retry_output(b,t)
+	_due=[]
+	return true
 
 # Resolve a straight chain of crossings without recursing through accept()
 # on every millisecond while the receiving slot is occupied.

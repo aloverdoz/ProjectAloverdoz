@@ -682,6 +682,12 @@
      ]
     },
     {
+     "key": "pace_factory",
+     "name": "Плавная камера на больших заводах (стратегия, замедляет мир при перегрузке)",
+     "type": "check",
+     "default": true
+    },
+    {
      "key": "show_fps",
      "name": "Показывать FPS (F3)",
      "type": "check",

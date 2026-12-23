@@ -2202,14 +2202,25 @@ func _process(delta: float) -> void:
 	# в сетевой игре и в сплитскрине мир не останавливается, пока открыто окно: другие игроки продолжают играть
 	if frz and not Net.active() and not (sp_on and not paused and not game_over):
 		return
+	var real_delta:=delta
+	if not sp_on and not frz and factory!=null and factory.is_processing():
+		delta=factory.world_delta(delta)
+		if delta==0.0 and real_delta>0.0:
+			# No world time advanced while draining a busy tick. Input,
+			# autosave and camera still need a real-time update.
+			play_time+=real_delta
+			_autosave(real_delta)
+			_held_actions(false,false)
+			if strategy:strat.update(real_delta)
+			return
 	if not Net.is_client():
 		var _t_36 := Time.get_ticks_usec() if prof_on else 0
 		_update_day(delta)
 		if prof_on: _prof("_update_day", _t_36)
 	if island != null: island.tick(delta)
-	play_time += delta
+	play_time += real_delta
 	var _t_40 := Time.get_ticks_usec() if prof_on else 0
-	_autosave(delta)
+	_autosave(real_delta)
 	if prof_on: _prof("_autosave", _t_40)
 	var _t_43 := Time.get_ticks_usec() if prof_on else 0
 	_check_victory(delta)
@@ -2253,17 +2264,7 @@ func _process(delta: float) -> void:
 	var _t_69 := Time.get_ticks_usec() if prof_on else 0
 	drops.update(delta)
 	if prof_on: _prof("drops.update", _t_69)
-	# 1.0.8: в режиме проводов ЛКМ мимо зданий — обычный удар (раньше герой «не мог бить», если забыл выйти из режима)
-	if not sp_on and not frz and lmb and build_type == "" and not demolish and (not wiring or (wire_from == null and wire_pick() == null)) and not zone_pick and not hud.any_window_open():
-		var _t_73 := Time.get_ticks_usec() if prof_on else 0
-		_primary_action()
-		if prof_on: _prof("_primary_action", _t_73)
-	if zone_pick and island != null and not moving_monument and lmb and not frz and not _ui_hovered() and hover_cell != drag_last:
-		for i in 128:
-			var step: Vector2i = hover_cell-drag_last
-			if step == Vector2i.ZERO: break
-			drag_last += Vector2i(signi(step.x),0) if absi(step.x)>=absi(step.y) else Vector2i(0,signi(step.y))
-			if not island.parcel(drag_last,shore_span).is_empty(): cmd("shore_expand",{"cell":drag_last,"span":shore_span})
+	_held_actions(sp_on,frz)
 	var _t_76 := Time.get_ticks_usec() if prof_on else 0
 	_update_repair(delta)
 	if prof_on: _prof("_update_repair", _t_76)
@@ -2308,7 +2309,7 @@ func _process(delta: float) -> void:
 	var _t_113 := Time.get_ticks_usec() if prof_on else 0
 	climate.update(delta)
 	if strategy:
-		strat.update(delta)
+		strat.update(real_delta)
 	hearts.update(delta)
 	if prof_on: _prof("climate.update", _t_113); _t_113 = Time.get_ticks_usec()
 	hazards.update(delta)
@@ -2329,6 +2330,20 @@ func _process(delta: float) -> void:
 		var _t_123 := Time.get_ticks_usec() if prof_on else 0
 		orders.update(delta)   # 1.1.15: заказы у каждого игрока свои (у гостя тоже получают предложения)
 		if prof_on: _prof("orders.update", _t_123)
+
+
+func _held_actions(sp_on:bool,frz:bool)->void:
+	# 1.0.8: в режиме проводов ЛКМ мимо зданий — обычный удар (раньше герой «не мог бить», если забыл выйти из режима)
+	if not sp_on and not frz and lmb and build_type == "" and not demolish and (not wiring or (wire_from == null and wire_pick() == null)) and not zone_pick and not hud.any_window_open():
+		var _t_73 := Time.get_ticks_usec() if prof_on else 0
+		_primary_action()
+		if prof_on: _prof("_primary_action", _t_73)
+	if zone_pick and island != null and not moving_monument and lmb and not frz and not _ui_hovered() and hover_cell != drag_last:
+		for i in 128:
+			var step: Vector2i = hover_cell-drag_last
+			if step == Vector2i.ZERO: break
+			drag_last += Vector2i(signi(step.x),0) if absi(step.x)>=absi(step.y) else Vector2i(0,signi(step.y))
+			if not island.parcel(drag_last,shore_span).is_empty(): cmd("shore_expand",{"cell":drag_last,"span":shore_span})
 
 
 func _update_fov() -> void:

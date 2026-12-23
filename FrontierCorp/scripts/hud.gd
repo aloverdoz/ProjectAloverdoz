@@ -1325,6 +1325,7 @@ func update(delta: float) -> void:
 		fps_lbl.text = "FPS %d · кадр %.1f мс · объектов %d · вызовов отрисовки %d · монстров %d (живых %d)" % [fps, 1000.0 / maxf(1.0, fps),
 			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			game.enemies.list.size(), game.enemies.rigs.size()]
+		if game.factory!=null and not Net.is_client():fps_lbl.text+=" · SIM %.1f%%" % game.factory.sim_percent
 		fps_lbl.add_theme_color_override("font_color", Color(0.5, 1, 0.5) if fps >= 50 else (Color(1, 0.85, 0.3) if fps >= 30 else Color(1, 0.4, 0.3)))
 	surv_box.visible = game.module("survival")
 	if game.strategy and panels.has("vitals"):
