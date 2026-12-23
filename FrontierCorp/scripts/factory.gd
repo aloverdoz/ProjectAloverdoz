@@ -37,6 +37,17 @@ class B:
 	var adjacent: Array = []
 	var smart := false
 	var scheduled_tick := -1
+	var retry_delay:=600
+	var merge_side:=-1
+	var contested:=true
+	var failed_lanes:=0
+	var failure_epoch:=-1
+	var failure_item:=""
+	var failure_target:={}
+	var tuning_cache:={}
+	var tuning_input:Variant=null
+	var tuning_kind:=""
+	var tuning_rev:=-1
 	var blocked_items := {}
 	var blocked_tick := -1
 	var blocked_ver := -1
@@ -262,10 +273,12 @@ func _stock_rules():
 		elif have<=int(rule[1]):b.bstate.erase("stock_stop")
 
 const AUTO_BUFFER := 50
-const TRANSPORT_STEPS := 40
+const TRANSPORT_STEPS := 8 # 5 ms, below the fastest standard transit time (6 ms)
 const TRANSPORT_STEP := TICK / TRANSPORT_STEPS
 var tick_i := 0
 var sched := {}
+var _next_due:Array=[]
+var _next_tick:=-1
 var hop_ticks := 10
 var belt_speed := 2.0
 var items_on_belts := 0
@@ -1624,6 +1637,8 @@ func takes_belt(t) -> bool:
 
 func _cache_ports(b: B) -> void:
 	b.routes.clear()
+	b.failed_lanes=0
+	b.failure_target.clear()
 	b.adjacent.resize(4)
 	for i in 4:
 		b.adjacent[i] = grid.get(World.wc(b.cell + DIRS[(b.dir+i)%4]))
@@ -1668,6 +1683,9 @@ func _link(b: B) -> void:
 func _schedule(b: B, k: int) -> void:
 	if b.scheduled_tick >= tick_i and b.scheduled_tick <= k: return
 	b.scheduled_tick = k
+	if k==_next_tick:
+		_next_due.append(b)
+		return
 	var l = sched.get(k)
 	if l == null:
 		l = []
@@ -1934,9 +1952,12 @@ func _supply_again(b: B) -> void:
 func _wake(b: B) -> void:
 	if b.waiters.is_empty():
 		return
-	for w in b.waiters:
+	for w:B in b.waiters:
 		if w.item != "" and not w.dead:
-			_schedule(w, tick_i + 1)
+			if _next_tick==tick_i+1 and w.scheduled_tick>tick_i+1:
+				w.scheduled_tick=_next_tick
+				_next_due.append(w)
+			else:_schedule(w, tick_i + 1)
 	b.waiters.clear()
 
 
@@ -1947,6 +1968,7 @@ func _exit_tree() -> void:
 		b.nexts.clear()
 		b.waiters.clear()
 		b.adjacent.clear()
+		b.failure_target.clear()
 		b.feeder = null
 		b.target = null
 		if b.fuel:
@@ -1997,6 +2019,7 @@ func remove(b: B) -> void:
 		b.item = ""
 	b.dead = true
 	b.adjacent.clear()
+	b.failure_target.clear()
 	if b.beh == "belt":
 		_belt_r(b).remove(b)
 		_drop_item_visual(b)
@@ -2465,7 +2488,7 @@ func _process(delta: float) -> void:
 		return
 	var now:=Time.get_ticks_usec()
 	if not _rate_time or now-_rate_time>=1000000:
-		if _rate_time:sim_percent=100000.0*(tick_i-_rate_tick)/(now-_rate_time)
+		if _rate_time:sim_percent=100000000.0*TRANSPORT_STEP*(tick_i-_rate_tick)/(now-_rate_time)
 		_rate_tick=tick_i
 		_rate_time=now
 	_advance(delta,FRAME_WORK_US if paced() else 0)
@@ -2508,6 +2531,18 @@ func _router_rates()->void:
 	if period==INF:period=1.0/belt_rate("belt")
 	for b:B in all:
 		if b.dead or b.beh not in ROUTERS:continue
+		b.retry_delay=120+(b.cell.x*7+b.cell.y*13)%25
+		if b.beh=="merger":
+			b.merge_side=-1
+			var to:B=b.next
+			if to!=null and to.beh=="merger":
+				b.merge_side=to.adjacent.find(b)
+				b.contested=false
+				for i in range(1,4):
+					var other:B=to.adjacent[i]
+					if other!=null and other!=b and other.next==to and other.beh in ["merger","splitter","belt"]:
+						b.contested=true
+						break
 		if b.beh=="junction":
 			var transverse:=period
 			if b.cross_free>sim_time:b.cross_free=sim_time+maxf(0,b.cross_free-sim_time-b.cross_period+transverse)
@@ -2577,6 +2612,7 @@ func _tick(dt:float, deadline:=0)->bool:
 		if pf: game._prof("ft.belts", _q); _q = Time.get_ticks_usec()
 		if deadline and Time.get_ticks_usec()>=deadline:return false
 	if _phase==2:
+		_tune_mode=Tuning.on()
 		if int(sim_time)>last_sample:_stock_rules()
 		_power(dt)
 		if pf: game._prof("ft.power", _q); _q = Time.get_ticks_usec()
@@ -2617,7 +2653,7 @@ func _tick(dt:float, deadline:=0)->bool:
 			continue
 		match b.beh:
 			"miner":
-				_miner(b, dt * mult * b.mult * Progress17.k(b,_mastery))
+				_miner(b, dt if b.type.begins_with("miner") else dt * mult * b.mult * Progress17.k(b,_mastery))
 			"crafter":
 				_crafter(b, dt * mult * b.mult * Progress17.k(b,_mastery))
 			"generator":
@@ -2946,13 +2982,27 @@ func _sat(b: B) -> float:
 	return nets[b.net].sat
 
 
+var _tune_mode:=false
+func _machine_tune(b:B,effect:String)->float:
+	var id:String=b.p("tune","")
+	if id=="" or not _tune_mode:return 1.
+	var value=b.cfg.get("tune")
+	if b.tuning_rev!=DB.revision or b.tuning_kind!=id or b.tuning_input!=value:
+		b.tuning_rev=DB.revision
+		b.tuning_input=value
+		b.tuning_kind=id
+		b.tuning_cache.clear()
+	if not b.tuning_cache.has(effect):
+		b.tuning_cache[effect]=Tuning.k(b,effect)
+	return b.tuning_cache[effect]
+
 func _miner(b: B, dt: float) -> void:
 	b.want = b.out.can_add(b.recipe, 1)
 	var s := _sat(b) * clock(b)
 	b.active = b.want and s > 0.01
 	if not b.active:
 		return
-	b.timer += dt * s * Tuning.k(b, "speed")
+	b.timer += dt * s * (1.0 if b.type.begins_with("miner") else _machine_tune(b, "speed"))
 	var per := miner_period(b)
 	var n := 0
 	while b.timer + 1e-10 >= per and n < 8:
@@ -3012,7 +3062,7 @@ func _crafter(b: B, dt: float) -> void:
 		var rid := _pick_recipe(b)
 		if rid == "":
 			b.idle_key = key
-			b.idle_until = tick_i + 400
+			b.idle_until = tick_i + 80
 			if b.fuel != null and b.recipe == "" and b.fuel.first_item() == "":
 				# 1.1.11: топливо лежит в сырье, а топка пуста — переложить (старые сохранения)
 				for k in b.inv.totals():
@@ -3038,7 +3088,7 @@ func _crafter(b: B, dt: float) -> void:
 			var f := b.fuel.first_item()
 			if f != "":
 				b.fuel.remove(f, 1)
-				b.fuel_t += float(DB.item(f).get("fuel", 0)) * Tuning.k(b, "fuel")
+				b.fuel_t += float(DB.item(f).get("fuel", 0)) * _machine_tune(b, "fuel")
 			else:
 				rate = 0.0
 		b.fuel_t = max(0.0, b.fuel_t - dt * maxf(0.05, _sat(b) * clock(b))) if rate > 0.0 else b.fuel_t
@@ -3046,7 +3096,7 @@ func _crafter(b: B, dt: float) -> void:
 	if not b.active:
 		return
 	var r2: Dictionary = DB.data.recipes.get(b.crafting, {})
-	b.prog += dt * rate * Tuning.k(b, "speed") / max(0.05, float(r2.get("time", 1.0)))
+	b.prog += dt * rate * _machine_tune(b, "speed") / max(0.05, float(r2.get("time", 1.0)))
 	# Avoid an extra tick when repeated additions land just below one.
 	if b.prog >= 1.0 - 1e-10:
 		if not fits_batch(b.out,r2.get("out",{})):
@@ -3057,7 +3107,7 @@ func _crafter(b: B, dt: float) -> void:
 			b.out.add(k, int(r2["out"][k]))
 			_made(b, int(r2["out"][k]), k)
 		# 14.23: точная настройка иногда даёт лишний предмет
-		var xc := Tuning.extra_chance(b)
+		var xc := _machine_tune(b,"output")-1.0
 		if xc > 0.0 and randf() < xc:
 			for k in r2.get("out", {}):
 				if not DB.is_fluid(k):
@@ -3327,9 +3377,9 @@ func _retry_split(b: B) -> void:
 				waits=false
 				break
 		if waits:
-			_schedule(b,tick_i+600+(b.cell.x*7+b.cell.y*13)%127)
+			_schedule(b,tick_i+120+(b.cell.x*7+b.cell.y*13)%25)
 			return
-	_schedule(b,tick_i + (10 if b.smart else 80))
+	_schedule(b,tick_i + (2 if b.smart else 16))
 
 
 ## 21: на повороте ленты Mk1–Mk2 предмет может слететь и упасть рядом (бортики спасают).
@@ -3419,13 +3469,27 @@ func _try_outs(b: B, rels: Array) -> bool:
 		if t.item != "" and t.beh in ["belt","splitter","merger"] and not t.blk:
 			if b not in t.waiters: t.waiters.append(b)
 			continue
+		if b.failure_epoch==_production_tick and b.failed_lanes&(1<<rel) and b.failure_item==b.item:
+			var denied:B=b.failure_target[rel]
+			if denied.blocked_tick==_production_tick and denied.blocked_ver==denied.inv.ver and (denied.fuel==null or denied.fuel.ver==denied.blocked_fuel) and denied.blocked_items.has(b.item):
+				continue
+		_rejected_machine=null
 		if accept(t, b.item, b):
 			b.last_route = rel
 			b.rr = (b.rr + i + 1) % maxi(1, n)
 			clear_item(b)
 			return true
+		if _rejected_machine!=null and (t.beh=="junction" or t==_rejected_machine):
+			if b.failure_epoch!=_production_tick or b.failure_item!=b.item:
+				b.failed_lanes=0
+				b.failure_epoch=_production_tick
+				b.failure_item=b.item
+			b.failed_lanes|=1<<rel
+			b.failure_target[rel]=_rejected_machine
 	return false
 
+
+var _rejected_machine:B
 
 ## 1.1.17: лента t начинается у f — f стоит у неё сзади или сбоку на повороте (а не лента идёт мимо прямо).
 func _belt_starts_at(t: B, f: B) -> bool:
@@ -3463,6 +3527,18 @@ func _input_allowed(t:B, side:int, item:String) -> bool:
 		"except": return item not in rule.get("items",[])
 	return true
 
+
+# The direction and competing inputs are stable between layout edits.
+func _fast_turn(t:B,b:B)->bool:
+	var side:=b.merge_side
+	if t.smart or t.cfg.has("stock_ports") or side<0:return _merge_turn(t,b,b.item)
+	if b.contested and t.rr==side:
+		for i in range(1,4):
+			if i==side:continue
+			var n:B=t.adjacent[i]
+			if n!=null and n.item!="" and n.next==t and sim_time+.001>=n.t_in+n.period and n.beh in ["merger","belt","splitter"]:return false
+	t.rr=side
+	return true
 
 func _merge_turn(t: B, from, item:String) -> bool:
 	if not (from is B): return true
@@ -3563,7 +3639,9 @@ func accept(t: B, item: String, from) -> bool:
 					t.blocked_tick = _production_tick
 					t.blocked_ver = t.inv.ver
 					t.blocked_fuel = fuel_ver
-				elif t.blocked_items.has(item):return false
+				elif t.blocked_items.has(item):
+					_rejected_machine=t
+					return false
 			if _fuel_first(t, item) and t.fuel.can_add(item, 1):
 				t.fuel.add(item, 1)
 				return true
@@ -3576,7 +3654,9 @@ func accept(t: B, item: String, from) -> bool:
 			if t.fuel != null and fuel_ok(t, item) and t.fuel.can_add(item, 1):
 				t.fuel.add(item, 1)
 				return true
-			if memo:t.blocked_items[item] = true
+			if memo:
+				t.blocked_items[item] = true
+				_rejected_machine=t
 		"generator":
 			if t.fuel != null and fuel_ok(t, item) and t.fuel.can_add(item, 1):
 				t.fuel.add(item, 1)
@@ -3935,7 +4015,7 @@ func _power(dt: float) -> void:
 				var before: float = n.supply
 				var pw: float = float(b.p("power", 0)) * b.mult
 				var setting:=clock(b)
-				pw *= Tuning.k(b, "supply") * setting
+				pw *= _machine_tune(b, "supply") * setting
 				n.gen_max += pw
 				if setting <= 0.0:
 					if b.active:
@@ -4587,6 +4667,7 @@ func rate_max(b: B, rid := "", tuned := true) -> float:
 	var tune_speed := Tuning.k(b, "speed") if tuned and b.beh in ["miner","crafter"] else 1.0
 	match b.beh:
 		"miner":
+			if b.type.begins_with("miner"):return miner_rate(b) * clock(b)
 			return minf(8.0 * 60.0 / TICK, miner_rate(b) * mult * Progress17.k(b) * tune_speed * clock(b))
 		"belt","merger","splitter","hq_link":
 			return 60.0 / b.period
@@ -5130,6 +5211,9 @@ func _transport_step(deadline:int)->bool:
 		var due=sched.get(tick_i)
 		if due==null:return true
 		sched.erase(tick_i)
+		_next_tick=tick_i+1
+		_next_due=sched.get(_next_tick,[])
+		sched[_next_tick]=_next_due
 		_due=due
 		_due_index=0
 	while _due_index<_due.size():
@@ -5153,8 +5237,8 @@ func _transport_step(deadline:int)->bool:
 			if dst.beh == "merger" and dst.type != "bus_receive" and not dst.blk and not dst.dead and dst.next != b:
 				if dst.item != "":
 					if b not in dst.waiters: dst.waiters.append(b)
-					_schedule(b,tick_i + 600 + (b.cell.x*7+b.cell.y*13)%127)
-				elif _merge_turn(dst,b,b.item):
+					_schedule(b,tick_i+b.retry_delay)
+				elif _fast_turn(dst,b):
 					if b.out != null: dst.supply_cell = b.cell
 					# One occupied slot changes hands. Keep the same transit clock and
 					# wake order as set_item/clear_item without touching global counts.
@@ -5162,7 +5246,11 @@ func _transport_step(deadline:int)->bool:
 					var arrival := maxf(finish,dst.t_free)
 					dst.item=b.item
 					dst.t_in=arrival if arrival>=0 and arrival>sim_time-TICK*2.0 else sim_time
-					_schedule(dst,tick_i+maxi(1,ceili((dst.t_in+dst.period-sim_time)/TRANSPORT_STEP-.001)))
+					if dst.t_in+dst.period<=sim_time+TRANSPORT_STEP+.000001 and dst.scheduled_tick<tick_i:
+						dst.scheduled_tick=tick_i+1
+						_next_due.append(dst)
+					else:
+						_schedule(dst,tick_i+maxi(1,ceili((dst.t_in+dst.period-sim_time)/TRANSPORT_STEP-.001)))
 					b.item=""
 					b.passed+=1
 					b.t_free=minf(sim_time,finish)
@@ -5182,13 +5270,13 @@ func _transport_step(deadline:int)->bool:
 				if side >= 0:
 					var exit: B = dst.adjacent[(side+2)%4]
 					if exit==null or exit.next==dst:
-						_schedule(b,tick_i+80)
+						_schedule(b,tick_i+16)
 						continue
 					if exit != null and exit.item != "" and not exit.blk and exit.beh in ["merger","splitter","belt"]:
 						# The far side wakes the sender as soon as its slot clears.
 						# A bounded retry also handles edits beyond the crossing.
 						if b not in exit.waiters: exit.waiters.append(b)
-						_schedule(b,tick_i + 600 + (b.cell.x*7+b.cell.y*13)%127)
+						_schedule(b,tick_i+b.retry_delay)
 						continue
 			if accept(dst,b.item,b):
 				clear_item(b)
@@ -5201,7 +5289,7 @@ func _transport_step(deadline:int)->bool:
 		if t == null:
 			if b.beh=="belt" and game.world.nest_cells.has(b.front()):
 				if game.brood.feed(b.front(),b.item):clear_item(b)
-				else:_schedule(b,tick_i+250)
+				else:_schedule(b,tick_i+50)
 			continue
 		if t.beh == "belt":
 			if not _belt_starts_at(t, b): continue
@@ -5233,6 +5321,8 @@ func _transport_step(deadline:int)->bool:
 		else:
 			_retry_output(b,t)
 	_due=[]
+	if _next_due.is_empty():sched.erase(_next_tick)
+	_next_tick=-1
 	return true
 
 # Resolve a straight chain of crossings without recursing through accept()
@@ -5256,12 +5346,12 @@ func _cross_wait(sender:B, crossing:B)->bool:
 
 func _retry_output(b: B, receiver: B) -> void:
 	if receiver!=null and receiver.beh=="junction" and _cross_wait(b,receiver):
-		_schedule(b,tick_i+80)
+		_schedule(b,tick_i+16)
 		return
 	if receiver != null and receiver.beh in ["belt","splitter","merger"] and receiver.item != "" and b not in receiver.waiters:
 		receiver.waiters.append(b)
 	# Junctions have a short transit cooldown. Full machines only need an occasional retry.
-	var delay := 1 if receiver != null and receiver.beh in ["junction","merger"] and receiver.item == "" else 80
+	var delay := 1 if receiver != null and receiver.beh in ["junction","merger"] and receiver.item == "" else 16
 	_schedule(b,tick_i + delay)
 
 

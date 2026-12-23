@@ -81,7 +81,7 @@ func on_made(b, item: String, n: int) -> void:
 			awards[item] = previous + counted
 			var unit := float(cfg.get("extraction" if b.beh == "miner" else "crafting", 0.18))
 			game.add_xp(counted * unit * (1.0 - 0.5 * (float(previous) + counted * 0.5) / limit))
-	if bool(mcfg().get("enabled", true)):
+	if not b.type.begins_with("miner") and bool(mcfg().get("enabled", true)):
 		var lv0 := level(b)
 		b.bstate["crafts"] = int(b.bstate.get("crafts", 0)) + n
 		var lv1 := level(b)

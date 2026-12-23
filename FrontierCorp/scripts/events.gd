@@ -334,11 +334,12 @@ func no_loot() -> bool:
 func _collect_shelters() -> void:
 	shelters.clear()
 	var f = game.factory
-	for b in f.all:
+	for b in f.having("shelter_radius"):
 		var sr := float(b.p("shelter_radius", 0))
-		var hr := float(b.p("shield_radius", 0))
 		if sr > 0.0:
 			shelters.append([b.center(), sr * World.C, b, false])
+	for b in f.having("shield_radius"):
+		var hr := float(b.p("shield_radius", 0))
 		if hr > 0.0 and f.shield_on(b):
 			shelters.append([b.center(), hr * World.C, b, true])
 	if f.canopy_on():   # 1.3: навес у штаба

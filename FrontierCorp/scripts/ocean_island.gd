@@ -180,7 +180,7 @@ static func ring_price(n: int) -> Dictionary:
 	# Later rows keep the industrial mix, with a gradually increasing surcharge.
 	var extra:=maxi(tier-rows.size(),0)
 	var factor:=1.+.25*log(1.+extra)/log(2.)
-	for id in result: result[id]=ceili(float(result[id])*factor)
+	for id in result: result[id]=maxi(1,ceili(float(result[id])*factor/5.0))
 	return result
 
 

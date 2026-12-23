@@ -3574,11 +3574,12 @@ func _building_status(b) -> String:
 		else:
 			t += "\n[color=#7dff5a]%s[/color]" % DB.tx("tp_ok", "Работает без помех")   # 1.7: строка есть всегда — окно не прыгает
 		# 17.10: мастерство машины и связка с соседями
-		var lv := Progress17.level(b)
-		var nx := Progress17.next_step(b)
-		var syn := float(b.bstate.get("syn", 0.0))
-		t += "\n[color=#ffd75a]Мастерство %s[/color] · сделано %d%s%s" % [["0", "I", "II", "III", "IV", "V"][mini(lv, 5)], int(b.bstate.get("crafts", 0)),
-			(" из %d до следующего" % nx) if nx > 0 else " (максимум)", (" · [color=#7dffb0]связка +%d%%[/color]" % int(syn * 100.0)) if syn > 0.0 else ""]
+		if not b.type.begins_with("miner"):
+			var lv := Progress17.level(b)
+			var nx := Progress17.next_step(b)
+			var syn := float(b.bstate.get("syn", 0.0))
+			t += "\n[color=#ffd75a]Мастерство %s[/color] · сделано %d%s%s" % [["0", "I", "II", "III", "IV", "V"][mini(lv, 5)], int(b.bstate.get("crafts", 0)),
+				(" из %d до следующего" % nx) if nx > 0 else " (максимум)", (" · [color=#7dffb0]связка +%d%%[/color]" % int(syn * 100.0)) if syn > 0.0 else ""]
 	if b.blk and not Blocks.find(b.type, "bmarket").is_empty():
 		# 1.1.8: Чёрный рынок — сколько продано и сколько копится
 		var bst: Dictionary = b.bstate
@@ -3903,7 +3904,7 @@ func _refresh_records() -> void:
 	w.body.add_child(UI.title("Лучшие машины", 16))
 	var ms := []
 	for b in game.factory.machines:
-		if not b.dead and int(b.bstate.get("crafts", 0)) > 0:
+		if not b.dead and not b.type.begins_with("miner") and int(b.bstate.get("crafts", 0)) > 0:
 			ms.append(b)
 	ms.sort_custom(func(a, b): return int(a.bstate.get("crafts", 0)) > int(b.bstate.get("crafts", 0)))
 	if ms.is_empty():

@@ -744,21 +744,15 @@ func _process(delta: float) -> void:
 	if _t >= 1.0:
 		_t = 0.0
 		_slow()
+	if _scan_pos>=0:_scan_signs()
 
-
-## Раз в секунду: таблички, краска, флаги территорий, корона, склад своей базы.
-func _slow() -> void:
-	var f = game.factory
-	for b in _labels.keys():
-		if not is_instance_valid(_labels[b]) or b.dead or str(b.cfg.get("text", "")) == "":
-			if is_instance_valid(_labels[b]):
-				_labels[b].queue_free()
-			_labels.erase(b)
-	for b in _paint.keys():
-		if b.dead or str(b.bstate.get("paint", "")) == "":
-			_paint_fx(b)
-	var here := ""
-	for b in f.all:
+var _scan_pos:=-1
+var _scan_owner:=""
+func _scan_signs()->void:
+	var f=game.factory
+	var end := mini(_scan_pos + maxi(512, ceili(f.all.size()/30.0)), f.all.size())
+	for i in range(_scan_pos,end):
+		var b=f.all[i]
 		if b.dead:
 			continue
 		var tx := str(b.cfg.get("text", ""))
@@ -779,11 +773,31 @@ func _slow() -> void:
 			_paint_fx(b)
 		if b.type == "flag" and online() and owner_of(b) != "" and owner_of(b) != me():
 			if World.dist(game.player.position, b.center()) < float(c("flag_radius", 14)):
-				here = owner_of(b)
+				_scan_owner = owner_of(b)
+	_scan_pos=end
+	if end < f.all.size():return
+	_scan_pos=-1
+	var here:=_scan_owner
 	if here != _flag_in:
 		_flag_in = here
 		if here != "":
 			game.notify("Вы на территории игрока %s" % here, Color(0.7, 0.9, 1))
+
+
+## Раз в секунду: таблички, краска, флаги территорий, корона, склад своей базы.
+func _slow() -> void:
+	var f = game.factory
+	for b in _labels.keys():
+		if not is_instance_valid(_labels[b]) or b.dead or str(b.cfg.get("text", "")) == "":
+			if is_instance_valid(_labels[b]):
+				_labels[b].queue_free()
+			_labels.erase(b)
+	for b in _paint.keys():
+		if b.dead or str(b.bstate.get("paint", "")) == "":
+			_paint_fx(b)
+	if _scan_pos<0:
+		_scan_pos=0
+		_scan_owner=""
 	_update_crown()
 	if online() and net().separate() and Net.is_client():
 		var ob = outpost_of(me())

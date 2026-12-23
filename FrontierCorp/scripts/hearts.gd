@@ -14,6 +14,7 @@ var _layout := -1
 var _catalog := -1
 var _hqs := 0
 var _hearts := []
+var _animated := []
 var _n := -1
 var _used := 0
 var _cap := 0
@@ -54,7 +55,9 @@ func _count() -> void:
 		_used=0
 		_hqs=0
 		_hearts.clear()
+		_animated.clear()
 		for b in f.all:
+			if b.beh=="heart" and not b.dead:_animated.append(b)
 			if b.dead or b.p("wild",false):continue
 			if b.beh=="hq" or b.type=="outpost":_hqs+=1
 			elif b.beh=="heart":_hearts.append(b)
@@ -152,7 +155,8 @@ func update(delta: float) -> void:
 		return
 	var pv := Vector3(0, 1.55, 0)
 	var sx := Transform3D(Basis().scaled(Vector3.ONE * k), pv - pv * k)
-	for b in game.factory.all:
-		if b.beh == "heart" and not b.dead:
+	_count()
+	for b in _animated:
+		if not b.dead:
 			for i in idx:
 				r.set_part_xform(b, i, sx * r.parts[i].local)

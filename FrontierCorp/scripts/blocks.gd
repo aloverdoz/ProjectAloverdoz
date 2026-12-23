@@ -111,7 +111,7 @@ static func sale_factor(g,id:String)->float:
 
 
 static func bm_value(g, id: String, market:=true, scale_sales:=true) -> float:
-	var factor:=sale_factor(g,id) if market and scale_sales else 1.0
+	var factor:=2.0*sale_factor(g,id) if market and scale_sales else 1.0
 	if market and id == "sink_coupon": return 100.0*factor
 	var rate:=5.0*factor if market else 1.0
 	var it := DB.item(id)

@@ -144,7 +144,19 @@ func rad_at(p: Vector3, with_inv := true) -> float:
 	# здания: радиоактивное содержимое без защиты и работающие реакторы
 	var br := float(c.get("building_radius", 8.0)) * World.C
 	var f = game.factory
-	for b in f.all:
+	# Query occupied cells only for large factories. A multi-cell building contributes once.
+	var radius := ceili(br / World.C) + 1
+	var candidates: Array = f.all
+	if (2 * radius + 1) ** 2 < f.all.size():
+		var seen := {}
+		var origin := World.world_to_cell(p)
+		for x in range(-radius, radius + 1):
+			for z in range(-radius, radius + 1):
+				var nearby = f.grid.get(World.wc(origin + Vector2i(x, z)))
+				if nearby != null:
+					seen[nearby] = true
+		candidates = seen.keys()
+	for b in candidates:
 		if b.dead:
 			continue
 		var d: float = World.dist(b.center(), p)
@@ -358,7 +370,7 @@ func _stations(dt: float) -> void:
 	if zone.is_empty():
 		return
 	var f = game.factory
-	for b in f.all:
+	for b in f.having("decon_rate"):
 		if b.dead or float(b.p("decon_rate", 0.0)) <= 0.0 or b.inv == null:
 			continue
 		if float(b.p("power", 0.0)) > 0.0 and f.sat_c(b) <= 0.05:

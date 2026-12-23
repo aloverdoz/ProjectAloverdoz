@@ -12,7 +12,7 @@ static func cfg() -> Dictionary:
 
 
 static func kind_of(b) -> String:
-	return str(b.p("tune", "")) if b != null else ""
+	return str(b.p("tune", "")) if b != null and not b.type.begins_with("miner") else ""
 
 
 static func kind(id: String) -> Dictionary:
