@@ -2055,7 +2055,10 @@ func remove(b: B) -> void:
 
 ## Разобрать здание: стоимость и содержимое возвращаются герою.
 ## Можно ли поставить здание поверх другого как улучшение (лента Mk1 → Mk2, плавильня → плавильня Mk2).
+const BELT_LIMIT := 5
+
 func reinforce(b: B, level: int) -> void:
+	level = clampi(level, 1, BELT_LIMIT)
 	bus_rev=-1
 	b.bstate["belt_level"] = level
 	b.period = 1.0 / (belt_rate(b.type) * level)
@@ -2072,7 +2075,7 @@ func reinforce(b: B, level: int) -> void:
 
 func upgrade_target(t: String, cell: Vector2i):
 	var old = building_at(cell)
-	if old != null and old.type == t and old.beh == "belt" and int(old.bstate.get("belt_level",1)) < 10:
+	if old != null and old.type == t and old.beh == "belt" and int(old.bstate.get("belt_level",1)) < BELT_LIMIT:
 		return old
 	if old == null or old.beh == "foundation" or old == hq or old.type == t or old.cell != World.wc(cell):
 		return null

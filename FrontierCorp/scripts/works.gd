@@ -351,7 +351,7 @@ func setup_batch(tools):
 	tools.add_child(pick)
 	if page==2:
 		var multiplier:=OptionButton.new()
-		for i in range(1,10):multiplier.add_item("×%d  →  ×%d"%[i,i+1])
+		for i in range(1,Factory.BELT_LIMIT):multiplier.add_item("×%d  →  ×%d"%[i,i+1])
 		multiplier.select(level-1)
 		multiplier.item_selected.connect(func(i):level=i+1;quote())
 		tools.add_child(multiplier)
@@ -456,7 +456,7 @@ func execute(a:Dictionary)->bool:
 	var seen:={}
 	var group:=[]
 	var tier:=int(a.get("level",-1))
-	if tier<0 or tier>9:return false
+	if tier<0 or tier>=Factory.BELT_LIMIT:return false
 	for c in cells:
 		if not c is Vector2i or seen.has(c):return false
 		seen[c]=true
