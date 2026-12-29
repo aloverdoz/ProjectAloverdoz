@@ -17,6 +17,8 @@ var ocean_dirty := {}
 var ocean_masks := {}
 var ocean_meshes := {}
 var ground_chunks := {}
+var shore_detail = null
+var tuft_ids := {}
 var changed_chunks := {}
 var chart_tiles := {}
 # CPU images use the same chunk coordinates as island land. Camera movement only blits them.
@@ -180,6 +182,7 @@ func rebuild_shore() -> void:
 		if cells.is_empty():
 			if node: node.queue_free()
 			ground_chunks.erase(key)
+			tuft_ids.erase(key)
 			chart_tiles.erase(key)
 			continue
 		var origin: Vector2i = key * ISLAND_CHUNK
@@ -193,13 +196,20 @@ func rebuild_shore() -> void:
 			add_child(node)
 			ground_chunks[key] = node
 		node.multimesh.instance_count = cells.size()
+		var sparse := {}
+		for cell in cells:
+			if hash(cell)%4==0:sparse[cell]=sparse.size()
+		tuft_ids[key]=sparse
+		var tufts:MultiMesh=shore_detail.batch(node,sparse.size())
 		var stamp := Image.create(ISLAND_CHUNK,ISLAND_CHUNK,false,Image.FORMAT_RGBA8)
 		var i := 0
 		for c in cells:
 			var local: Vector2i = c-origin
 			node.multimesh.set_instance_transform(i,Transform3D(Basis(),cell_to_world(local)+Vector3.UP*.26))
 			cells[c] = i
-			node.multimesh.set_instance_custom_data(i,paving_bits(c))
+			var paving:=paving_bits(c)
+			node.multimesh.set_instance_custom_data(i,paving)
+			if sparse.has(c):shore_detail.place(tufts,sparse[c],c,local,paving)
 			stamp.set_pixelv(local,Color("#ac805c"))
 			i += 1
 		chart_tiles[key] = ImageTexture.create_from_image(stamp)
@@ -331,16 +341,21 @@ func refresh_paving(c: Vector2i) -> void:
 			var key := island_chunk(tile)
 			var index: int = islands_by_chunk.get(key,{}).get(tile,-1)
 			if index>=0 and ground_chunks.has(key) and not changed_chunks.has(key):
-				ground_chunks[key].multimesh.set_instance_custom_data(index,paving_bits(tile))
+				var mask:=paving_bits(tile)
+				ground_chunks[key].multimesh.set_instance_custom_data(index,mask)
+				if tile==c and tuft_ids[key].has(tile):
+					shore_detail.place(ground_chunks[key].get_node("Tufts").multimesh,tuft_ids[key][tile],tile,tile-key*ISLAND_CHUNK,mask)
 
 func ground_rules(cover: float, apron: float, scale_factor: float) -> void:
 	if island_mesh == null: return
 	var mat := island_mesh.material as ShaderMaterial
 	mat.set_shader_parameter("cover_amount",cover)
+	shore_detail.material.set_shader_parameter("cover",cover)
 	mat.set_shader_parameter("apron_width",apron)
 	mat.set_shader_parameter("detail_scale",scale_factor)
 
 func _island_visuals() -> void:
+	shore_detail=preload("res://scripts/shore_detail.gd").new()
 	splat_tex = ImageTexture.create_from_image(splat)
 	ore_tex = ImageTexture.create_from_image(ore_img)
 	occ_tex = ImageTexture.create_from_image(occ_img)

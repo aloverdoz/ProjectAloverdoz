@@ -8,8 +8,8 @@ void vertex(){
 void fragment(){
 	float visibility = mix(.13,1.,fov_vis(world));
 	ALBEDO = COLOR.rgb * visibility;
-	METALLIC = .22;
-	SPECULAR = .16;
-	ROUGHNESS = .42;
-	EMISSION = COLOR.rgb * COLOR.a * .86 * visibility;
+	METALLIC = .55;
+	SPECULAR = .42;
+	ROUGHNESS = .37;
+	EMISSION = COLOR.rgb * (.085 + COLOR.a * .77) * visibility;
 }

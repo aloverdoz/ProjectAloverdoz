@@ -553,8 +553,8 @@ func _router_docks(b:B) -> void:
 		var key := [b,"router",side]
 		var xf := _xform(b)
 		var scale_factor := xf.basis.x.length()
-		var base := xf.origin + basis.x*.997*scale_factor + Vector3.UP*.096
-		_dock_renderer(0 if incoming else 1).add(key,Transform3D(basis.scaled(Vector3(.73,.74,.77)*scale_factor),base))
+		var base := xf.origin + basis.x*.997*scale_factor + Vector3.UP*(.26*(1.-.45))
+		_dock_renderer(0 if incoming else 1).add(key,Transform3D(basis * Basis.from_scale(Vector3(.64,.45,1.)),base))
 		keys.append(key)
 	socket_keys[b] = keys
 
