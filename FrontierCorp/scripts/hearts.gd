@@ -10,7 +10,10 @@ const FREE := ["belt", "pole", "wall", "pipe", "foundation", "floor", "splitter"
 	"decor", "light", "hq", "heart", "vehicle"]
 
 var game
-var _frame := -1
+var _layout := -1
+var _catalog := -1
+var _hqs := 0
+var _hearts := []
 var _n := -1
 var _used := 0
 var _cap := 0
@@ -41,25 +44,25 @@ static func counted(beh: String, type := "") -> bool:
 
 
 func _count() -> void:
-	if _frame == Engine.get_process_frames() and _n == game.factory.all.size():
-		return
-	_frame = Engine.get_process_frames()
-	_n = game.factory.all.size()
-	var c := cfg()
-	var used := 0
-	var hqs := 0
-	var hearts := 0
-	for b in game.factory.all:
-		if b.dead or b.p("wild", false):
-			continue
-		if b.beh == "hq" or b.type == "outpost":
-			hqs += 1   # аванпост своей базы в сетевой игре — как штаб
-		elif b.beh == "heart":
-			hearts += 1 << (b.lvl-1)
-		elif counted(b.beh, b.type):
-			used += 1
-	_used = used
-	_cap = hqs * int(c.get("hq", 20)) + hearts * int(c.get("heart", 25))
+	# Credits animate every frame, but only layout and balance data change
+	# which buildings count. Heart levels can change without a layout edit.
+	var f=game.factory
+	if _layout!=f.rev or _catalog!=DB.revision or _n!=f.all.size():
+		_n=f.all.size()
+		_layout=f.rev
+		_catalog=DB.revision
+		_used=0
+		_hqs=0
+		_hearts.clear()
+		for b in f.all:
+			if b.dead or b.p("wild",false):continue
+			if b.beh=="hq" or b.type=="outpost":_hqs+=1
+			elif b.beh=="heart":_hearts.append(b)
+			elif counted(b.beh,b.type):_used+=1
+	var hearts:=0
+	for b in _hearts:hearts+=1 << (b.lvl-1)
+	var c:=cfg()
+	_cap=_hqs*int(c.get("hq",20))+hearts*int(c.get("heart",25))
 
 
 func used() -> int:

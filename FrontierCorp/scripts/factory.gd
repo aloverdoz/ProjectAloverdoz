@@ -11,7 +11,13 @@ const DIRS := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
 const WALKABLE := ["belt", "floor", "foundation", "pipe"]
 const ELECTRIC_NODES := ["generator", "pole", "battery", "hq"]
 
+# Shared by one closed ring. No references back to the buildings.
+class RingState:
+	var packed:=PackedFloat64Array()
+	var items:Array[String]=[]
+
 class B:
+	var ring_state:RingState
 	var type := ""
 	var ev_halt := false   # событие мира (солнечный выброс) остановило машину
 	var beh := ""
@@ -37,6 +43,9 @@ class B:
 	var adjacent: Array = []
 	var smart := false
 	var scheduled_tick := -1
+	var cargo_dirty := false
+	var direct_belt := false
+	var event_order := 0
 	var blocked_items := {}
 	var blocked_tick := -1
 	var blocked_ver := -1
@@ -171,13 +180,20 @@ class B:
 				out.append(c)
 		return out
 
+	var _params:Dictionary
+	var _params_rev:=-1
+	var _params_type:=""
 	func p(key: String, def = null):
 		if pow_ov >= 0.0 and key == "power":
 			return pow_ov
 		if type == "drone_port" and key == "power":
 			var watts := float(DB.bparam(type, key, def))
 			return watts + float(preload("res://scripts/carriers.gd").fleet_capacity(self)) * 0.006
-		return DB.bparam(type, key, def)
+		if _params_rev!=DB.revision or _params_type!=type:
+			_params=DB.data.buildings.get(type,{}).get("params",{})
+			_params_rev=DB.revision
+			_params_type=type
+		return _params.get(key,def)
 
 
 var game
@@ -309,7 +325,7 @@ func renderer(type: String) -> PartRenderer:
 		return renderers[type]
 	var r := ModelLib.make_renderer(DB.building(type).get("model", type), true, false, true)
 	# Smaller batches let Godot cull dense banks of routers independently.
-	r.chunk = minf(render_chunk(),24.) if DB.building(type).get("behavior","") in ROUTERS else render_chunk()
+	r.chunk = minf(render_chunk(),24.) if game.island!=null or DB.building(type).get("behavior","") in ROUTERS else render_chunk()
 	add_child(r)
 	renderers[type] = r
 	return r
@@ -386,7 +402,7 @@ func _make_belt_renderer(bt: String) -> void:
 	if parts.size() > 0:
 		edge = parts[0][3]
 	if bt=="main_bus":edge=Color("#24d6e5")
-	var sp := belt_rate(bt)
+	var sp := minf(MAX_DRAW_RATE,belt_rate(bt))
 	for k in [0, 1, -1]:
 		var bm := ShaderMaterial.new()
 		bm.shader = ModelLib.BELT_SHADER
@@ -498,8 +514,49 @@ func _belt_r(b: B) -> PartRenderer:
 
 
 # ---------------------------------------------------------------- стыки лент со зданиями
-# Если лента везёт в здание или здание выдаёт на ленту, между ними рисуется мостик
-# до стены здания и люк на стене. Вид — модель belt_port (или своя у здания).
+const SocketMesh = preload("res://scripts/socket_mesh.gd")
+var socket_material := ShaderMaterial.new()
+
+func _dock_renderer(kind:int) -> PartRenderer:
+	var code := "dock_%d" % kind
+	if not port_rs.has(code):
+		socket_material.shader = preload("res://shaders/socket.gdshader")
+		var r := PartRenderer.new()
+		r.chunk = render_chunk()
+		r.add_part(SocketMesh.new().build(kind,kind==3),socket_material,Transform3D.IDENTITY,Color.WHITE,false,false)
+		add_child(r)
+		port_rs[code] = r
+	return port_rs[code]
+
+func _dock(key:Array,kind:int,side:int,wall:Vector3,target:Vector3,center:Vector3) -> void:
+	var basis := Basis(Vector3.UP,_dir_angle(side))
+	var outward := basis.x
+	var reach := World.delta(wall,target)
+	# Keep the landing on its grid lane. Extend the duct into the chassis, even on round models.
+	var nose := wall + reach + outward * maxf(0.,.16-reach.dot(outward))
+	_dock_renderer(kind).add(key,Transform3D(basis,nose))
+	var root := wall.lerp(center,.32) - outward*.19
+	var span := nose - outward*.265 - root
+	if span.dot(outward) > .02:
+		_dock_renderer(3).add(key,Transform3D(Basis(span,Vector3.UP,basis.z),root))
+
+func _router_docks(b:B) -> void:
+	if b.dead or b.host != null or not ports_on():return
+	var keys := []
+	for side in 4:
+		var rel := posmod(side-b.dir,4)
+		var incoming := rel == 2 if b.beh == "splitter" else rel != 0
+		if b.beh == "junction":
+			var other:B = grid.get(World.wc(b.cell+DIRS[side]))
+			incoming = other != null and _feeds(other,b)
+		var basis := Basis(Vector3.UP,_dir_angle(side))
+		var key := [b,"router",side]
+		var xf := _xform(b)
+		var scale_factor := xf.basis.x.length()
+		var base := xf.origin + basis.x*.997*scale_factor + Vector3.UP*.096
+		_dock_renderer(0 if incoming else 1).add(key,Transform3D(basis.scaled(Vector3(.73,.74,.77)*scale_factor),base))
+		keys.append(key)
+	socket_keys[b] = keys
 
 func _port_r(model: String) -> PartRenderer:
 	if port_rs.has(model):
@@ -565,7 +622,7 @@ func _update_ports(b: B) -> void:
 		if not into and not from:
 			continue
 		var bd := DB.building(nb.type)
-		if bool(bd.get("no_ports", false)) or nb.pon:
+		if bool(bd.get("no_ports", false)) or nb.pon or nb.beh in ["splitter","merger","junction"]:
 			continue   # 1.1.9: у здания свои порты — мостик рисует оно само (_update_sockets)
 		# где стена здания со стороны ленты
 		var nc: Vector3 = cb + World.delta(cb, nb.center())
@@ -580,23 +637,8 @@ func _update_ports(b: B) -> void:
 			_: fd = cb.z - box.end.z
 		var edge := C * 0.5
 		var wall := _socket_wall(nb,(s+2)%4,cb,cb+dv*fd)
-		var local_end := Basis(Vector3.UP,_dir_angle((s+2)%4)).inverse() * World.delta(wall,cb+dv*(edge-.12))
-		var bridge := _bridge_to(local_end)
-		var model: String = str(bd.get("port_model", ""))
-		if model == "" or not DB.data.models.has(model):
-			model = "belt_port"
-		if not DB.data.models.has(model):
-			return
-		var r := _port_r(model)
 		var key := [b, s]
-		r.add(key, Transform3D(Basis(Vector3.UP, _dir_angle((s + 2) % 4)), wall))
-		var col := DB.color(DB.setting("port_in_color" if into else "port_out_color", "#f2a81f" if into else "#5cff8c"))
-		for i in r.parts.size():
-			var pr: Dictionary = r.parts[i]
-			if pr.role == "stretch":
-				r.set_part_xform(key,i,Transform3D(bridge,Vector3.ZERO)*pr.local)
-			elif pr.role == "port_color":
-				r.set_part_color(key, i, col)
+		_dock(key,0 if into else 1,(s+2)%4,wall,cb+dv*edge,nb.center())
 		keys.append(key)
 	if not keys.is_empty():
 		port_keys[b] = keys
@@ -711,18 +753,19 @@ func _fluid_sockets(b:B)->void:
 
 func _update_sockets(b: B) -> void:
 	_clear_sockets(b)
+	if b.beh in ["splitter","merger","junction"]:
+		_router_docks(b)
+		return
 	if b.pon or pipe_end(b):
 		if b.pon and not (b.beh=="miner" and pipe_end(b)):_port_sockets(b)
 		if not b.dead and b.host==null:_fluid_sockets(b)
 		return
-	if not _has_output(b) or not DB.data.models.has("belt_port"):
+	if not _has_output(b):
 		return
-	var r := _port_r("belt_port")
 	var keys := []
 	var xb := _xform(b)
 	var box: AABB = xb * _face_box(b.type)
 	var dv := Vector3(DIRS[b.dir].x, 0, DIRS[b.dir].y)
-	var col := DB.color(DB.setting("port_out_color", "#5cff8c"))
 	var fs := b.fronts()
 	for i in fs.size():
 		var fc: Vector2i = fs[i]
@@ -739,13 +782,7 @@ func _update_sockets(b: B) -> void:
 			_: cp.z = box.position.z
 		cp = _socket_wall(b,b.dir,World.cell_to_world(fc),cp)
 		var key := [b, "sock", i]
-		r.add(key, Transform3D(Basis(Vector3.UP, _dir_angle(b.dir)), cp + dv * 0.02))
-		for k in r.parts.size():
-			var pr: Dictionary = r.parts[k]
-			if pr.role == "stretch":
-				r.set_part_xform(key, k, Transform3D(Basis.from_scale(Vector3(0.18, 1, 1)), Vector3.ZERO) * pr.local)
-			elif pr.role == "port_color":
-				r.set_part_color(key, k, col)
+		_dock(key,1,b.dir,cp,cp+dv*.36,b.center())
 		keys.append(key)
 	if not keys.is_empty():
 		socket_keys[b] = keys
@@ -769,11 +806,8 @@ func _port_sockets(b: B) -> void:
 		var pc: Vector2i = all_p[k][0]
 		var side: int = all_p[k][1]
 		var is_in: bool = all_p[k][2]
-		var model := "port_in18" if is_in else "port_out18"
-		if all_p[k].size() > 3 and all_p[k][3] and DB.data.models.has("port_fuel111"):
-			model = "port_fuel111"   # 1.1.11: вход для топлива — оранжевый
-		if not DB.data.models.has(model):
-			continue
+		var kind := 0 if is_in else 1
+		if is_in and all_p[k][3]:kind = 2
 		var dv := Vector3(DIRS[side].x, 0, DIRS[side].y)
 		var w: Vector3 = cb + World.delta(cb, World.cell_to_world(pc))   # клетка порта рядом со зданием (через край мира тоже)
 		var cp := Vector3(w.x, b.y, w.z) - dv * C
@@ -788,23 +822,17 @@ func _port_sockets(b: B) -> void:
 		else:
 			cp.z = face
 		cp = _socket_wall(b,side,w,cp)
-		# до края клетки порта (там начинается лента)
-		var edge: float = (w.x - dv.x * C * 0.5 - cp.x) * dv.x + (w.z - dv.z * C * 0.5 - cp.z) * dv.z
 		var t = grid.get(pc)
 		var linked: bool = t != null and not t.dead and t.beh in ["belt", "splitter", "merger", "junction"]
 		if linked and t.beh == "belt":
 			linked = t.next == b if is_in else _belt_starts_at(t,b)
-		var target := w - dv * (C*.5-.12)
+		var target := w - dv * (C*.5+.012)
+		# Protect the opening from protruding plinths outside the sampled centre line.
+		var clearance := (face - (target.x if side%2==0 else target.z)) * (dv.x+dv.z)
+		target += dv * clampf(clearance + .145,0.,.20)
 		target.y = float(t.y) if linked else cp.y
-		var local_end := Basis(Vector3.UP,_dir_angle(side)).inverse() * World.delta(cp,target)
-		var bridge := _bridge_to(local_end) if linked else Basis.from_scale(Vector3(.30,1,1))
-		var r := _port_r(model)
 		var key := [b, "port", k]
-		r.add(key, Transform3D(Basis(Vector3.UP, _dir_angle(side)), cp + dv * 0.01))
-		for j in r.parts.size():
-			var pr: Dictionary = r.parts[j]
-			if pr.role == "stretch":
-				r.set_part_xform(key,j,Transform3D(bridge,Vector3.ZERO)*pr.local)
+		_dock(key,kind,side,cp,target,cb)
 		keys.append(key)
 	if not keys.is_empty():
 		socket_keys[b] = keys
@@ -823,11 +851,6 @@ func footprint(type: String, cell: Vector2i) -> Array:
 
 var _collider_shapes := {}
 static var _profiles := {}
-
-func _bridge_to(end: Vector3) -> Basis:
-	end.x = maxf(.12,end.x)
-	var side := end.cross(Vector3.UP).normalized()
-	return Basis(end,side.cross(end).normalized(),side)
 
 func _profile(b: B) -> Array:
 	if _profiles.is_empty():
@@ -1624,6 +1647,7 @@ func _cache_ports(b: B) -> void:
 
 
 func _link(b: B) -> void:
+	b.direct_belt=false
 	if b.type == "bus_send": bus_rev = -1
 	if b.beh in ["merger","splitter","junction"]:
 		_cache_ports(b)
@@ -1659,12 +1683,14 @@ func _link(b: B) -> void:
 
 
 func _schedule(b: B, k: int) -> void:
+	if b.ring_state!=null: b.ring_state.packed=PackedFloat64Array()
 	if b.scheduled_tick >= tick_i and b.scheduled_tick <= k: return
 	b.scheduled_tick = k
 	var l = sched.get(k)
 	if l == null:
 		l = []
 		sched[k] = l
+	b.event_order=l.size()
 	l.append(b)
 
 
@@ -1720,6 +1746,7 @@ func _update_kind(b: B) -> void:
 	_belt_r(b).remove(b)
 	_drop_item_visual(b)
 	b.kind = k
+	bus_rev=-1
 	for direction in DIRS:
 		var neighbour: B = grid.get(World.wc(b.cell + direction))
 		if neighbour != null and neighbour.pon: _update_sockets(neighbour)
@@ -1757,6 +1784,38 @@ func split_cells(f: B) -> Array:
 # Все детали модели сливаются в один меш, чтобы одинаковые предметы рисовались одним вызовом.
 # Белые детали красятся в цвет предмета, детали со свечением светятся.
 
+# Keep only the latest state of hidden cargo. Recheck dirty chunks even
+# on frames without a transport step, e.g. after a camera teleport.
+var _dirty_chunks := {}
+
+func _flush_cargo() -> void:
+	if pending_cargo.is_empty() and _dirty_chunks.is_empty(): return
+	var camera:Camera3D = game.camera
+	var cull:bool = game.island!=null and camera!=null and camera.current and not (game.split!=null and game.split.active)
+	var planes:Array[Plane]=[]
+	if cull: planes=camera.get_frustum()
+	for b:B in pending_cargo:
+		if b.dead: continue
+		var cell:=Vector3i(b.cell.x>>2,floori(b.y/8.),b.cell.y>>2)
+		var queue:Array=_dirty_chunks.get_or_add(cell,[])
+		queue.append(b)
+		b.cargo_dirty=true
+	pending_cargo.clear()
+	for key:Vector3i in _dirty_chunks.keys():
+		var center:=Vector3(key)*8.+Vector3.ONE*4.
+		var hidden:=false
+		for plane:Plane in planes:
+			if plane.distance_to(center)>9.:
+				hidden=true
+				break
+		if hidden: continue
+		for b:B in _dirty_chunks[key]:
+			b.cargo_dirty=false
+			if b.dead:continue
+			if b.item!="":_draw_cargo(b)
+			elif belt_item_key.has(b):_drop_item_visual(b)
+		_dirty_chunks.erase(key)
+
 var pending_cargo:Dictionary={}
 var cargo_styles:Dictionary={}
 var batch_cargo:=false
@@ -1765,26 +1824,29 @@ var headless_transport:=DisplayServer.get_name()=="headless"
 func _show_item(b:B)->void:
 	if headless_transport:return
 	if batch_cargo:
-		pending_cargo[b]=true
+		if not b.cargo_dirty: pending_cargo[b]=true
 		return
 	_draw_cargo(b)
 
+# Items per second for rendering only. Never feed this back into deadlines.
+const MAX_DRAW_RATE:=2000.0/60.0
 func _draw_cargo(b: B) -> void:
 	if b.lift:
 		return   # 1.1.8: груз в лифте не виден (он внутри короба)
 	# Reuse model, tint and shader group for identical cargo on the same belt variant.
 	var kinds:Dictionary=cargo_styles.get_or_add(b.item,{})
 	var speeds:Dictionary=kinds.get_or_add(b.kind,{})
-	var style=speeds.get(b.period)
+	var draw_period:=maxf(b.period,1.0/MAX_DRAW_RATE)
+	var style=speeds.get(draw_period)
 	if style==null:
 		var data:Dictionary=DB.item(b.item)
 		var model:=str(data.get("model","drop_box"))
 		if not DB.data.models.has(model):model="drop_box"
 		var ms:=snappedf(clampf(float(data.get("model_scale",1.0)),.2,3.0),.05)
-		var mk:="%d|%s"%[b.kind,1.0/b.period]
+		var mk:="%d|%s"%[b.kind,1.0/draw_period]
 		var key:="%s|%s|%s"%[mk,model,ms]
 		style=[key,DB.item_color(b.item),_item_r(mk,model,ms,key)]
-		speeds[b.period]=style
+		speeds[draw_period]=style
 	var r:PartRenderer=style[2]
 	if belt_item_key.get(b,"")!=style[0]:
 		_drop_item_visual(b)
@@ -1902,6 +1964,7 @@ func set_item(b: B, item: String, t_in := -1.0) -> void:
 
 
 func clear_item(b: B) -> void:
+	if b.ring_state!=null: b.ring_state.packed=PackedFloat64Array()
 	if b.item != "":
 		b.passed += 1
 		items_on_belts -= 1
@@ -1909,7 +1972,7 @@ func clear_item(b: B) -> void:
 			b.t_free = minf(sim_time, b.t_in + b.period)
 	b.item = ""
 	if b.beh=="belt" and batch_cargo:
-		pending_cargo[b]=true
+		if not headless_transport and not b.cargo_dirty: pending_cargo[b]=true
 	elif b.beh == "belt" and belt_item_key.has(b):
 		item_renderers[belt_item_key[b]].set_part_color(b, 0, Color(1, 1, 1, 0))
 	_wake(b)
@@ -1988,6 +2051,12 @@ func remove(b: B) -> void:
 	if b.item != "":
 		items_on_belts -= 1
 		b.item = ""
+	if b.cargo_dirty:
+		var key:=Vector3i(b.cell.x>>3,floori(b.y/16.),b.cell.y>>3)
+		var queue:Array=_dirty_chunks.get(key,[])
+		queue.erase(b)
+		if queue.is_empty():_dirty_chunks.erase(key)
+		b.cargo_dirty=false
 	b.dead = true
 	b.adjacent.clear()
 	if b.beh == "belt":
@@ -2034,6 +2103,9 @@ func reinforce(b: B, level: int) -> void:
 		mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		mark.pixel_size = 0.008
 		mark.font_size = 42
+		mark.visibility_range_end = 48.0
+		mark.visibility_range_end_margin = 4.0
+		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mark.modulate = Color("#ffc468")
 		add_child(mark)
 		mark.position = b.center() + Vector3(0,0.65,0)
@@ -2443,11 +2515,7 @@ func _process(delta: float) -> void:
 		prof_ticks += 1
 		steps += 1
 	batch_cargo=false
-	for b:B in pending_cargo:
-		if b.dead:continue
-		if b.item!="":_draw_cargo(b)
-		elif belt_item_key.has(b):item_renderers[belt_item_key[b]].set_part_color(b,0,Color(1,1,1,0))
-	pending_cargo.clear()
+	_flush_cargo()
 	var _pt := Time.get_ticks_usec()
 	for k in item_mats:
 		item_mats[k].set_shader_parameter("now", sim_time + acc)
@@ -2459,9 +2527,354 @@ func _process(delta: float) -> void:
 
 
 # The factory shares one transport limit. Recompute only on layout/upgrade changes.
+# A closed belt has exactly one physical inlet per tile. No machine can
+# insert items mid-step. Only batch waves that never have to wait.
+var _loops: Array = []
+
+func _find_loops() -> void:
+	_loops.clear()
+	for tile:B in belts: tile.ring_state=null
+	var seen := {}
+	for start:B in belts:
+		if seen.has(start): continue
+		var path:Array[B] = []
+		var b:B = start
+		while b != null and not seen.has(b) and b.beh=="belt" and not b.dead and not b.lift and not b.blk:
+			seen[b] = true
+			path.append(b)
+			var dest:B = b.next
+			if dest==null or dest.beh!="belt" or not _belt_starts_at(dest,b): break
+			if dest==start:
+				if path.size()>TRANSPORT_STEPS:
+					var state:=RingState.new()
+					for tile:B in path: tile.ring_state=state
+					_loops.append(path)
+				break
+			b=dest
+
+var _use_native := ClassDB.class_exists(&"FrontierRings") and not "--no-native-rings" in OS.get_cmdline_user_args()
+
+# One call per ring, never one call per item. The original slot strings
+# stay here; the native scheduler moves indices into this snapshot.
+func _native_ring(path:Array[B],spill:bool)->bool:
+	var n:=path.size()
+	var cache:=path[0].ring_state
+	if cache==null:
+		cache=RingState.new()
+		for tile:B in path: tile.ring_state=cache
+	if spill or cache.packed.is_empty() or cache.packed[0]!=sim_time:
+		cache.packed=PackedFloat64Array()
+		var state:=PackedFloat64Array()
+		state.resize(2+n*9)
+		state[0]=sim_time
+		var items:Array[String]=[]
+		items.resize(n)
+		var prev:B=path[-1]
+		var active:=false
+		for i in n:
+			var b:B=path[i]
+			if b.dead or prev.next!=b or b.supply_cell!=null or b.period>.039: return false
+			if spill and b.kind!=0 and tier_of(b.type)<3 and not b.bstate.get("rails",false): return false
+			if not b.waiters.is_empty() and (b.waiters.size()!=1 or b.waiters[0]!=prev): return false
+			var j:=2+i*8
+			items[i]=b.item
+			if b.item!="": state[j]=i+1
+			state[j+1]=b.t_in
+			state[j+2]=b.t_free
+			state[j+4]=-1
+			if b.scheduled_tick>tick_i:
+				if b.scheduled_tick>tick_i+TRANSPORT_STEPS: return false
+				state[j+4]=b.scheduled_tick-tick_i
+				active=true
+			state[j+5]=b.waiters.size()
+			state[j+6]=b.event_order
+			state[j+7]=b.period
+			prev=b
+		if not active: return true
+		cache.packed=state
+		cache.items=items
+	var cargo:=cache.items
+	var result:PackedFloat64Array=ClassDB.class_call_static(&"FrontierRings",&"step",cache.packed)
+	if result[1]<1:
+		cache.packed=PackedFloat64Array()
+		return false
+	cache.packed=result
+	for i in n:
+		var b:B=path[i]
+		var j:=2+i*8
+		var src:=int(result[j])-1
+		b.scheduled_tick=-1
+		b.passed+=int(result[j+3])
+		b.t_free=result[j+2]
+		if result[j+5]==0:
+			if not b.waiters.is_empty(): b.waiters.clear()
+		elif b.waiters.is_empty(): b.waiters.append(path[i-1])
+		var next_item:String=cargo[src] if src>=0 else ""
+		if next_item!=b.item or (src>=0 and b.t_in!=result[j+1]):
+			b.item=next_item
+			if not headless_transport and not b.cargo_dirty: pending_cargo[b]=true
+		b.t_in=result[j+1]
+	# Native output is ordered by deadline. Reuse each bucket for all
+	# events with the same deadline instead of allocating per item.
+	var last_at:=-1
+	var queue:Array=[]
+	for j in int(result[1])-1:
+		var i:=int(result[2+n*8+j])
+		var b:B=path[i]
+		var at:=tick_i+int(result[6+i*8])
+		if at!=last_at:
+			queue=sched.get_or_add(at,[])
+			last_at=at
+		b.scheduled_tick=at
+		b.event_order=queue.size()
+		queue.append(b)
+	return true
+
+func _advance_loop(path:Array[B], clocks:PackedFloat64Array, spill:bool) -> void:
+	var period := path[0].period
+	if period>TICK*.5: return
+	var n := path.size()
+	var cargo:Array[String]=[]
+	cargo.resize(n)
+	var prev:B = path[n-1]
+	var due := -1
+	var arrival := 0.0
+	for i in n:
+		var b:B=path[i]
+		if b.dead or b.period!=period or prev.next!=b or b.supply_cell!=null or not b.waiters.is_empty(): return
+		if spill and b.kind!=0 and tier_of(b.type)<3 and not b.bstate.get("rails",false): return
+		if b.item!="":
+			if prev.item!="" or b.scheduled_tick<=tick_i: return
+			if due<0:
+				due=b.scheduled_tick
+				arrival=b.t_in
+			elif b.scheduled_tick!=due or b.t_in!=arrival: return
+		cargo[i]=b.item
+		prev=b
+	if due<0: return
+	# Match the scalar scheduler, including its rounding and overdue reset.
+	var entries:PackedFloat64Array=[arrival]
+	var exits:PackedFloat64Array=[]
+	while due<=tick_i+TRANSPORT_STEPS:
+		var now:=clocks[due-tick_i-1]
+		var finish:=arrival+period
+		if now+.000001>=finish:
+			exits.append(minf(now,finish))
+			arrival=finish if finish>=0 and finish>now-TICK*2.0 else now
+			entries.append(arrival)
+		due+=maxi(1,ceili((arrival+period-now)/TRANSPORT_STEP-.001))
+	var hops:=exits.size()
+	if hops<2: return
+	# Sliding window of sources crossing each tile, scanned backwards.
+	var count:=0
+	var last:=-1
+	for j in hops:
+		if cargo[n-1-j]!="":
+			count+=1
+			last=j
+	for i in range(n-1,-1,-1):
+		var b:B=path[i]
+		var incoming:=cargo[i-hops]
+		if count>0:
+			b.passed+=count
+			b.t_free=exits[last]
+			b.t_in=entries[last]
+		if count>0 or incoming!="":
+			b.item=incoming
+			b.scheduled_tick=-1
+			if incoming!="":
+				b.t_in=arrival
+				_schedule(b,due)
+			if not headless_transport and not b.cargo_dirty: pending_cargo[b]=true
+		if cargo[i]!="": count-=1
+		last-=1
+		if incoming!="":
+			count+=1
+			last=hops-1
+
+# A job owns all slots of one physically isolated component during a tick.
+# No SceneTree, grid, shared schedule, RNG or rendering calls on worker threads.
+class Circuit:
+	var slots:Array[B]=[]
+	var members:Dictionary={}
+	var queue:Dictionary={}
+	var now:float
+	var tick:int
+	func schedule(b:B,due:int):
+		if b.scheduled_tick>=tick and b.scheduled_tick<=due:return
+		b.scheduled_tick=due
+		var events=queue.get(due)
+		if events==null:
+			events=[]
+			queue[due]=events
+		events.append(b)
+
+	func run():
+		for step in TRANSPORT_STEPS:
+			now+=TRANSPORT_STEP
+			tick+=1
+			var due=queue.get(tick)
+			if due==null:continue
+			queue.erase(tick)
+			for b:B in due:
+				if b.scheduled_tick!=tick:continue
+				b.scheduled_tick=-1
+				if b.item=="":continue
+				var finish:=b.t_in+b.period
+				if now+.000001<finish:
+					schedule(b,tick+maxi(1,ceili((finish-now)/TRANSPORT_STEP-.001)))
+					continue
+				var t:B=b.next
+				if b.beh=="splitter":
+					t=null
+					for i in 3:
+						var rel:int=OUT_RELS[(b.rr+i)%3]
+						var out:B=b.adjacent[rel]
+						if out==null:continue
+						if out.item!="":
+							if b not in out.waiters:out.waiters.append(b)
+							continue
+						t=out
+						b.last_route=rel
+						b.rr=(b.rr+i+1)%3
+						break
+					if t==null:
+						schedule(b,tick+600+(b.cell.x*7+b.cell.y*13)%127)
+						continue
+				elif t.item!="":
+					if b not in t.waiters:t.waiters.append(b)
+					if t.beh!="belt" or b.beh!="belt":schedule(b,tick+80)
+					continue
+				elif t.beh=="merger":
+					var side:=t.adjacent.find(b)
+					var yield_turn:=false
+					if t.rr==side:
+						for rel in range(1,4):
+							var other:B=t.adjacent[rel]
+							if other!=null and other!=b and other.next==t and other.item!="" and now+.001>=other.t_in+other.period:
+								yield_turn=true
+								break
+					if yield_turn:
+						schedule(b,tick+1)
+						continue
+					t.rr=side
+				var arrival:=finish if t.beh=="belt" else maxf(finish,t.t_free)
+				t.item=b.item
+				t.t_in=arrival if arrival>=0 and arrival>now-TICK*2. else now
+				schedule(t,tick+maxi(1,ceili((t.t_in+t.period-now)/TRANSPORT_STEP-.001)))
+				b.item=""
+				b.passed+=1
+				b.t_free=minf(now,finish)
+				for w:B in b.waiters:
+					if w.item!="":schedule(w,tick+1)
+				b.waiters.clear()
+
+class CircuitBatch:
+	var jobs:Array[Circuit]=[]
+	func solve(i:int):jobs[i].run()
+
+var _circuit_revision:=-1
+var _circuits:Array[Circuit]=[]
+var _parallel_allowed:=not "--serial-factory" in OS.get_cmdline_user_args()
+var last_parallel_jobs:=0
+
+func _find_circuits():
+	_circuit_revision=DB.revision
+	_circuits.clear()
+	if not _parallel_allowed or belts.size()<128:return
+	var seen:={}
+	for source:B in all:
+		if source.type!="splitter" or seen.has(source):continue
+		var job:=Circuit.new()
+		var valid:=true
+		job.slots.append(source)
+		seen[source]=true
+		var cursor:=0
+		while cursor<job.slots.size():
+			var b:B=job.slots[cursor]
+			cursor+=1
+			if b.dead or b.lift or b.pon or b.blk or b.smart or b.ring_state!=null or b.size!=1:valid=false
+			if b.beh=="belt":
+				if tier_of(b.type)<3 or b.next==null:valid=false
+			elif b.type not in ["merger","splitter"] or b.adjacent.size()!=4:valid=false
+			if b.beh!="splitter" and (b.next==null or b.next.next==b):valid=false
+			if b.next!=null and b.next.beh=="belt" and not _belt_starts_at(b.next,b):valid=false
+			if b.beh=="splitter" and b.adjacent.size()==4:
+				for rel in OUT_RELS:
+					var out:B=b.adjacent[rel]
+					if out!=null and (out.beh!="belt" or out.next==b or not _belt_starts_at(out,b)):valid=false
+			if b.beh=="merger" and (b.next==null or b.next.beh!="belt"):valid=false
+			for dir in DIRS:
+				var peer:B=grid.get(World.wc(b.cell+dir))
+				if peer==null:continue
+				if peer.beh!="belt" and peer.type not in ["splitter","merger"]:
+					valid=false
+					continue
+				if not seen.has(peer):
+					job.slots.append(peer)
+					seen[peer]=true
+		if valid and job.slots.size()>=12:
+			for tile in job.slots:job.members[tile]=true
+			for tile in job.slots:
+				if tile.next!=null and not job.members.has(tile.next):valid=false
+				for peer in tile.adjacent:
+					if peer!=null and not job.members.has(peer):valid=false
+			if valid:_circuits.append(job)
+
+func _run_circuits():
+	last_parallel_jobs=0
+	if _circuits.is_empty() or DB.revision!=_circuit_revision:return
+	var batch:=CircuitBatch.new()
+	var lookup:={}
+	for job in _circuits:
+		var usable:=true
+		for b in job.slots:
+			if b.dead or b.supply_cell!=null or b.cfg.has("stock_ports") or b.smart:
+				usable=false
+				break
+			for w in b.waiters:
+				if not job.members.has(w):
+					usable=false
+					break
+		if not usable:continue
+		for b in job.slots:lookup[b]=job
+		job.tick=tick_i
+		job.now=sim_time
+		batch.jobs.append(job)
+	if batch.jobs.is_empty():return
+	# Keep the original order of simultaneous arrivals inside each component.
+	for i in TRANSPORT_STEPS:
+		var at:=tick_i+i+1
+		var bucket=sched.get(at)
+		if bucket==null:continue
+		for b:B in bucket:
+			if b.scheduled_tick!=at:continue
+			var target_job:Circuit=lookup.get(b)
+			if target_job!=null:target_job.queue.get_or_add(at,[]).append(b)
+	last_parallel_jobs=batch.jobs.size()
+	if last_parallel_jobs>1:
+		var handle:=WorkerThreadPool.add_group_task(batch.solve,last_parallel_jobs,-1,true,"Conveyor circuits")
+		WorkerThreadPool.wait_for_group_task_completion(handle)
+	else:batch.solve(0)
+	for job in batch.jobs:
+		for at in job.queue:
+			var events:Array=sched.get_or_add(at,[])
+			for b:B in job.queue[at]:
+				if b.scheduled_tick==at:
+					b.event_order=events.size()
+					events.append(b)
+		job.queue.clear()
+		if not headless_transport:
+			for b in job.slots:
+				if b.beh=="belt" and not b.cargo_dirty and (b.item!="" or belt_item_key.has(b)):pending_cargo[b]=true
+
 func _router_rates()->void:
+	_find_loops()
+	_find_circuits()
 	var period:=INF
 	for belt:B in belts:
+		var dest:B=belt.next
+		belt.direct_belt=not belt.dead and dest!=null and dest.beh=="belt" and dest.next!=belt and dest.kind==0 and _belt_starts_at(dest,belt)
 		if not belt.dead:period=minf(period,belt.period)
 	if period==INF:period=1.0/belt_rate("belt")
 	for b:B in all:
@@ -2518,6 +2931,18 @@ func _tick(dt: float) -> void:
 	if power_dirty:
 		_rebuild_power()
 	_routing = true
+	if batch_cargo or headless_transport:_run_circuits()
+	if not _loops.is_empty() and (batch_cargo or headless_transport):
+		var times:=PackedFloat64Array()
+		var spill:=float(DB.setting("belt_spill_pct",2.0))>0.
+		for path in _loops:
+			if not _use_native or not _native_ring(path,spill):
+				if times.is_empty():
+					var now:=sim_time
+					for i in TRANSPORT_STEPS:
+						now+=TRANSPORT_STEP
+						times.append(now)
+				_advance_loop(path,times,spill)
 	for substep in TRANSPORT_STEPS:
 		sim_time += TRANSPORT_STEP
 		tick_i += 1
@@ -2535,6 +2960,7 @@ func _tick(dt: float) -> void:
 	if pf: game._prof("ft.fluids", _q); _q = Time.get_ticks_usec()
 	var mult: float = 1.0 + game.bonus("machine_speed")
 	var _m := 0
+	var mastery:=Progress17.mcfg()
 	for b in machines:
 		if pf: _m = Time.get_ticks_usec()
 		var was: bool = b.active
@@ -2551,9 +2977,9 @@ func _tick(dt: float) -> void:
 			continue
 		match b.beh:
 			"miner":
-				_miner(b, dt * mult * b.mult * Progress17.k(b))
+				_miner(b, dt * mult * b.mult * Progress17.k(b,mastery))
 			"crafter":
-				_crafter(b, dt * mult * b.mult * Progress17.k(b))
+				_crafter(b, dt * mult * b.mult * Progress17.k(b,mastery))
 			"generator":
 				if b.p("reactor", false) and (b.net < 0 or nets.is_empty()):
 					nuc.power(b, dt, true)   # без сети реактор всё равно греется
@@ -2708,7 +3134,7 @@ static func clock(b) -> float:
 		return clock(b.host)   # A-2 r4: встроенные машины работают так, как выставлено у основы
 	if b == null or b.cfg.get("off", false):
 		return 0.0
-	if on_off_only(b):
+	if not b.cfg.has("clock") or on_off_only(b):
 		return 1.0
 	return clampf(float(b.cfg.get("clock", 100.0)) / 100.0, 0.0, 1.0)
 
@@ -3823,15 +4249,16 @@ func _power(dt: float) -> void:
 		n.cap = 0.0
 		n.gen_max = 0.0
 	var constant_load := power_constant()
+	var scale_power:=bool(Fusion.cfg().get("power_scale",true))
 	# спрос: машины, которым есть что делать (список потребителей строится при перестройке сети)
 	for b in consumers:
 		if b.net < 0 or b.dead:
 			continue
 		if b.bstate.get("stock_stop",false) and b.cfg.has("stock_rule") and b.subs.is_empty() and b.beh in ["miner","crafter"]:continue
-		var need := float(b.p("power", 0)) * Fusion.power_k(b) * clock(b)
 		if not b.subs.is_empty():
 			nets[b.net].demand += b.grid_need
 			continue
+		var need:float = float(b.p("power", 0)) * (b.mult if scale_power else 1.0) * clock(b)
 		if need > 0.0 and (b.want or (constant_load and b.beh in ["miner", "crafter"]) or b.beh == "turret" or (b.beh == "hq_link" and link_busy(b)) or (not b.blk and b.beh in ["decor", "storage"]) or float(b.p("shield_radius", 0)) > 0.0 or float(b.p("heat", 0)) != 0.0 or b.p("defense", "") != ""):
 			nets[b.net].demand += need
 	var day: float = game.sun_power() if game.has_method("sun_power") else game.daylight()
@@ -3853,9 +4280,10 @@ func _power(dt: float) -> void:
 			"generator":
 				var before: float = n.supply
 				var pw: float = float(b.p("power", 0)) * b.mult
-				pw *= Tuning.k(b, "supply") * clock(b)
+				var setting:=clock(b)
+				pw *= Tuning.k(b, "supply") * setting
 				n.gen_max += pw
-				if clock(b) <= 0.0:
+				if setting <= 0.0:
 					if b.active:
 						b.active = false
 						renderer(b.type).set_active(b, 0.0)
@@ -4171,6 +4599,12 @@ var _emit_t := 0.0
 ## Звуки работы рядом с героем: id звука -> {d: до ближайшего, pos: где он, n: сколько таких машин}
 var work_near := {}
 var _effect_sources := []
+var _effect_bins := {}
+var _effect_cell := Vector2i.MAX
+
+func _effect_bin(v:Vector3)->Vector2i:
+	return Vector2i(floori(v.x/56.0),floori(v.z/56.0))
+
 var _effect_revision := -1
 var _effect_db := -1
 var _emitters_by_type := {}
@@ -4188,15 +4622,29 @@ func _update_emitters(delta: float) -> void:
 	var wn := {}
 	if _effect_revision != rev or _effect_db!=DB.revision:
 		_effect_sources.clear()
+		_effect_bins.clear()
+		_effect_cell=Vector2i.MAX
 		_emitters_by_type.clear()
 		for b:B in all:
 			if b.beh=="belt":continue
 			if not _emitters_by_type.has(b.type):
 				_emitters_by_type[b.type]=ModelLib.model(DB.building(b.type).get("model",b.type)).get("emitters",[])
 			if b.beh not in ["merger","splitter","junction","pipe"] or not _emitters_by_type[b.type].is_empty() or DB.building(b.type).get("sounds",{}).has("work"):
-				_effect_sources.append(b)
+				if World.wrap_w>0:
+					_effect_sources.append(b)
+				else:
+					var bin:=_effect_bin(b.center())
+					if not _effect_bins.has(bin):_effect_bins[bin]=[]
+					_effect_bins[bin].append(b)
 		_effect_revision = rev
 		_effect_db=DB.revision
+	if World.wrap_w<=0 and _effect_cell!=_effect_bin(pp):
+		_effect_cell=_effect_bin(pp)
+		_effect_sources.clear()
+		for dx in range(-1,2):
+			for dz in range(-1,2):
+				var bin:=_effect_cell+Vector2i(dx,dz)
+				if _effect_bins.has(bin):_effect_sources.append_array(_effect_bins[bin])
 	for b in damaged:
 		if b.beh in ["merger","splitter","junction","pipe"] and b.hp<b.maxhp*.5 and _emitters_by_type.get(b.type,[]).is_empty() and not DB.building(b.type).get("sounds",{}).has("work") and World.dist(pp,b.center())<55 and randf()<dt/.5:
 			game.fx.puff(pp+World.delta(pp,b.center())+Vector3.UP,"sparks",.7)
@@ -5035,6 +5483,32 @@ func _transport_step() -> void:
 			if sim_time + 0.000001 < b.t_in + b.period:
 				_schedule(b,tick_i + maxi(1,ceili((b.t_in+b.period-sim_time)/TRANSPORT_STEP-0.001)))
 				continue
+			# Direct belt links have a single possible upstream neighbour.
+			# Avoid resolving ports, looking up cells and waking through
+			# multiple GDScript calls on every hop. Keep the event order.
+			if b.direct_belt and (batch_cargo or headless_transport):
+				var to:B=b.next
+				if to.item!="":
+					if b not in to.waiters: to.waiters.append(b)
+					continue
+				var finish:=b.t_in+b.period
+				to.item=b.item
+				to.t_in=finish if finish>=0 and finish>sim_time-TICK*2.0 else sim_time
+				var k:=tick_i+maxi(1,ceili((to.t_in+to.period-sim_time)/TRANSPORT_STEP-.001))
+				if to.scheduled_tick<tick_i or to.scheduled_tick>k:
+					to.scheduled_tick=k
+					var events:Array=sched[k] if sched.has(k) else sched.get_or_add(k,[])
+					to.event_order=events.size()
+					events.append(to)
+				b.item=""
+				b.passed+=1
+				b.t_free=minf(sim_time,finish)
+				if not headless_transport:
+					if not to.cargo_dirty:pending_cargo[to]=true
+					if not b.cargo_dirty:pending_cargo[b]=true
+				if not b.waiters.is_empty():_wake(b)
+				if b.supply_cell!=null and b.period<TICK:_supply_again(b)
+				continue
 			if b.beh == "splitter":
 				_split(b)
 				continue
@@ -5080,6 +5554,7 @@ func _transport_step() -> void:
 							# The far side wakes the sender as soon as its slot clears.
 							# A bounded retry also handles edits beyond the crossing.
 							if b not in exit.waiters: exit.waiters.append(b)
+							if exit.ring_state!=null: exit.ring_state.packed=PackedFloat64Array()
 							_schedule(b,tick_i + 600 + (b.cell.x*7+b.cell.y*13)%127)
 							continue
 				if accept(dst,b.item,b):
@@ -5111,8 +5586,8 @@ func _transport_step() -> void:
 							b.passed+=1
 							b.t_free=minf(sim_time,finish)
 							if not headless_transport:
-								pending_cargo[t]=true
-								pending_cargo[b]=true
+								if not t.cargo_dirty: pending_cargo[t]=true
+								if not b.cargo_dirty: pending_cargo[b]=true
 							if not b.waiters.is_empty():_wake(b)
 							if b.supply_cell!=null and b.period<TICK:_supply_again(b)
 						else:
@@ -5141,6 +5616,7 @@ func _cross_wait(sender:B, crossing:B)->bool:
 			continue
 		if dest.item=="" or dest.blk:return false
 		if sender not in dest.waiters:dest.waiters.append(sender)
+		if dest.ring_state!=null:dest.ring_state.packed=PackedFloat64Array()
 		return true
 	return false
 
@@ -5150,6 +5626,7 @@ func _retry_output(b: B, receiver: B) -> void:
 		return
 	if receiver != null and receiver.beh in ["belt","splitter","merger"] and receiver.item != "" and b not in receiver.waiters:
 		receiver.waiters.append(b)
+		if receiver.ring_state!=null: receiver.ring_state.packed=PackedFloat64Array()
 	# Junctions have a short transit cooldown. Full machines only need an occasional retry.
 	var delay := 1 if receiver != null and receiver.beh in ["junction","merger"] and receiver.item == "" else 80
 	_schedule(b,tick_i + delay)

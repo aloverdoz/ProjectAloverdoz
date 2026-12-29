@@ -1,7 +1,8 @@
 extends RefCounted
 
-const FIRST := [0,5,15,50]
-const BURST := [0,1,4,10]
+const FIRST := [0,10,30,100]
+const BURST := [0,2,8,20]
+const SWARM_CAP := 480
 const TYPES := ["crawler","crawler","runner","crawler","spitter","crawler","drone"]
 const DAYS := {"stone":5.0,"concrete":10.0}
 const DIR := [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]
@@ -71,6 +72,11 @@ func packet() -> Dictionary:
 		nests.append(record)
 	return {"targets":sea.targets(),"bites":sea.stats(),"override":override_mode,"paused_at":suspended_at,"ships":fleet,"nests":nests,"stamp":clock,"init":initialized,"retry":next_launch}
 
+func saved_quota(data:Dictionary, quota:int)->int:
+	# Build 63 stored one fifth of the original material quota. Our saves
+	# omit that tariff tag, so reloading cannot apply this conversion twice.
+	return quota*5 if int(data.get("seal_tariff",1))==2 else quota
+
 func restore(data: Dictionary):
 	w=g.world
 	if data.is_empty():return
@@ -104,6 +110,7 @@ func restore(data: Dictionary):
 			n.max=3000.0
 		n.supply=int(n.get("supply",0))
 		if rec.get("quota")==null:n.erase("quota")
+		else:n.quota=saved_quota(data,int(rec.quota))
 		if not rec.has("quota") and (n.strength>0 or n.supply>0):
 			n.quota=mini([0,1000,1500,2000][clampi(n.span,1,3)],price())
 			if n.supply>=n.quota:
@@ -178,14 +185,15 @@ func draw_ship(a: Dictionary):
 	node.add_child(queen)
 	queen.scale=Vector3.ONE*.65
 	pit.scale=Vector3.ONE*.74
+	# Identical beetles share the same mesh and material on each raft.
+	var workers:=ModelLib.make_renderer("brood_worker",false,false,true)
+	node.add_child(workers)
 	for i in FIRST[a.s]:
-		var beetle:=ModelLib.make_node("brood_worker",false,true)
 		var angle:float=i*2.39996
 		var radius:float=.61+(a.s-.65)*sqrt((i+.5)/FIRST[a.s])
-		beetle.position=Vector3(cos(angle),0,sin(angle))*radius
-		beetle.rotation.y=-angle
-		beetle.scale=Vector3.ONE*.22
-		node.add_child(beetle)
+		var at:=Vector3(cos(angle),0,sin(angle))*radius
+		var pose:=Basis(Vector3.UP,-angle).scaled(Vector3.ONE*.18)
+		workers.add(i,Transform3D(pose,at),1.,float(i)/FIRST[a.s])
 	var sign:=label(node,2.4)
 	a.sign=sign
 	position_ship(a)
@@ -321,7 +329,7 @@ func move_ships():
 		warning()
 
 func hatch(n:Dictionary,amount:int):
-	var left:=mini(amount,240-g.enemies.list.size())
+	var left:=mini(amount,SWARM_CAP-g.enemies.list.size())
 	for i in maxi(left,0):
 		var pos:Vector3=n.pos+Vector3.RIGHT.rotated(Vector3.UP,randf()*TAU)*randf_range(.15,.83)
 		var e=g.enemies.spawn(TYPES.pick_random(),pos)
@@ -448,7 +456,7 @@ func advance(n:Dictionary,days:float,seconds:float):
 		if n.cool<=.000001:
 			n.cool=maxf(-.19,n.cool)+(2.0 if n.alive else (12.0 if n.strength>0 else 6.0))
 			n.batch=0
-			hatch(n,BURST[n.span] if n.alive else 1)
+			hatch(n,BURST[n.span] if n.alive else 2)
 	if n.strength>.500001:n.warned=false
 
 func update(dt:float):

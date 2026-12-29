@@ -1105,6 +1105,7 @@ func update(delta: float) -> void:
 	var hq_p: Vector3 = fac.hq.center() if fac.hq else player.position
 	if game.prof_on: game._prof("en.pre", _pt); _pt = Time.get_ticks_usec()
 	var dt0 := delta
+	var think_far:=float(DB.setting("think_far",45.0))
 	var fno := Engine.get_process_frames()
 	for e in list.duplicate():
 		delta = dt0
@@ -1118,7 +1119,7 @@ func update(delta: float) -> void:
 		if not e.alive:
 			continue
 		# дальние монстры (не у героя) думают через кадр — с накопленным временем; вблизи — каждый кадр
-		if not (is_instance_valid(e.target) and e.target is Player) and not e.hunt and e.npc == "" and (game.near_any_hero(e.pos) if multi else World.dist(e.pos, game.player.position)) > float(DB.setting("think_far", 45.0)):
+		if not (is_instance_valid(e.target) and e.target is Player) and not e.hunt and e.npc == "" and (game.near_any_hero(e.pos) if multi else World.dist(e.pos, game.player.position)) > think_far:
 			e.skip_dt += dt0
 			if (fno + e.think_slot) % 2 != 0:
 				continue
@@ -1324,15 +1325,15 @@ func update(delta: float) -> void:
 				var bl = buckets.get(bk)
 				if bl == null:
 					continue
-				for o in bl:
-					if o == e:
-						continue
-					var d: Vector3 = World.delta(o.pos, e.pos)
-					d.y = 0
-					var rr: float = e.radius + o.radius
-					var l := d.length()
-					if l < rr and l > 0.001:
-						push += d / l * (rr - l)
+				for o:E in bl:
+					if o == e: continue
+					var d:Vector3 = World.delta(o.pos,e.pos) if World.wrap_w>0 else e.pos-o.pos
+					d.y=0
+					var rr:float=e.radius+o.radius
+					var d2:=d.length_squared()
+					if d2<rr*rr and d2>.000001:
+						var l:=sqrt(d2)
+						push+=d/l*(rr-l)
 		var before: Vector3 = e.pos
 		e.pos += push * min(1.0, delta * 6.0)
 		if e.kv != Vector3.ZERO:

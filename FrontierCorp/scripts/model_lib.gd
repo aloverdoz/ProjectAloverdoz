@@ -1053,4 +1053,4 @@ static func item_icon(id: String) -> Texture2D:
 		var t := texture(ip)
 		if t:
 			return t
-	return null
+	return preload("res://scripts/cargo_atlas.gd").get_item(id)

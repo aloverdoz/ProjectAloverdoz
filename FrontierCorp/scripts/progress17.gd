@@ -40,8 +40,8 @@ static func rcfg() -> Dictionary:
 
 
 # ---------------------------------------------------------------- мастерство
-static func level(b) -> int:
-	var steps: Array = mcfg().get("steps", [200, 1000, 5000])
+static func level(b, mastery:Dictionary=mcfg()) -> int:
+	var steps: Array = mastery.get("steps", [200, 1000, 5000])
 	var n := int(b.bstate.get("crafts", 0))
 	var lv := 0
 	for s in steps:
@@ -60,10 +60,10 @@ static func next_step(b) -> int:
 
 
 ## Множитель скорости: мастерство × связка.
-static func k(b) -> float:
-	if not bool(mcfg().get("enabled", true)):
+static func k(b, mastery:Dictionary=mcfg()) -> float:
+	if not bool(mastery.get("enabled", true)):
 		return 1.0
-	var m := 1.0 + float(mcfg().get("bonus", 0.05)) * level(b)
+	var m := 1.0 + float(mastery.get("bonus", 0.05)) * level(b,mastery)
 	m *= 1.0 + float(b.bstate.get("syn", 0.0))
 	return m * (1.0 + float(b.bstate.get("focus", 0.0)))
 

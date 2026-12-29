@@ -487,7 +487,7 @@ var warming := false
 func _warmup() -> void:
 	var quick := false
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--test"):
+		if a.begins_with("--test") or a=="--bus-view" or a.begins_with("--island-stress"):
 			quick = true
 	if quick or DisplayServer.get_name() == "headless":
 		loading_done = true
@@ -1013,7 +1013,22 @@ var _proc_sum := 0.0
 var _proc_max := 0.0
 var _script_steps: Array = []
 
+var _island_test:=false
+
 func _check_test_args() -> void:
+	if "--check-economy" in OS.get_cmdline_user_args():
+		preload("res://scripts/check_economy.gd").run(self)
+		return
+	if "--island-stress" in OS.get_cmdline_user_args() or "--island-stress-check" in OS.get_cmdline_user_args():
+		_island_test=true
+		preload("res://scripts/island_stress.gd").run(self)
+		return
+	if "--check-swarm" in OS.get_cmdline_user_args():
+		preload("res://scripts/check_swarm.gd").run(self)
+		return
+	if "--bus-bench" in OS.get_cmdline_user_args() or "--bus-view" in OS.get_cmdline_user_args():
+		preload("res://scripts/bus_bench.gd").run(self)
+		return
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			_shot_path = a.substr(7)
@@ -1955,6 +1970,7 @@ func on_pref_changed(key: String) -> void:
 	match key:
 		"shadows":
 			var q := str(Prefs.get_value("shadows", "high"))
+			if _factory_shadows and q=="high":q="low"
 			sun.shadow_enabled = q != "off"
 			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q == "low" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 			sun.directional_shadow_max_distance = {"low": 70.0, "high": 140.0, "ultra": 220.0}.get(q, 140.0)
@@ -2080,7 +2096,19 @@ const AQ_STEPS := [["clouds_lq", true, "тучи попроще"], ["flora_less"
 	["live_anim_max", 4, "живая анимация 4 монстров"], ["lod_px", 8, "дальние модели ещё проще"], ["shadows", "off", "тени"], ["decor", false, "цветы"]]
 const SHADOW_ORDER := ["off", "low", "high", "ultra"]
 
+# Budget the shadow pass independently of meshes and textures. Respect manual settings.
+var _factory_shadows:=false
+func _budget_shadows():
+	if sun==null or factory==null:return
+	var auto:=bool(Prefs.get_value("auto_quality",true)) and not photo_mode
+	var dense:=auto and island!=null and factory.all.size()>=(2500 if _factory_shadows else 3000)
+	if dense!=_factory_shadows:
+		_factory_shadows=dense
+		on_pref_changed("shadows")
+
 func _auto_quality(delta: float) -> void:
+	_budget_shadows()
+	if _island_test:return
 	if not bool(Prefs.get_value("auto_quality", true)) or photo_mode or is_frozen() or DisplayServer.get_name() == "headless":
 		return
 	if _aq_warm > 0.0:
@@ -5285,6 +5313,7 @@ func take_photo() -> String:
 
 
 func save_game(slot := "save1", quiet := false) -> void:
+	if _island_test:return
 	if Net.is_client():
 		# 18: гость не хранит мир — но его рюкзак, уровень и навыки уходят хозяину, мир сохраняет хозяин
 		Net._self().send_my_state()

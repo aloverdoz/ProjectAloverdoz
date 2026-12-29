@@ -1,0 +1,6 @@
+[configuration]
+entry_symbol = "rings_init"
+compatibility_minimum = "4.4"
+[libraries]
+linux.x86_64 = "res://native/transport/rings.so"
+windows.x86_64 = "res://native/transport/rings.dll"

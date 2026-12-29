@@ -60,8 +60,8 @@ func _process(delta: float) -> void:
 	if px <= 0:
 		distance = 0.0
 	var multiplier := clampf(2.0 / maxf(px, .25), .46, 2.5)
-	var middle := 22.0 * multiplier
-	var far_distance := 62.0 * multiplier
+	var middle := 22.0 if px>=6.0 else 32.0 * maxf(.85,multiplier)
+	var far_distance := 60.0 if px>=6.0 else 82.0 * maxf(.85,multiplier)
 	var hysteresis := 1.10 if distance_level == 0 else .90
 	var tier := 0 if distance < middle*hysteresis else (2 if distance > far_distance*(.9 if distance_level == 2 else 1.1) else 1)
 	if tier == distance_level or not _allow_swap():
@@ -85,6 +85,7 @@ func add_part(mesh: Mesh, mat: Material, local: Transform3D, color: Color, shado
 	mm.instance_count = 0
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
+	if mesh != null and mesh.has_meta("colony_lods"): mmi.lod_bias=2.0
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
@@ -147,6 +148,12 @@ func add(owner, xf: Transform3D, active := 0.0, phase := -1.0) -> void:
 			if not info.has("middle"):
 				info.middle = DistanceMesh.variant(info.original,false)
 				info.far_mesh = DistanceMesh.variant(info.original,true)
+		# Start distant batches on a textured mesh even before the LOD queue drains.
+		if is_inside_tree() and get_viewport().mesh_lod_threshold>=6.0:
+			var cam:=get_viewport().get_camera_3d()
+			if cam!=null and to_global(xf.origin).distance_squared_to(cam.global_position)>32.*32.:
+				distance_level=1
+				for info in detailed:info.mm.mesh=info.middle
 		set_process(true)
 	base_xf.append(xf)
 	tint.append(0.0)

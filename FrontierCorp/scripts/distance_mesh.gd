@@ -11,10 +11,10 @@ static func variant(mesh: ArrayMesh, distant: bool) -> Mesh:
 		return mesh
 	var count := mesh.surface_get_array_index_len(0)
 	# Keep small surfaces legible. Reuse the authored mesh UVs at every distance.
-	var budget := maxi(1500, roundi(count * (.04 if distant else .125)))
+	var budget := maxi(3000, roundi(count * (.14 if distant else .30)))
 	var indices := PackedInt32Array()
 	for level in levels[0].values():
-		if level.size() < 1500:continue
+		if level.size() < maxi(2700,ceili(count*.12)): continue
 		if indices.is_empty() or abs(level.size() - budget) < abs(indices.size() - budget):
 			indices = level
 	if indices.is_empty() or indices.size() >= count:

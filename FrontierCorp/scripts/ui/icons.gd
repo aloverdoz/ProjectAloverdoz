@@ -51,6 +51,9 @@ func _ready() -> void:
 
 ## key: "item:<id>" или "building:<id>" или "model:<id>"
 func get_icon(key: String) -> Texture2D:
+	if key.begins_with("item:"):
+		var item := ModelLib.item_icon(key.substr(5))
+		if item != null:return item
 	if not enabled:
 		return null
 	if rev != DB.revision:
