@@ -52,7 +52,6 @@ static func run(g):
 	for d in 4:
 		for i in (64 if quick else (156 if d%2==0 else 242)):
 			var b=f.place("main_bus",corner,d)
-			f.reinforce(b,10)
 			if bus.size()%2==0:loads.append(b)
 			bus.append(b)
 			corner+=Factory.DIRS[d]

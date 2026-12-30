@@ -1016,6 +1016,9 @@ var _script_steps: Array = []
 var _island_test:=false
 
 func _check_test_args() -> void:
+	if "--check-release" in OS.get_cmdline_user_args():
+		preload("res://scripts/check_release.gd").run.call_deferred(self)
+		return
 	if "--check-economy" in OS.get_cmdline_user_args():
 		preload("res://scripts/check_economy.gd").run(self)
 		return
@@ -3061,7 +3064,9 @@ func mode_text() -> String:
 			why = "Не хватает: " + missing_text(_scaled_cost(build_type), factory.build_available)
 		if _is_belt(build_type):
 			var placed = factory.building_at(hover_cell)
-			if placed != null and placed.type == build_type and int(placed.bstate.get("belt_level",1)) >= 10:
+			if build_type == "main_bus":
+				if why == "" or (placed != null and placed.type == build_type): why = "20 000 ед./мин · без усилений"
+			elif placed != null and placed.type == build_type and int(placed.bstate.get("belt_level",1)) >= 10:
 				why = "Максимальное усиление ×10"
 			elif upb == null and why == "":
 				why = "Та же лента поверх до ×10 · первое усиление стоит 30 базовых цен, затем вдвое дороже"
@@ -4169,6 +4174,7 @@ func placement_requirements() -> Array:
 
 
 func belt_upgrade_cost(b) -> Dictionary:
+	if b.type == "main_bus": return {}
 	var price := _scaled_cost(b.type)
 	var multiplier := 15 * (1 << int(b.bstate.get("belt_level", 1)))
 	for id in price:
@@ -4177,6 +4183,7 @@ func belt_upgrade_cost(b) -> Dictionary:
 
 
 func belt_upgrade_hint(b) -> String:
+	if b.type == "main_bus": return "20 000 ед./мин · без усилений"
 	var level := int(b.bstate.get("belt_level", 1))
 	if level >= 10:
 		return "Максимальное усиление ×10"
@@ -4185,7 +4192,7 @@ func belt_upgrade_hint(b) -> String:
 	for id in price:
 		parts.append("%s ×%d" % [DB.item_name(id), price[id]])
 	var label := "бесплатно" if flags.get("free_build", false) else ", ".join(parts)
-	return "Усиление ×%d → ×%d · %d ед./мин · Цена: %s" % [level, level+1, roundi(factory.belt_rate(b.type)*60*(level+1)), label]
+	return "Усиление ×%d → ×%d · %d ед./мин · Цена: %s" % [level, level+1, roundi(factory.belt_capacity(b.type,level+1)*60), label]
 
 
 func _scaled_cost(t: String) -> Dictionary:

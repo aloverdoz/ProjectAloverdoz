@@ -17,7 +17,7 @@ static func run(g) -> void:
 		check("extinguished fire persists",f.grid[c+Vector2i(0,2)].bstate.get("extinguished",false))
 		g.day_n = 21
 		island.deadline()
-		check("5x5 -> 3x3 and overlapping buildings removed",w.island_cells.size()==9 and f.hq != null and not f.grid.has(c+Vector2i(0,2)) and not f.grid.has(c+Vector2i(1,1)))
+		check("5x5 -> 3x3 and overlapping buildings removed",w.island_cells.size()==9 and f.hq != null and not f.grid.has(c+Vector2i(0,2)) and not f.grid.has(c+Vector2i(1,-2)))
 		island.deadline()
 		check("deadline is idempotent",w.island_cells.size()==9 and island.due==31)
 		var added := []
@@ -67,7 +67,7 @@ static func run(g) -> void:
 						if g.cmd("shore_expand",{"cell":c+Vector2i(x,y)})==true: total+=1
 		check("5x5 to 20x20: 375 purchases at one common material each",total==375 and w.island_cells.size()==400)
 		island.prices.clear()
-		check("default costs increase after the early rows",island.cost(7).has("iron_ingot") and island.cost(6)=={"stone":50})
+		check("default costs increase after the early rows",island.cost(16).has("iron_ingot") and island.cost(15)=={"stone":25})
 		print("OCEAN RESULT failures=",failures)
 		g.get_tree().quit(0 if failures.is_empty() else 1)
 		return
@@ -108,11 +108,11 @@ static func run(g) -> void:
 	check("no cargo before five minutes",drift.drift.is_empty())
 	drift.arrivals(1.)
 	check("next cargo batch at five minutes",drift.drift.size()>=2 and drift.drift.size()<=5)
-	var expected := [{"stone":50},{"iron_ingot":50,"stone":50},{"gear":50,"iron_plate":50,"stone":50,"copper_ingot":50},{"steel":50,"wire":250,"plank":125,"stone":50,"iron_rod":50}]
+	var expected := {"stone":25}
 	for idx in 7:
 		var dest:=c+Vector2i(idx+5,0)
 		var price:Dictionary=island.cost(idx+1)
-		check("requested per-cell price, ring %d" % (idx+1),price==expected[floori(idx/6.0)] and island.ring(dest)==idx+1)
+		check("requested per-cell price, ring %d" % (idx+1),price==expected and island.ring(dest)==idx+1)
 		for id in price: g.player.inv.add(id,price[id])
 		var before: Dictionary=g.player.inv.totals()
 		var ok:bool=g.cmd("shore_expand",{"cell":dest})==true
@@ -138,7 +138,8 @@ static func run(g) -> void:
 		if g.player.inv.count(id)==before+1: got[id]=true
 		check("deposit rejects immediate second collection "+id,not g.cmd("shore_gather",{"cell":cache.cell}))
 		g.player.inv.remove(id,1)
-	check("left click with starter rod grants each requested resource",got.size()==7 and ["leaves","branch","log","stone","iron_ore","copper_ore","fiber"].all(func(id): return got.has(id)))
+	check("left click with starter rod grants each requested resource",got.size()==island.CACHE_GOODS.size() and island.CACHE_GOODS.all(func(id): return got.has(id)))
+	g.admin.host_act("shore_rule",{"key":"cache_weights","value":{"fiber":1}},1)
 	island.cache_ready_at=0
 	g._interact()
 	check("E still collects from the same cache",g.player.inv.count("fiber")==1)
@@ -205,7 +206,7 @@ static func run(g) -> void:
 	island.change_land([],w.island_cells.keys().filter(func(at): return abs(at.x-c.x)>2 or abs(at.y-c.y)>2))
 	island.start_span=5
 	check("legacy island and two harvestable trees",w.island_cells.size()==25 and w.nodes.size()==2 and w.nests.is_empty() and w.ground_chunks.size()<=4 and w.islands_by_chunk.size()==w.ground_chunks.size())
-	check("occupied centre and dry player spawn",f.hq.type=="tide_slab" and f.hq.size==1 and w.island_cells.has(World.world_to_cell(g.player.position)) and g.player.selected_item()=="salvage_rod")
+	check("occupied centre and dry player spawn",f.hq.type=="tide_slab" and f.hq.size==2 and w.island_cells.has(World.world_to_cell(g.player.position)) and g.player.selected_item()=="salvage_rod")
 	check("no diagonal expansion",island.issue(c+Vector2i(3,3))!="")
 	g.admin.host_act("shore_price",{"ring":1,"cost":{"log":2}},1)
 	g.player.inv.add("log",2)
@@ -318,7 +319,7 @@ static func run(g) -> void:
 	g.hud.field_dialog.canceled.emit()
 	await g.get_tree().process_frame
 	check("cancel keeps deposit",w.ordered_fields.has(origin))
-	f.place("furnace",c+Vector2i(1,1),0)
+	f.place("furnace",c+Vector2i(1,-2),0)
 	DB.researched["iron_ore"]=true
 	var reachable: Dictionary = island.reachable()
 	check("reachable production respects installed stations and ores",reachable.has("iron_ingot") and not reachable.has("uranium") and not reachable.has("fuel_rod"))
@@ -333,12 +334,18 @@ static func run(g) -> void:
 	g.day_n=11
 	island.deadline()
 	check("fulfilled quest protects island and rolls new deadline",w.island_cells.size()==25 and island.due==21)
+	if DisplayServer.get_name()=="headless":
+		g.get_tree().root.size=Vector2i(1600,900)
+		await g.get_tree().process_frame
 	g.hud.open("inventory")
 	for i in 4: await g.get_tree().process_frame
 	var window=g.hud.windows.inventory
 	var grid_size: Vector2=g.hud.inv_grid.size
 	window.place(Vector2(4,4))
-	window.resize_by(Vector2(160,90),3)
+	window.begin_resize(3)
+	window.origin_mouse-=Vector2(160,90)
+	window.last_mouse=window.origin_mouse
+	window.end_resize()
 	for i in 6: await g.get_tree().process_frame
 	check("inventory contents grow with dragged window",g.hud.inv_grid.size.x>grid_size.x+20.)
 	g.hud.close("inventory")

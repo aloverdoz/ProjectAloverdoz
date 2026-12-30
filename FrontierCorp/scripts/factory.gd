@@ -389,10 +389,16 @@ func belt_types() -> Array:
 
 
 ## Скорость ленты в предметах в секунду (поле «Предметов в минуту»; без него — правило «Скорость лент»).
+const MAX_BELT_RATE := 20000.0 / 60.0
+
+func belt_capacity(type: String, level: int) -> float:
+	return minf(MAX_BELT_RATE, belt_rate(type) * clampi(level,1,10))
+
 func belt_rate(type: String) -> float:
+	if type == "main_bus": return MAX_BELT_RATE
 	var pm := float(DB.bparam(type, "per_min", 0.0))
 	var base := pm / 60.0 if pm > 0.0 else float(DB.setting("belt_speed", 2.0))
-	return maxf(0.1, base * max(0.2, 1.0 + game.bonus("belt_speed")))
+	return clampf(base * maxf(0.2, 1.0 + game.bonus("belt_speed")), 0.1, MAX_BELT_RATE)
 
 
 func _make_belt_renderer(bt: String) -> void:
@@ -2096,8 +2102,11 @@ func remove(b: B) -> void:
 ## Можно ли поставить здание поверх другого как улучшение (лента Mk1 → Mk2, плавильня → плавильня Mk2).
 func reinforce(b: B, level: int) -> void:
 	bus_rev=-1
+	b.period = 1.0 / belt_capacity(b.type, level)
+	if b.type == "main_bus":
+		b.bstate.erase("belt_level")
+		return
 	b.bstate["belt_level"] = level
-	b.period = 1.0 / (belt_rate(b.type) * level)
 	if b.deco == null:
 		var mark := Label3D.new()
 		mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -2114,7 +2123,7 @@ func reinforce(b: B, level: int) -> void:
 
 func upgrade_target(t: String, cell: Vector2i):
 	var old = building_at(cell)
-	if old != null and old.type == t and old.beh == "belt" and int(old.bstate.get("belt_level",1)) < 10:
+	if old != null and old.type == t and t != "main_bus" and old.beh == "belt" and int(old.bstate.get("belt_level",1)) < 10:
 		return old
 	if old == null or old.beh == "foundation" or old == hq or old.type == t or old.cell != World.wc(cell):
 		return null

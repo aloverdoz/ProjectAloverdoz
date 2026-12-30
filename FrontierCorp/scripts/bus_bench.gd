@@ -21,7 +21,7 @@ static func run(g):
 		for d in 4:
 			for j in radius*2:
 				var b=f.place("main_bus" if radius==42 else "belt_mk5",c,d)
-				f.reinforce(b,10)
+				if b.type!="main_bus": f.reinforce(b,10)
 				ring.append(b)
 				c+=Factory.DIRS[d]
 		rings.append(ring)

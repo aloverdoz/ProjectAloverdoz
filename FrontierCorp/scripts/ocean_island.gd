@@ -129,14 +129,17 @@ func parcel(c: Vector2i, span := 1) -> Array[Vector2i]:
 	for x in span:
 		for y in span:
 			var tile := c + Vector2i(x,y)
-			if not game.world.in_bounds(tile) or game.world.island_cells.has(tile): return []
+			if not game.world.in_bounds(tile) or game.world.island_cells.has(tile):
+				cells.clear()
+				return cells
 			cells.append(tile)
 			if not connected:
 				for dir in Factory.DIRS:
 					if game.world.island_cells.has(tile + dir):
 						connected = true
 						break
-	return cells if connected else []
+	if not connected: cells.clear()
+	return cells
 
 func parcel_price(c: Vector2i, span: int) -> Dictionary:
 	var price := {}

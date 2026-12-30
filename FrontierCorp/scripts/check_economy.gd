@@ -25,7 +25,7 @@ static func run(g):
 	g.trade_earned=earned
 	var price:Dictionary=g.island.cost(1)
 	print("BALANCE rates=",rates," drills=",drills," purity=",ore," seals=",seals," coupon=",market," land=",price)
-	var ok:bool=rates==[60,120,240,480,960,10000] and drills==[1,2,4,6,8] and ore==[30,60,120,240]
+	var ok:bool=rates==[60,120,240,480,960,20000] and drills==[1,2,4,6,8] and ore==[30,60,120,240]
 	ok=ok and seals==[250,1000,1000,10000] and market==[100,25,10] and price=={"stone":25}
 	for quota in [50,200,300,400,2000]:
 		var restored:int=g.brood.saved_quota({"seal_tariff":2},quota)

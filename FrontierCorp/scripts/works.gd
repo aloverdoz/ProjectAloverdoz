@@ -333,7 +333,7 @@ func spin(parent:Control,n:int,minimum:int,maximum:int,cb:Callable):
 	control.value_changed.connect(cb)
 
 func eligible(b)->bool:
-	return b.beh=="belt" if page==2 else (b.beh in ["miner","crafter"] and b.subs.is_empty())
+	return b.beh=="belt" and b.type!="main_bus" if page==2 else (b.beh in ["miner","crafter"] and b.subs.is_empty())
 
 func setup_batch(tools):
 	var types:=[]
@@ -463,7 +463,7 @@ func execute(a:Dictionary)->bool:
 		var b=f.grid.get(c)
 		if b==null or b.dead or b.cell!=c or b.type!=a.get("type") or (not mirror and not allowed(b)):return false
 		if tier>0:
-			if b.beh!="belt" or int(b.bstate.get("belt_level",1))!=tier:return false
+			if b.beh!="belt" or b.type=="main_bus" or int(b.bstate.get("belt_level",1))!=tier:return false
 		elif b.beh not in ["miner","crafter"] or not b.subs.is_empty():return false
 		group.append(b)
 	if tier>0:
