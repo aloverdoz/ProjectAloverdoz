@@ -1325,8 +1325,44 @@ func make_virtual(type: String, h: B) -> B:
 	return b
 
 
+# The fence mesh runs along local Z. Its rails end at ±0.96 m.
+# Use the same instanced mesh for both branches and overlap at the post.
+func _fence_span(b:B, axis:int, mask:int, corner:bool)->Transform3D:
+	var along_x:=axis==0
+	var shift:=0.0
+	var length:=C
+	if corner and mask!=(5 if along_x else 10):
+		length=C*.54
+		shift=(C-length)*.5*(1.0 if mask & (1<<axis) else -1.0)
+	var direction:Vector2i=DIRS[axis]
+	var basis:=Basis(Vector3.UP,_dir_angle(b.dir if b.dir%2!=axis else b.dir+1))
+	return Transform3D(basis*Basis.from_scale(Vector3(1,1,length/1.91)),b.center()+Vector3(direction.x,0,direction.y)*shift)
+
+func _fence_visual(b:B)->void:
+	var r:=renderer("fence")
+	var mask:=0
+	for d in 4:
+		var other:B=grid.get(World.wc(b.cell+DIRS[d]))
+		if other!=null and other.type=="fence" and not other.dead and absf(other.y-b.y)<.2:
+			mask|=1<<d
+	var x:=mask&5
+	var z:=mask&10
+	var corner:=x!=0 and z!=0
+	var axis:=(1-b.dir%2) if mask==0 else (0 if x!=0 else 1)
+	var primary:=_fence_span(b,axis,x if axis==0 else z,corner)
+	if r.has(b):r.set_xform(b,primary)
+	else:r.add(b,primary)
+	if corner:
+		var secondary:=_fence_span(b,1,z,true)
+		if r.has(b.cell):r.set_xform(b.cell,secondary)
+		else:r.add(b.cell,secondary)
+	elif r.has(b.cell):r.remove(b.cell)
+
+
 func _add_visual(b: B) -> void:
-	if b.beh == "belt":
+	if b.type=="fence":
+		_fence_visual(b)
+	elif b.beh == "belt":
 		_belt_r(b).add(b, _xform(b))
 		if b.item != "":
 			_show_item(b)
@@ -1336,6 +1372,7 @@ func _add_visual(b: B) -> void:
 
 ## 1.3: новое здание «вырастает» из земли с лёгким перехлёстом (ленты — сразу: их тянут десятками).
 func pop_in(b: B) -> void:
+	if b.type=="fence":return # Neighbour changes can replace both spans during the tween.
 	if b.beh == "belt" or b.beh == "foundation":
 		return
 	var r := renderer(b.type)
@@ -1653,6 +1690,7 @@ func _cache_ports(b: B) -> void:
 
 
 func _link(b: B) -> void:
+	if b.type=="fence":_fence_visual(b)
 	b.direct_belt=false
 	if b.type == "bus_send": bus_rev = -1
 	if b.beh in ["merger","splitter","junction"]:
@@ -2071,6 +2109,7 @@ func remove(b: B) -> void:
 		_clear_ports(b)
 	else:
 		renderer(b.type).remove(b)
+		if b.type=="fence":renderer(b.type).remove(b.cell)
 		_clear_sockets(b)
 		if b == hq:
 			_clear_canopy()

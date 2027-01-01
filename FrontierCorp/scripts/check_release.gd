@@ -74,9 +74,16 @@ static func run(g):
 		for j in 3:await tree.process_frame
 		check(h.windows[id].visible,"window "+id)
 		h.close_all()
+	var images:={}
 	for id in DB.data.items:
-		check(ModelLib.item_icon(id)!=null,id)
-	print("QA icons ",DB.data.items.size())
+		var texture:=ModelLib.item_icon(id)
+		if texture==null or texture.get_width()!=256 or texture.get_height()!=256:
+			check(false,"icon "+id)
+			continue
+		var path:=texture.resource_path
+		check(path==str(DB.item(id).get("icon","")) and not images.has(path),"icon "+id)
+		images[path]=true
+	print("QA icons ",images.size())
 	g.flags.free_build=true
 	var land=[]
 	for y in range(-44,62):

@@ -1,5 +1,6 @@
 {
  "branch": {
+  "icon": "res://ui/inventory/branch.svg",
   "name": "Ветка",
   "desc": "Тонкая ветка. Нужна для простых инструментов и растопки.",
   "color": "#8a5a2e",
@@ -11,6 +12,7 @@
   "scan": 5
  },
  "log": {
+  "icon": "res://ui/inventory/log.svg",
   "name": "Бревно",
   "desc": "Ствол дерева. Распилите на доски на верстаке.",
   "color": "#7a5230",
@@ -22,6 +24,7 @@
   "scan": 5
  },
  "plank": {
+  "icon": "res://ui/inventory/plank.svg",
   "name": "Доска",
   "desc": "Ровная доска для построек.",
   "color": "#c49a6c",
@@ -33,6 +36,7 @@
   "scan": 5
  },
  "fiber": {
+  "icon": "res://ui/inventory/fiber.svg",
   "name": "Волокно",
   "desc": "Жёсткая трава. Из неё плетут верёвку.",
   "color": "#9cb847",
@@ -44,6 +48,7 @@
   "scan": 5
  },
  "rope": {
+  "icon": "res://ui/inventory/rope.svg",
   "name": "Верёвка",
   "desc": "Крепкая верёвка из волокна.",
   "color": "#d9c28c",
@@ -54,6 +59,7 @@
   "scan": 5
  },
  "berry": {
+  "icon": "res://ui/inventory/berry.svg",
   "name": "Ягоды",
   "desc": "Съешь (ПКМ в инвентаре): +10 здоровья, утоляет голод. Портятся через 10 минут.",
   "color": "#e0263d",
@@ -69,6 +75,7 @@
   "scan": 0
  },
  "mushroom": {
+  "icon": "res://ui/inventory/mushroom.svg",
   "name": "Гриб",
   "desc": "Съедобный гриб: утоляет голод.",
   "color": "#c2331f",
@@ -83,6 +90,7 @@
   "scan": 0
  },
  "stone": {
+  "icon": "res://ui/inventory/stone.svg",
   "name": "Камень",
   "desc": "Обычный камень. Основа ранних построек.",
   "color": "#9e9c97",
@@ -93,6 +101,7 @@
   "scan": 5
  },
  "iron_ore": {
+  "icon": "res://ui/inventory/iron_ore.svg",
   "name": "Железная руда",
   "desc": "Переплавьте в печи, чтобы получить слитки.",
   "color": "#9e6152",
@@ -103,6 +112,7 @@
   "scan": 5
  },
  "copper_ore": {
+  "icon": "res://ui/inventory/copper_ore.svg",
   "name": "Медная руда",
   "desc": "Переплавьте в печи, чтобы получить медь.",
   "color": "#f28c38",
@@ -113,6 +123,7 @@
   "scan": 5
  },
  "coal": {
+  "icon": "res://ui/inventory/coal.svg",
   "name": "Уголь",
   "desc": "Отличное топливо. Нужен для стали.",
   "color": "#333338",
@@ -124,6 +135,7 @@
   "scan": 5
  },
  "quartz": {
+  "icon": "res://ui/inventory/quartz.svg",
   "name": "Кварц",
   "desc": "Прозрачный минерал. Плавится в стекло.",
   "color": "#e6f0ff",
@@ -134,6 +146,7 @@
   "scan": 5
  },
  "sulfur": {
+  "icon": "res://ui/inventory/sulfur.svg",
   "name": "Сера",
   "desc": "Жёлтый минерал для взрывчатки и батарей.",
   "color": "#f2e633",
@@ -144,6 +157,7 @@
   "scan": 5
  },
  "crystal": {
+  "icon": "res://ui/inventory/crystal.svg",
   "name": "Энергокристалл",
   "desc": "Редкий кристалл из глубин. Очень дорог на станции.",
   "color": "#b34dff",
@@ -154,6 +168,7 @@
   "scan": 2
  },
  "iron_ingot": {
+  "icon": "res://ui/inventory/iron_ingot.svg",
   "name": "Железный слиток",
   "desc": "Базовый металл для деталей и машин.",
   "color": "#c7ccd6",
@@ -164,6 +179,7 @@
   "scan": 5
  },
  "copper_ingot": {
+  "icon": "res://ui/inventory/copper_ingot.svg",
   "name": "Медный слиток",
   "desc": "Металл для проводов.",
   "color": "#ff9e4d",
@@ -174,6 +190,7 @@
   "scan": 5
  },
  "steel": {
+  "icon": "res://ui/inventory/steel.svg",
   "name": "Сталь",
   "desc": "Прочный сплав железа и угля.",
   "color": "#6e7887",
@@ -184,6 +201,7 @@
   "scan": 5
  },
  "glass": {
+  "icon": "res://ui/inventory/glass.svg",
   "name": "Стекло",
   "desc": "Для солнечных панелей и ламп.",
   "color": "#b3e6ff",
@@ -194,6 +212,7 @@
   "scan": 5
  },
  "concrete": {
+  "icon": "res://ui/inventory/concrete.svg",
   "name": "Бетон",
   "desc": "Для прочных стен и фундаментов.",
   "color": "#dbd6c2",
@@ -204,6 +223,7 @@
   "scan": 5
  },
  "gear": {
+  "icon": "res://ui/inventory/gear.svg",
   "name": "Шестерня",
   "desc": "Механическая деталь машин.",
   "color": "#8c99b3",
@@ -214,6 +234,7 @@
   "scan": 5
  },
  "iron_plate": {
+  "icon": "res://ui/inventory/iron_plate.svg",
   "name": "Железная пластина",
   "desc": "Листовой металл для корпусов.",
   "color": "#a6adb8",
@@ -224,6 +245,7 @@
   "scan": 5
  },
  "wire": {
+  "icon": "res://ui/inventory/wire.svg",
   "name": "Провод",
   "desc": "Медный провод.",
   "color": "#ff731a",
@@ -234,6 +256,7 @@
   "scan": 5
  },
  "circuit": {
+  "icon": "res://ui/inventory/circuit.svg",
   "name": "Микросхема",
   "desc": "Электроника для сложных машин.",
   "color": "#33f273",
@@ -244,6 +267,7 @@
   "scan": 5
  },
  "motor": {
+  "icon": "res://ui/inventory/motor.svg",
   "name": "Мотор",
   "desc": "Сердце продвинутых буров.",
   "color": "#5973a6",
@@ -254,6 +278,7 @@
   "scan": 5
  },
  "battery": {
+  "icon": "res://ui/inventory/battery.svg",
   "name": "Батарея",
   "desc": "Хранит энергию.",
   "color": "#ffd11a",
@@ -264,6 +289,7 @@
   "scan": 5
  },
  "ammo": {
+  "icon": "res://ui/inventory/ammo.svg",
   "name": "Патроны",
   "desc": "Боеприпасы для бластера героя и турелей. Турели берут их со склада штаба, герой — из инвентаря.",
   "color": "#ffd933",
@@ -288,6 +314,7 @@
   "scan": 0
  },
  "stone_pickaxe": {
+  "icon": "res://ui/inventory/stone_pickaxe.svg",
   "name": "Каменная кирка",
   "desc": "Добывает камень и руду вдвое быстрее рук.",
   "color": "#a6a39e",
@@ -315,6 +342,7 @@
   "scan": 0
  },
  "iron_pickaxe": {
+  "icon": "res://ui/inventory/iron_pickaxe.svg",
   "name": "Железная кирка",
   "desc": "Добывает вчетверо быстрее рук.",
   "color": "#c7ccd6",
@@ -328,6 +356,7 @@
   "scan": 0
  },
  "medkit": {
+  "icon": "res://ui/inventory/medkit.svg",
   "name": "Аптечка",
   "desc": "Восстанавливает 100 здоровья.",
   "color": "#ff4d4d",
@@ -339,6 +368,7 @@
   "scan": 0
  },
  "rotten": {
+  "icon": "res://ui/inventory/rotten.svg",
   "name": "Гниль",
   "desc": "Испорченная еда. Годится только как топливо.",
   "color": "#4d5a2e",
@@ -350,6 +380,7 @@
   "scan": 0
  },
  "apple": {
+  "icon": "res://ui/inventory/apple.svg",
   "name": "Яблоко",
   "desc": "Сочное яблоко с дуба-яблони: голод и немного воды.",
   "color": "#e8402a",
@@ -364,6 +395,7 @@
   "scan": 0
  },
  "water_flask": {
+  "icon": "res://ui/inventory/water_flask.svg",
   "name": "Фляга воды",
   "desc": "Чистая вода. Наберите у озера (E) или сделайте на верстаке.",
   "color": "#5ab4ff",
@@ -375,6 +407,7 @@
   "scan": 0
  },
  "jerky": {
+  "icon": "res://ui/inventory/jerky.svg",
   "name": "Сушёное мясо",
   "desc": "Сытная еда в дорогу, не портится.",
   "color": "#8a4a2e",
@@ -386,6 +419,7 @@
   "scan": 0
  },
  "knife": {
+  "icon": "res://ui/inventory/knife.svg",
   "name": "Нож",
   "desc": "Оружие ближнего боя: быстрые удары.",
   "color": "#c0c7d1",
@@ -401,6 +435,7 @@
   "scan": 0
  },
  "sword": {
+  "icon": "res://ui/inventory/sword.svg",
   "name": "Меч",
   "desc": "Тяжёлый клинок: сильный удар по монстрам.",
   "color": "#d9dee6",
@@ -416,6 +451,7 @@
   "scan": 0
  },
  "blaster": {
+  "icon": "res://ui/inventory/blaster.svg",
   "name": "Бластер",
   "desc": "Стреляет патронами из инвентаря.",
   "color": "#40c8ff",
@@ -431,6 +467,7 @@
   "scan": 0
  },
  "stim_speed": {
+  "icon": "res://ui/inventory/stim_speed.svg",
   "name": "Стимулятор бега",
   "desc": "+40% скорости бега на 60 секунд.",
   "color": "#66ffcc",
@@ -446,6 +483,7 @@
   "scan": 0
  },
  "stim_gather": {
+  "icon": "res://ui/inventory/stim_gather.svg",
   "name": "Бодрящий настой",
   "desc": "+50% к скорости добычи на 90 секунд.",
   "color": "#b8ff66",
@@ -461,6 +499,7 @@
   "scan": 0
  },
  "stim_power": {
+  "icon": "res://ui/inventory/stim_power.svg",
   "name": "Боевой стимулятор",
   "desc": "+50% урона на 45 секунд.",
   "color": "#ff6680",
@@ -476,6 +515,7 @@
   "scan": 0
  },
  "grenade": {
+  "icon": "res://ui/inventory/grenade.svg",
   "name": "Граната",
   "desc": "Взрыв вокруг героя: 90 урона монстрам в радиусе 4 клеток.",
   "color": "#5a6a3a",
@@ -496,6 +536,7 @@
   "scan": 0
  },
  "recall": {
+  "icon": "res://ui/inventory/recall.svg",
   "name": "Маяк возврата",
   "desc": "Мгновенно переносит героя к штабу. Многоразовый.",
   "color": "#40c8ff",
@@ -517,6 +558,7 @@
   "scan": 0
  },
  "lucky_box": {
+  "icon": "res://ui/inventory/lucky_box.svg",
   "name": "Ящик удачи",
   "desc": "Откройте: внутри камни, а если повезёт — кристалл.",
   "color": "#ffd040",
@@ -548,6 +590,7 @@
   "scan": 0
  },
  "iron_ore_hq": {
+  "icon": "res://ui/inventory/iron_ore_hq.svg",
   "name": "Богатая железная руда",
   "desc": "Редкая чистая руда: в печи даёт 3 слитка вместо одного.",
   "color": "#d07a5c",
@@ -559,6 +602,7 @@
   "scan": 2
  },
  "copper_ore_hq": {
+  "icon": "res://ui/inventory/copper_ore_hq.svg",
   "name": "Богатая медная руда",
   "desc": "Редкая чистая руда: в печи даёт 3 слитка.",
   "color": "#ffb060",
@@ -570,6 +614,7 @@
   "scan": 2
  },
  "coal_hq": {
+  "icon": "res://ui/inventory/coal_hq.svg",
   "name": "Антрацит",
   "desc": "Очень жаркий уголь: горит втрое дольше.",
   "color": "#4a4a66",
@@ -582,6 +627,7 @@
   "scan": 2
  },
  "geode": {
+  "icon": "res://ui/inventory/geode.svg",
   "name": "Жеода",
   "desc": "Каменный орех с кристаллами внутри. Расколите на верстаке.",
   "color": "#9a7fd1",
@@ -593,6 +639,7 @@
   "scan": 1
  },
  "chitin": {
+  "icon": "res://ui/inventory/chitin.svg",
   "name": "Обломки брони",
   "desc": "Пластины брони сломанных роботов. Идут на броню и в лабораторию.",
   "color": "#6b8f3a",
@@ -603,6 +650,7 @@
   "scan": 3
  },
  "goo": {
+  "icon": "res://ui/inventory/goo.svg",
   "name": "Машинное масло",
   "desc": "Масло из разбитых роботов. Для смазки, топлива и исследований.",
   "color": "#8cff4d",
@@ -613,6 +661,7 @@
   "scan": 3
  },
  "fang": {
+  "icon": "res://ui/inventory/fang.svg",
   "name": "Клык",
   "desc": "Заточенный резец с шагохода-разведчика. Пригодится для оружия.",
   "color": "#f0ead6",
@@ -623,6 +672,7 @@
   "scan": 3
  },
  "monster_core": {
+  "icon": "res://ui/inventory/monster_core.svg",
   "name": "Ядро монстра",
   "desc": "Энергоядро крупного робота: громилы или охранника Мк3–Мк5, всегда — у босса осады.",
   "color": "#ff4dd2",
@@ -634,6 +684,7 @@
   "scan": 3
  },
  "raw_meat": {
+  "icon": "res://ui/inventory/raw_meat.svg",
   "name": "Сырое мясо",
   "desc": "Мясо монстра. Сырым есть опасно, лучше закоптить в печи.",
   "color": "#c0504d",
@@ -647,6 +698,7 @@
   "scan": 0
  },
  "leaves": {
+  "icon": "res://ui/inventory/leaves.svg",
   "name": "Листья",
   "desc": "Охапка листьев. Быстро сгорает в сжигателе биомассы; из листьев делают биомассу.",
   "color": "#5c9a3a",
@@ -658,6 +710,7 @@
   "scan": 2
  },
  "biomass": {
+  "icon": "res://ui/inventory/biomass.svg",
   "name": "Биомасса",
   "desc": "Спрессованные листья, трава и ветки. Горит в сжигателе в несколько раз дольше, чем сырьё.",
   "color": "#6f8f2f",
@@ -669,6 +722,7 @@
   "scan": 5
  },
  "water": {
+  "icon": "res://ui/inventory/water.svg",
   "name": "Вода",
   "desc": "Чистая вода. Насос качает её из озера или реки, дальше она течёт по трубам.",
   "color": "#3a8fe0",
@@ -680,6 +734,7 @@
   "scan": 0
  },
  "oil": {
+  "icon": "res://ui/inventory/oil.svg",
   "name": "Нефть",
   "desc": "Сырая нефть из нефтяного пятна. Нефтяной насос качает её в трубы, нефтезавод перерабатывает.",
   "color": "#1a1418",
@@ -691,6 +746,7 @@
   "scan": 0
  },
  "fuel": {
+  "icon": "res://ui/inventory/fuel.svg",
   "name": "Топливо",
   "desc": "Жидкое топливо из нефти. Его жжёт топливный генератор.",
   "color": "#e0a020",
@@ -703,6 +759,7 @@
   "scan": 0
  },
  "plastic": {
+  "icon": "res://ui/inventory/plastic.svg",
   "name": "Пластик",
   "desc": "Лёгкий прочный материал из нефти.",
   "color": "#e8e4dc",
@@ -713,6 +770,7 @@
   "scan": 5
  },
  "rubber": {
+  "icon": "res://ui/inventory/rubber.svg",
   "name": "Резина",
   "desc": "Упругая резина из нефти и воды.",
   "color": "#2c2c30",
@@ -723,6 +781,7 @@
   "scan": 5
  },
  "canister": {
+  "icon": "res://ui/inventory/canister.svg",
   "name": "Пустая канистра",
   "desc": "Тара для жидкостей. В упаковщике её наполняют нефтью, топливом или водой — тогда жидкость можно возить лентами и носить с собой.",
   "color": "#c43a2a",
@@ -733,6 +792,7 @@
   "scan": 0
  },
  "canister_oil": {
+  "icon": "res://ui/inventory/canister_oil.svg",
   "name": "Канистра нефти",
   "desc": "Нефть в канистре: едет по лентам. В упаковщике её можно вылить обратно в трубы.",
   "color": "#3a2f33",
@@ -743,6 +803,7 @@
   "scan": 0
  },
  "canister_fuel": {
+  "icon": "res://ui/inventory/canister_fuel.svg",
   "name": "Канистра топлива",
   "desc": "Топливо в канистре: жгут в генераторах и топливном генераторе, можно везти лентой.",
   "color": "#e0a020",
@@ -754,6 +815,7 @@
   "scan": 0
  },
  "canister_water": {
+  "icon": "res://ui/inventory/canister_water.svg",
   "name": "Канистра воды",
   "desc": "Можно выпить (ПКМ в инвентаре): утоляет жажду.",
   "color": "#3a8fe0",
@@ -765,6 +827,7 @@
   "scan": 0
  },
  "scout_drone": {
+  "icon": "res://ui/inventory/scout_drone.svg",
   "name": "Дрон-разведчик",
   "desc": "Использовать (ПКМ): дрон летит туда, куда смотрит камера, и открывает полосу карты (туман войны).",
   "color": "#7fd0ff",
@@ -781,6 +844,7 @@
   "scan": 0
  },
  "bp_plasma_turret": {
+  "icon": "res://ui/inventory/bp_plasma_turret.svg",
   "name": "Чертёж: Плазменная турель",
   "desc": "Редкий чертёж из подземелья. Использовать (ПКМ) — здание можно строить.",
   "color": "#ffd36b",
@@ -798,6 +862,7 @@
   "scan": 0
  },
  "bp_teleporter": {
+  "icon": "res://ui/inventory/bp_teleporter.svg",
   "name": "Чертёж: Телепорт",
   "desc": "Редкий чертёж из подземелья. Использовать (ПКМ) — здание можно строить.",
   "color": "#ffd36b",
@@ -815,6 +880,7 @@
   "scan": 0
  },
  "bp_antimatter_gen": {
+  "icon": "res://ui/inventory/bp_antimatter_gen.svg",
   "name": "Чертёж: Генератор антиматерии",
   "desc": "Редкий чертёж из подземелья. Использовать (ПКМ) — здание можно строить.",
   "color": "#ffd36b",
@@ -832,6 +898,7 @@
   "scan": 0
  },
  "warm_jacket": {
+  "icon": "res://ui/inventory/warm_jacket.svg",
   "name": "Тёплая куртка",
   "desc": "Одежда: +15° в холод. ПКМ — надеть.",
   "color": "#8a6a4a",
@@ -844,6 +911,7 @@
   "scan": 0
  },
  "fur_coat": {
+  "icon": "res://ui/inventory/fur_coat.svg",
   "name": "Шуба",
   "desc": "Одежда: +30° в холод, но жарко летом. ПКМ — надеть.",
   "color": "#8a6a4a",
@@ -856,6 +924,7 @@
   "scan": 0
  },
  "light_suit": {
+  "icon": "res://ui/inventory/light_suit.svg",
   "name": "Лёгкий костюм",
   "desc": "Одежда: −12° в жару. ПКМ — надеть.",
   "color": "#5aa8c8",
@@ -868,6 +937,7 @@
   "scan": 0
  },
  "climate_suit": {
+  "icon": "res://ui/inventory/climate_suit.svg",
   "name": "Климат-костюм",
   "desc": "Одежда: +20° в холод и −20° в жару. ПКМ — надеть.",
   "color": "#5aa8c8",
@@ -881,6 +951,7 @@
   "scan": 0
  },
  "fried_meat": {
+  "icon": "res://ui/inventory/fried_meat.svg",
   "name": "Жареное мясо",
   "desc": "Горячее и сытное. Портится медленно.",
   "color": "#c07a3a",
@@ -894,6 +965,7 @@
   "scan": 0
  },
  "hot_stew": {
+  "icon": "res://ui/inventory/hot_stew.svg",
   "name": "Жаркое",
   "desc": "Очень сытное. Греет: +15° на 4 минуты.",
   "color": "#c07a3a",
@@ -910,6 +982,7 @@
   "scan": 0
  },
  "herbal_tea": {
+  "icon": "res://ui/inventory/herbal_tea.svg",
   "name": "Ягодный чай",
   "desc": "Утоляет жажду и греет: +8° на 3 минуты.",
   "color": "#c07a3a",
@@ -926,6 +999,7 @@
   "scan": 0
  },
  "fruit_salad": {
+  "icon": "res://ui/inventory/fruit_salad.svg",
   "name": "Фруктовый салат",
   "desc": "Освежает в жару: −12° на 4 минуты.",
   "color": "#c07a3a",
@@ -943,6 +1017,7 @@
   "scan": 0
  },
  "acid_umbrella": {
+  "icon": "res://ui/inventory/acid_umbrella.svg",
   "name": "Кислотный зонтик",
   "desc": "Сам раскрывается над головой в кислотный дождь и снимает весь урон от него. Быстро разъедается: хватает примерно на минуту дождя. Лежит в рюкзаке — достаточно.",
   "color": "#7fd04a",
@@ -960,6 +1035,7 @@
   "scan": 0
  },
  "saltpeter": {
+  "icon": "res://ui/inventory/saltpeter.svg",
   "name": "Селитра",
   "desc": "Белые кристаллы. С серой и углём — порох. Залежи появляются после открытия «Химия».",
   "color": "#e8e4d8",
@@ -970,6 +1046,7 @@
   "scan": 5
  },
  "alunite": {
+  "icon": "res://ui/inventory/alunite.svg",
   "name": "Алунит",
   "desc": "Розоватая руда алюминия. Сначала её выщелачивают кислотой и водой на химзаводе, потом плавят.",
   "color": "#c98f6b",
@@ -980,6 +1057,7 @@
   "scan": 5
  },
  "uranium_ore": {
+  "icon": "res://ui/inventory/uranium_ore.svg",
   "name": "Урановая руда",
   "desc": "Радиоактивна! Рядом с залежью и с рудой в рюкзаке герой получает облучение. Защитный костюм почти полностью снимает его.",
   "color": "#5aff7a",
@@ -991,6 +1069,7 @@
   "rad": 0.03
  },
  "gunpowder": {
+  "icon": "res://ui/inventory/gunpowder.svg",
   "name": "Порох",
   "desc": "Сера, селитра и уголь. Нужен для патронов и взрывчатки.",
   "color": "#3a3a3a",
@@ -1001,6 +1080,7 @@
   "scan": 3
  },
  "sulfuric_acid": {
+  "icon": "res://ui/inventory/sulfuric_acid.svg",
   "name": "Серная кислота",
   "desc": "Опасна! Разъедает обычные трубы и баки (нужны кислотостойкие или трубы Mk4), обжигает героя, если нести её без защитного костюма. При разрыве трубы разливается лужей.",
   "color": "#c8e04a",
@@ -1014,6 +1094,7 @@
   "carry_dps": 0.08
  },
  "canister_acid": {
+  "icon": "res://ui/inventory/canister_acid.svg",
   "name": "Канистра кислоты",
   "desc": "Серная кислота в таре: едет по лентам, но если нести в рюкзаке без защитного костюма — обжигает.",
   "color": "#c8e04a",
@@ -1026,6 +1107,7 @@
   "carry_dps": 0.3
  },
  "alumina": {
+  "icon": "res://ui/inventory/alumina.svg",
   "name": "Раствор глинозёма",
   "desc": "Алунит, растворённый в воде. Из него с углём получают алюминиевый лом.",
   "color": "#e8eef5",
@@ -1037,6 +1119,7 @@
   "fluid": true
  },
  "aluminum_scrap": {
+  "icon": "res://ui/inventory/aluminum_scrap.svg",
   "name": "Алюминиевый лом",
   "desc": "Сырой алюминий. Плавится в плавильне с кварцем в слитки.",
   "color": "#b8c0c8",
@@ -1047,6 +1130,7 @@
   "scan": 3
  },
  "aluminum_ingot": {
+  "icon": "res://ui/inventory/aluminum_ingot.svg",
   "name": "Алюминиевый слиток",
   "desc": "Лёгкий прочный металл.",
   "color": "#d0d8e0",
@@ -1057,6 +1141,7 @@
   "scan": 3
  },
  "aluminum_sheet": {
+  "icon": "res://ui/inventory/aluminum_sheet.svg",
   "name": "Алюминиевый лист",
   "desc": "Для корпусов, костюмов и тяжёлой техники.",
   "color": "#dfe6ec",
@@ -1067,6 +1152,7 @@
   "scan": 3
  },
  "aluminum_casing": {
+  "icon": "res://ui/inventory/aluminum_casing.svg",
   "name": "Алюминиевый корпус",
   "desc": "Оболочка для ТВЭЛов и точной техники.",
   "color": "#c8d0d8",
@@ -1077,6 +1163,7 @@
   "scan": 3
  },
  "yellowcake": {
+  "icon": "res://ui/inventory/yellowcake.svg",
   "name": "Жёлтый кек",
   "desc": "Урановый концентрат. Слабо радиоактивен.",
   "color": "#e8c83a",
@@ -1088,6 +1175,7 @@
   "rad": 0.02
  },
  "enriched_uranium": {
+  "icon": "res://ui/inventory/enriched_uranium.svg",
   "name": "Обогащённый уран",
   "desc": "Сильно радиоактивен. Из него делают ТВЭЛы для АЭС.",
   "color": "#7dff5a",
@@ -1099,6 +1187,7 @@
   "rad": 0.08
  },
  "fuel_rod": {
+  "icon": "res://ui/inventory/fuel_rod.svg",
   "name": "Урановый ТВЭЛ",
   "desc": "Топливо АЭС. В зоне горит 20 минут (4 стержня — один в 5 минут на полной мощности).",
   "color": "#5aff7a",
@@ -1112,6 +1201,7 @@
   "reactor_fuel": true
  },
  "nuclear_waste": {
+  "icon": "res://ui/inventory/nuclear_waste.svg",
   "name": "Отработанный ТВЭЛ",
   "desc": "Опасные отходы АЭС: очень радиоактивны. Храните в хранилище отходов (оно не фонит) или перерабатывайте в центрифуге.",
   "color": "#3a6a3a",
@@ -1124,6 +1214,7 @@
   "no_sink": true
  },
  "hazmat_suit": {
+  "icon": "res://ui/inventory/hazmat_suit.svg",
   "name": "Защитный костюм",
   "desc": "Одежда: снимает 90% облучения и весь урон от кислоты. ПКМ — надеть.",
   "color": "#ffd000",
@@ -1138,6 +1229,7 @@
   "acid_protect": 1.0
  },
  "decon_solution": {
+  "icon": "res://ui/inventory/decon_solution.svg",
   "name": "Дезактивирующий раствор",
   "desc": "Для станции дезактивации и баллонов: смывает радиацию с земли.",
   "color": "#6ad0ff",
@@ -1148,6 +1240,7 @@
   "scan": 3
  },
  "decon_spray": {
+  "icon": "res://ui/inventory/decon_spray.svg",
   "name": "Дезактивационный баллон",
   "desc": "ПКМ — распылить вокруг героя: заметно снижает заражение радиацией рядом.",
   "color": "#3a8fe0",
@@ -1161,6 +1254,7 @@
   "use_sound": "click"
  },
  "helium3": {
+  "icon": "res://ui/inventory/helium3.svg",
   "name": "Гелий-3",
   "desc": "Лунный изотоп. Топливо термоядерных ячеек и охладитель сверхпроводников. Добывается обменом с НЛО на посадочной площадке.",
   "color": "#a8f0ff",
@@ -1173,6 +1267,7 @@
   "sink": 1200
  },
  "antimatter": {
+  "icon": "res://ui/inventory/antimatter.svg",
   "name": "Антиматерия",
   "desc": "Капля антивещества в магнитной ловушке. Самое мощное топливо. Добывается обменом с НЛО на посадочной площадке.",
   "color": "#ff4fd8",
@@ -1184,6 +1279,7 @@
   "exotic": true
  },
  "void_crystal": {
+  "icon": "res://ui/inventory/void_crystal.svg",
   "name": "Кристалл пустоты",
   "desc": "Кристалл, который не отражает свет. Основа квантовых ядер. Добывается обменом с НЛО на посадочной площадке.",
   "color": "#9b6bff",
@@ -1195,6 +1291,7 @@
   "exotic": true
  },
  "neutronium": {
+  "icon": "res://ui/inventory/neutronium.svg",
   "name": "Нейтроний",
   "desc": "Сверхплотный металл с нейтронной звезды. Делает звёздный сплав. Добывается обменом с НЛО на посадочной площадке.",
   "color": "#d8dde8",
@@ -1206,6 +1303,7 @@
   "exotic": true
  },
  "dark_matter": {
+  "icon": "res://ui/inventory/dark_matter.svg",
   "name": "Тёмная материя",
   "desc": "Невидимая масса в колбе. Нужна линзам и синтезу кристаллов. Добывается обменом с НЛО на посадочной площадке.",
   "color": "#3a2a5a",
@@ -1217,6 +1315,7 @@
   "exotic": true
  },
  "chronium": {
+  "icon": "res://ui/inventory/chronium.svg",
   "name": "Хроний",
   "desc": "Металл, в котором время течёт иначе. Для хроношестерён. Добывается обменом с НЛО на посадочной площадке.",
   "color": "#ffd36a",
@@ -1228,6 +1327,7 @@
   "exotic": true
  },
  "superconductor": {
+  "icon": "res://ui/inventory/superconductor.svg",
   "name": "Сверхпроводник",
   "desc": "Провод без сопротивления (охлаждается гелием-3). Магнитные ловушки, квантовая техника.",
   "color": "#bfe8ff",
@@ -1238,6 +1338,7 @@
   "scan": 3
  },
  "stellar_alloy": {
+  "icon": "res://ui/inventory/stellar_alloy.svg",
   "name": "Звёздный сплав",
   "desc": "Сталь, алюминий и нейтроний. Корпуса для самых тяжёлых машин.",
   "color": "#e6ecf5",
@@ -1248,6 +1349,7 @@
   "scan": 3
  },
  "fusion_cell": {
+  "icon": "res://ui/inventory/fusion_cell.svg",
   "name": "Термоядерная ячейка",
   "desc": "Топливо термоядерного реактора.",
   "color": "#ffb0f0",
@@ -1260,6 +1362,7 @@
   "special_fuel": true
  },
  "magnetic_trap": {
+  "icon": "res://ui/inventory/magnetic_trap.svg",
   "name": "Магнитная ловушка",
   "desc": "Держит антиматерию, не давая ей коснуться стенок.",
   "color": "#9ad8ff",
@@ -1270,6 +1373,7 @@
   "scan": 3
  },
  "antimatter_cell": {
+  "icon": "res://ui/inventory/antimatter_cell.svg",
   "name": "Ячейка антиматерии",
   "desc": "Антиматерия в ловушке. Мегапроект и синтез.",
   "color": "#ff4fd8",
@@ -1280,6 +1384,7 @@
   "scan": 3
  },
  "quantum_core": {
+  "icon": "res://ui/inventory/quantum_core.svg",
   "name": "Квантовое ядро",
   "desc": "Мозг квантовой техники.",
   "color": "#4affd8",
@@ -1290,6 +1395,7 @@
   "scan": 3
  },
  "chrono_gear": {
+  "icon": "res://ui/inventory/chrono_gear.svg",
   "name": "Хроношестерня",
   "desc": "Шестерня из хрония: механизмы, которые опережают время.",
   "color": "#ffd36a",
@@ -1300,6 +1406,7 @@
   "scan": 3
  },
  "dark_lens": {
+  "icon": "res://ui/inventory/dark_lens.svg",
   "name": "Линза тёмной материи",
   "desc": "Фокусирует пространство. Сердце звёздных врат.",
   "color": "#6b4bd8",
@@ -1310,6 +1417,7 @@
   "scan": 3
  },
  "bio_gel": {
+  "icon": "res://ui/inventory/bio_gel.svg",
   "name": "Биогель",
   "desc": "Из биомассы, хитина и слизи монстров. Катализатор и живая изоляция.",
   "color": "#7ad86b",
@@ -1320,6 +1428,7 @@
   "scan": 3
  },
  "snowball": {
+  "icon": "res://ui/inventory/snowball.svg",
   "name": "Снежок",
   "desc": "Бросьте (ПКМ в инвентаре или с панели): попадёт в того, на кого смотрите.",
   "color": "#f4f8ff",
@@ -1330,6 +1439,7 @@
   "prank": "snowball"
  },
  "tomato": {
+  "icon": "res://ui/inventory/tomato.svg",
   "name": "Тухлый помидор",
   "desc": "Бросьте в другого игрока — залепит ему экран на пару секунд.",
   "color": "#e0262d",
@@ -1340,6 +1450,7 @@
   "prank": "tomato"
  },
  "paint_can": {
+  "icon": "res://ui/inventory/paint_can.svg",
   "name": "Розовая краска",
   "desc": "Распылите на здание перед собой: оно станет в розовых пятнах, пока хозяин не отмоет.",
   "color": "#ff5fc8",
@@ -1350,6 +1461,7 @@
   "prank": "paint"
  },
  "cushion": {
+  "icon": "res://ui/inventory/cushion.svg",
   "name": "Подушка-пердушка",
   "desc": "Положите под ноги — кто наступит, тот… ну вы поняли. Её не видно.",
   "color": "#d94a8a",
@@ -1360,6 +1472,7 @@
   "prank": "cushion"
  },
  "firework": {
+  "icon": "res://ui/inventory/firework.svg",
   "name": "Салют",
   "desc": "Запускает салют над вами — видно всем.",
   "color": "#e0263d",
@@ -1370,6 +1483,7 @@
   "prank": "firework"
  },
  "confetti": {
+  "icon": "res://ui/inventory/confetti.svg",
   "name": "Хлопушка",
   "desc": "Конфетти над вами.",
   "color": "#7a4ae0",
@@ -1380,6 +1494,7 @@
   "prank": "confetti"
  },
  "surprise": {
+  "icon": "res://ui/inventory/surprise.svg",
   "name": "Сюрприз",
   "desc": "Положите в чужой ящик: кто достанет — получит «Бу!» и узнает, от кого.",
   "color": "#e0263d",
@@ -1389,6 +1504,7 @@
   "model": "drop_surprise"
  },
  "clay": {
+  "icon": "res://ui/inventory/clay.svg",
   "name": "Глина",
   "desc": "Мягкая порода у воды. Обжиг в печи → кирпич; из неё же тигли и керамика.",
   "color": "#b0603a",
@@ -1399,6 +1515,7 @@
   "scan": 5
  },
  "sand": {
+  "icon": "res://ui/inventory/sand.svg",
   "name": "Песок",
   "desc": "Копается на песчаных пятнах. Стекло, кремний, литейные формы.",
   "color": "#e0cc8a",
@@ -1409,6 +1526,7 @@
   "scan": 5
  },
  "tin_ore": {
+  "icon": "res://ui/inventory/tin_ore.svg",
   "name": "Оловянная руда",
   "desc": "Пещерный слой. Олово → бронза, припой и жесть.",
   "color": "#c9d0d6",
@@ -1419,6 +1537,7 @@
   "scan": 5
  },
  "limestone": {
+  "icon": "res://ui/inventory/limestone.svg",
   "name": "Известняк",
   "desc": "Пещерный слой. Бетон, флюс для плавки, негашёная известь.",
   "color": "#d8d2bf",
@@ -1429,6 +1548,7 @@
   "scan": 5
  },
  "bauxite": {
+  "icon": "res://ui/inventory/bauxite.svg",
   "name": "Боксит",
   "desc": "Слой «Глубины» (виден после «Геология II»). Глинозём → алюминий.",
   "color": "#c46a3c",
@@ -1439,6 +1559,7 @@
   "scan": 5
  },
  "nickel_ore": {
+  "icon": "res://ui/inventory/nickel_ore.svg",
   "name": "Никелевая руда",
   "desc": "Слой «Глубины». Нержавеющая сталь.",
   "color": "#9fae8a",
@@ -1449,6 +1570,7 @@
   "scan": 5
  },
  "lead_ore": {
+  "icon": "res://ui/inventory/lead_ore.svg",
   "name": "Свинцовая руда",
   "desc": "Слой «Глубины». Аккумуляторы и защита от радиации.",
   "color": "#6a7280",
@@ -1459,6 +1581,7 @@
   "scan": 5
  },
  "salt": {
+  "icon": "res://ui/inventory/salt.svg",
   "name": "Соль",
   "desc": "Слой «Глубины». Консервы, хладагент, хлор для титана.",
   "color": "#f1efe8",
@@ -1469,6 +1592,7 @@
   "scan": 5
  },
  "gold_ore": {
+  "icon": "res://ui/inventory/gold_ore.svg",
   "name": "Золотая руда",
   "desc": "Слой «Глубины». Золотая проволока для микросхем.",
   "color": "#e8c33a",
@@ -1479,6 +1603,7 @@
   "scan": 5
  },
  "natural_gas": {
+  "icon": "res://ui/inventory/natural_gas.svg",
   "name": "Природный газ",
   "desc": "Слой «Глубины»: газовые карманы. Качает газовый экстрактор, сжигают генераторы.",
   "color": "#b9e6d0",
@@ -1491,6 +1616,7 @@
   "fuel": 14
  },
  "tungsten_ore": {
+  "icon": "res://ui/inventory/tungsten_ore.svg",
   "name": "Вольфрамовая руда",
   "desc": "Магматический пояс (после «Геология III»). Только бур Mk2 и выше или стальная кирка.",
   "color": "#4a4f5c",
@@ -1501,6 +1627,7 @@
   "scan": 5
  },
  "titanium_ore": {
+  "icon": "res://ui/inventory/titanium_ore.svg",
   "name": "Титановая руда",
   "desc": "Магматический пояс. Лёгкие прочные рамы и броня.",
   "color": "#b9c3d9",
@@ -1511,6 +1638,7 @@
   "scan": 5
  },
  "obsidian": {
+  "icon": "res://ui/inventory/obsidian.svg",
   "name": "Обсидиан",
   "desc": "Магматический пояс. Жаропрочные блоки и клинки.",
   "color": "#2a2236",
@@ -1521,6 +1649,7 @@
   "scan": 5
  },
  "resonite": {
+  "icon": "res://ui/inventory/resonite.svg",
   "name": "Резонит",
   "desc": "Бездна (после «Аномальная геология»). Кристалл, который копит энергию. Только бур Mk3+.",
   "color": "#c25cff",
@@ -1531,6 +1660,7 @@
   "scan": 5
  },
  "rare_earth_ore": {
+  "icon": "res://ui/inventory/rare_earth_ore.svg",
   "name": "Редкоземельная руда",
   "desc": "Бездна. Магниты и сверхпроводники.",
   "color": "#5fd0b8",
@@ -1541,6 +1671,7 @@
   "scan": 5
  },
  "anomaly_matter": {
+  "icon": "res://ui/inventory/anomaly_matter.svg",
   "name": "Аномальная материя",
   "desc": "Остаётся от боссов осад. Финальные технологии и ядро разгона облаков.",
   "color": "#ff4fd8",
@@ -1551,6 +1682,7 @@
   "scan": 5
  },
  "canister_gas": {
+  "icon": "res://ui/inventory/canister_gas.svg",
   "name": "Канистра газа",
   "desc": "Природный газ в канистре: едет по лентам, горит в генераторах.",
   "color": "#7ac0a0",
@@ -1562,6 +1694,7 @@
   "scan": 0
  },
  "cloth": {
+  "icon": "res://ui/inventory/cloth.svg",
   "name": "Ткань",
   "desc": "Из волокна. Ремни, бинты, кабель.",
   "color": "#d8cfae",
@@ -1572,6 +1705,7 @@
   "scan": 5
  },
  "brick": {
+  "icon": "res://ui/inventory/brick.svg",
   "name": "Кирпич",
   "desc": "Обожжённая глина. Печи и прочные стены.",
   "color": "#a8482e",
@@ -1582,6 +1716,7 @@
   "scan": 5
  },
  "stone_block": {
+  "icon": "res://ui/inventory/stone_block.svg",
   "name": "Каменный блок",
   "desc": "Тёсаный камень для фундаментов и печей.",
   "color": "#a3a19a",
@@ -1592,6 +1727,7 @@
   "scan": 5
  },
  "charcoal": {
+  "icon": "res://ui/inventory/charcoal.svg",
   "name": "Древесный уголь",
   "desc": "Топливо из брёвен: горит вдвое дольше бревна.",
   "color": "#2e2a28",
@@ -1603,6 +1739,7 @@
   "fuel": 24
  },
  "rough_glass": {
+  "icon": "res://ui/inventory/rough_glass.svg",
   "name": "Грубое стекло",
   "desc": "Мутное стекло из песка — окна, лампы.",
   "color": "#cfe6e0",
@@ -1613,6 +1750,7 @@
   "scan": 5
  },
  "tin_ingot": {
+  "icon": "res://ui/inventory/tin_ingot.svg",
   "name": "Оловянный слиток",
   "desc": "Олово: для бронзы, жести и припоя.",
   "color": "#d9dee3",
@@ -1623,6 +1761,7 @@
   "scan": 5
  },
  "bronze_ingot": {
+  "icon": "res://ui/inventory/bronze_ingot.svg",
   "name": "Бронзовый слиток",
   "desc": "Сплав 3 меди и 1 олова. Шестерни, подшипники, клапаны.",
   "color": "#c08a3e",
@@ -1633,6 +1772,7 @@
   "scan": 5
  },
  "cable": {
+  "icon": "res://ui/inventory/cable.svg",
   "name": "Кабель",
   "desc": "Провод в изоляции. Для машин и ЛЭП.",
   "color": "#3a3a40",
@@ -1643,6 +1783,7 @@
   "scan": 5
  },
  "iron_rod": {
+  "icon": "res://ui/inventory/iron_rod.svg",
   "name": "Железный прут",
   "desc": "Рамы, винты, роторы.",
   "color": "#9aa3ad",
@@ -1653,6 +1794,7 @@
   "scan": 5
  },
  "screw": {
+  "icon": "res://ui/inventory/screw.svg",
   "name": "Винты",
   "desc": "Крепёж для пластин и рам.",
   "color": "#b8bec7",
@@ -1663,6 +1805,7 @@
   "scan": 5
  },
  "bronze_gear": {
+  "icon": "res://ui/inventory/bronze_gear.svg",
   "name": "Бронзовая шестерня",
   "desc": "Не ржавеет: для насосов и клапанов.",
   "color": "#c08a3e",
@@ -1673,6 +1816,7 @@
   "scan": 5
  },
  "tinplate": {
+  "icon": "res://ui/inventory/tinplate.svg",
   "name": "Жесть",
   "desc": "Лужёная пластина: консервы и корпуса.",
   "color": "#d0d6dc",
@@ -1683,6 +1827,7 @@
   "scan": 5
  },
  "quicklime": {
+  "icon": "res://ui/inventory/quicklime.svg",
   "name": "Негашёная известь",
   "desc": "Флюс для плавки и сырьё для бетона.",
   "color": "#efeadc",
@@ -1693,6 +1838,7 @@
   "scan": 5
  },
  "reinforced_plate": {
+  "icon": "res://ui/inventory/reinforced_plate.svg",
   "name": "Укреплённая пластина",
   "desc": "Пластина на винтах: каркасы машин.",
   "color": "#8d96a3",
@@ -1703,6 +1849,7 @@
   "scan": 5
  },
  "simple_frame": {
+  "icon": "res://ui/inventory/simple_frame.svg",
   "name": "Простая рама",
   "desc": "Каркас из прутьев и пластин.",
   "color": "#7f8893",
@@ -1713,6 +1860,7 @@
   "scan": 5
  },
  "coke": {
+  "icon": "res://ui/inventory/coke.svg",
   "name": "Кокс",
   "desc": "Обожжённый уголь: для стали и карбида. Горит жарче угля.",
   "color": "#2a2b30",
@@ -1724,6 +1872,7 @@
   "fuel": 45
  },
  "steel_beam": {
+  "icon": "res://ui/inventory/steel_beam.svg",
   "name": "Стальная балка",
   "desc": "Тяжёлые рамы и фундаменты.",
   "color": "#7d8796",
@@ -1734,6 +1883,7 @@
   "scan": 5
  },
  "steel_pipe": {
+  "icon": "res://ui/inventory/steel_pipe.svg",
   "name": "Стальная труба",
   "desc": "Статоры, клапаны, теплообменники.",
   "color": "#8a94a3",
@@ -1744,6 +1894,7 @@
   "scan": 5
  },
  "steel_sheet": {
+  "icon": "res://ui/inventory/steel_sheet.svg",
   "name": "Стальной лист",
   "desc": "Корпуса тяжёлых машин.",
   "color": "#9aa4b2",
@@ -1754,6 +1905,7 @@
   "scan": 5
  },
  "steel_rod": {
+  "icon": "res://ui/inventory/steel_rod.svg",
   "name": "Стальной прут",
   "desc": "Пружины и цепи.",
   "color": "#8c96a4",
@@ -1764,6 +1916,7 @@
   "scan": 5
  },
  "bearing": {
+  "icon": "res://ui/inventory/bearing.svg",
   "name": "Подшипник",
   "desc": "Сталь и бронза: всё, что крутится.",
   "color": "#c9ccd2",
@@ -1774,6 +1927,7 @@
   "scan": 5
  },
  "spring": {
+  "icon": "res://ui/inventory/spring.svg",
   "name": "Пружина",
   "desc": "Поршни, клапаны, механизмы.",
   "color": "#b0b7c0",
@@ -1784,6 +1938,7 @@
   "scan": 5
  },
  "rotor": {
+  "icon": "res://ui/inventory/rotor.svg",
   "name": "Ротор",
   "desc": "Вращающаяся часть мотора.",
   "color": "#8592a3",
@@ -1794,6 +1949,7 @@
   "scan": 5
  },
  "stator": {
+  "icon": "res://ui/inventory/stator.svg",
   "name": "Статор",
   "desc": "Неподвижная обмотка мотора.",
   "color": "#6f7e93",
@@ -1804,6 +1960,7 @@
   "scan": 5
  },
  "modular_frame": {
+  "icon": "res://ui/inventory/modular_frame.svg",
   "name": "Модульная рама",
   "desc": "Каркас средних машин.",
   "color": "#7b8696",
@@ -1814,6 +1971,7 @@
   "scan": 5
  },
  "heavy_frame": {
+  "icon": "res://ui/inventory/heavy_frame.svg",
   "name": "Тяжёлая рама",
   "desc": "Каркас тяжёлых машин и реакторов.",
   "color": "#5d6878",
@@ -1824,6 +1982,7 @@
   "scan": 5
  },
  "valve": {
+  "icon": "res://ui/inventory/valve.svg",
   "name": "Клапан",
   "desc": "Управляет потоком в трубах.",
   "color": "#b58a4a",
@@ -1834,6 +1993,7 @@
   "scan": 5
  },
  "piston": {
+  "icon": "res://ui/inventory/piston.svg",
   "name": "Поршень",
   "desc": "Гидравлика и двигатели.",
   "color": "#a3acb8",
@@ -1844,6 +2004,7 @@
   "scan": 5
  },
  "chain": {
+  "icon": "res://ui/inventory/chain.svg",
   "name": "Цепь",
   "desc": "Привод конвейеров и подъёмников.",
   "color": "#8a929c",
@@ -1854,6 +2015,7 @@
   "scan": 5
  },
  "lamp_bulb": {
+  "icon": "res://ui/inventory/lamp_bulb.svg",
   "name": "Лампа",
   "desc": "Стекло и проволока: свет для зданий.",
   "color": "#fff3b0",
@@ -1864,6 +2026,7 @@
   "scan": 5
  },
  "crushed_iron": {
+  "icon": "res://ui/inventory/crushed_iron.svg",
   "name": "Дроблёная железная руда",
   "desc": "Из дробилки: 2 из одной руды; при плавке даёт на 50% больше металла.",
   "color": "#9e6152",
@@ -1874,6 +2037,7 @@
   "scan": 5
  },
  "crushed_copper": {
+  "icon": "res://ui/inventory/crushed_copper.svg",
   "name": "Дроблёная медная руда",
   "desc": "Из дробилки: 2 из одной руды; при плавке даёт на 50% больше металла.",
   "color": "#f28c38",
@@ -1884,6 +2048,7 @@
   "scan": 5
  },
  "crushed_tin": {
+  "icon": "res://ui/inventory/crushed_tin.svg",
   "name": "Дроблёная оловянная руда",
   "desc": "Из дробилки: 2 из одной руды; при плавке даёт на 50% больше металла.",
   "color": "#c9d0d6",
@@ -1894,6 +2059,7 @@
   "scan": 5
  },
  "lubricant": {
+  "icon": "res://ui/inventory/lubricant.svg",
   "name": "Смазка",
   "desc": "Из нефти. Гидравлика и тяжёлые машины.",
   "color": "#c9a64a",
@@ -1904,6 +2070,7 @@
   "scan": 5
  },
  "nickel_ingot": {
+  "icon": "res://ui/inventory/nickel_ingot.svg",
   "name": "Никелевый слиток",
   "desc": "Для нержавеющей стали.",
   "color": "#b9c2a8",
@@ -1914,6 +2081,7 @@
   "scan": 5
  },
  "lead_ingot": {
+  "icon": "res://ui/inventory/lead_ingot.svg",
   "name": "Свинцовый слиток",
   "desc": "Аккумуляторы и защитные экраны.",
   "color": "#7a8290",
@@ -1924,6 +2092,7 @@
   "scan": 5
  },
  "stainless_steel": {
+  "icon": "res://ui/inventory/stainless_steel.svg",
   "name": "Нержавеющая сталь",
   "desc": "Сталь с никелем: насосы, теплообменники, ТВЭЛы.",
   "color": "#c4ccd6",
@@ -1934,6 +2103,7 @@
   "scan": 5
  },
  "silicon": {
+  "icon": "res://ui/inventory/silicon.svg",
   "name": "Кремний",
   "desc": "Из кварца и угля в дуговой печи. Основа микросхем.",
   "color": "#7a8796",
@@ -1944,6 +2114,7 @@
   "scan": 5
  },
  "gold_wire": {
+  "icon": "res://ui/inventory/gold_wire.svg",
   "name": "Золотая проволока",
   "desc": "Контакты микросхем.",
   "color": "#f2cf4a",
@@ -1954,6 +2125,7 @@
   "scan": 5
  },
  "pcb": {
+  "icon": "res://ui/inventory/pcb.svg",
   "name": "Печатная плата",
   "desc": "Пластик, медь и кремний: основа электроники.",
   "color": "#2f8a4a",
@@ -1964,6 +2136,7 @@
   "scan": 5
  },
  "pump_unit": {
+  "icon": "res://ui/inventory/pump_unit.svg",
   "name": "Насосный узел",
   "desc": "Мотор, клапан и нержавейка.",
   "color": "#4a7ab8",
@@ -1974,6 +2147,7 @@
   "scan": 5
  },
  "hydraulics": {
+  "icon": "res://ui/inventory/hydraulics.svg",
   "name": "Гидравлика",
   "desc": "Поршень на смазке: тяжёлые машины и буры.",
   "color": "#b04a3a",
@@ -1984,6 +2158,7 @@
   "scan": 5
  },
  "computer": {
+  "icon": "res://ui/inventory/computer.svg",
   "name": "Компьютер",
   "desc": "Плата, микросхема и корпус: управление машинами.",
   "color": "#2a3a4a",
@@ -1994,6 +2169,7 @@
   "scan": 5
  },
  "canned_food": {
+  "icon": "res://ui/inventory/canned_food.svg",
   "name": "Консервы",
   "desc": "Еда в жестяной банке: не портится. +40 сытости.",
   "color": "#c9302c",
@@ -2006,6 +2182,7 @@
   "heal": 5
  },
  "explosive": {
+  "icon": "res://ui/inventory/explosive.svg",
   "name": "Взрывчатка",
   "desc": "Порох и кислота: мины, снаряды, проходка.",
   "color": "#d23a2a",
@@ -2016,6 +2193,7 @@
   "scan": 5
  },
  "tungsten_ingot": {
+  "icon": "res://ui/inventory/tungsten_ingot.svg",
   "name": "Вольфрамовый слиток",
   "desc": "Самый тугоплавкий металл. Плавится только в доменной печи.",
   "color": "#5a606c",
@@ -2026,6 +2204,7 @@
   "scan": 5
  },
  "tungsten_carbide": {
+  "icon": "res://ui/inventory/tungsten_carbide.svg",
   "name": "Карбид вольфрама",
   "desc": "Твёрже стали: буровые головки.",
   "color": "#3e434c",
@@ -2036,6 +2215,7 @@
   "scan": 5
  },
  "drill_head": {
+  "icon": "res://ui/inventory/drill_head.svg",
   "name": "Буровая головка",
   "desc": "Карбид на стальной основе: буры Mk4–Mk5.",
   "color": "#8a5ab8",
@@ -2046,6 +2226,7 @@
   "scan": 5
  },
  "titanium_ingot": {
+  "icon": "res://ui/inventory/titanium_ingot.svg",
   "name": "Титановый слиток",
   "desc": "Из руды и хлора (соль): лёгкий и прочный.",
   "color": "#c7d0e3",
@@ -2056,6 +2237,7 @@
   "scan": 5
  },
  "titanium_frame": {
+  "icon": "res://ui/inventory/titanium_frame.svg",
   "name": "Титановая рама",
   "desc": "Каркас турбин и реакторов.",
   "color": "#aab6cc",
@@ -2066,6 +2248,7 @@
   "scan": 5
  },
  "obsidian_plate": {
+  "icon": "res://ui/inventory/obsidian_plate.svg",
   "name": "Обсидиановая плита",
   "desc": "Тёсаный обсидиан.",
   "color": "#3a2f4a",
@@ -2076,6 +2259,7 @@
   "scan": 5
  },
  "heatproof_block": {
+  "icon": "res://ui/inventory/heatproof_block.svg",
   "name": "Жаропрочный блок",
   "desc": "Обсидиан с вольфрамом: стенки печей и реакторов.",
   "color": "#4a3a5a",
@@ -2086,6 +2270,7 @@
   "scan": 5
  },
  "turbine": {
+  "icon": "res://ui/inventory/turbine.svg",
   "name": "Турбина",
   "desc": "Титан, подшипники, ротор: генераторы и реакторы.",
   "color": "#9fb2c8",
@@ -2096,6 +2281,7 @@
   "scan": 5
  },
  "heat_exchanger": {
+  "icon": "res://ui/inventory/heat_exchanger.svg",
   "name": "Теплообменник",
   "desc": "Нержавейка, медь и трубы: охлаждение реакторов.",
   "color": "#b87a4a",
@@ -2106,6 +2292,7 @@
   "scan": 5
  },
  "coolant": {
+  "icon": "res://ui/inventory/coolant.svg",
   "name": "Хладагент",
   "desc": "Вода, соль и кислота: охлаждающие модули.",
   "color": "#6ad0ff",
@@ -2116,6 +2303,7 @@
   "scan": 5
  },
  "cooling_module": {
+  "icon": "res://ui/inventory/cooling_module.svg",
   "name": "Охлаждающий модуль",
   "desc": "Алюминий и хладагент.",
   "color": "#8ae0ff",
@@ -2126,6 +2314,7 @@
   "scan": 5
  },
  "lead_shield": {
+  "icon": "res://ui/inventory/lead_shield.svg",
   "name": "Свинцовый экран",
   "desc": "Свинец и бетон: защита от радиации.",
   "color": "#5a6270",
@@ -2136,6 +2325,7 @@
   "scan": 5
  },
  "ai_module": {
+  "icon": "res://ui/inventory/ai_module.svg",
   "name": "ИИ-модуль",
   "desc": "Компьютер и микросхемы: умные машины.",
   "color": "#3ab8ff",
@@ -2146,6 +2336,7 @@
   "scan": 5
  },
  "cut_resonite": {
+  "icon": "res://ui/inventory/cut_resonite.svg",
   "name": "Огранённый резонит",
   "desc": "Кристалл после кристаллореза: держит огромный заряд.",
   "color": "#d98cff",
@@ -2158,6 +2349,7 @@
   "special_fuel": true
  },
  "resonant_capacitor": {
+  "icon": "res://ui/inventory/resonant_capacitor.svg",
   "name": "Резонансный конденсатор",
   "desc": "Резонит и аккумулятор.",
   "color": "#b45cff",
@@ -2168,6 +2360,7 @@
   "scan": 5
  },
  "rare_earth_magnet": {
+  "icon": "res://ui/inventory/rare_earth_magnet.svg",
   "name": "Редкоземельный магнит",
   "desc": "Сильнейший постоянный магнит.",
   "color": "#4ac0a8",
@@ -2178,6 +2371,7 @@
   "scan": 5
  },
  "quantum_processor": {
+  "icon": "res://ui/inventory/quantum_processor.svg",
   "name": "Квантовый процессор",
   "desc": "ИИ-модуль, огранённый резонит, сверхпроводник.",
   "color": "#7a5cff",
@@ -2188,6 +2382,7 @@
   "scan": 5
  },
  "anomaly_stabilizer": {
+  "icon": "res://ui/inventory/anomaly_stabilizer.svg",
   "name": "Стабилизатор аномалии",
   "desc": "Удерживает аномальную материю.",
   "color": "#ff7ae0",
@@ -2198,6 +2393,7 @@
   "scan": 5
  },
  "cloud_core": {
+  "icon": "res://ui/inventory/cloud_core.svg",
   "name": "Ядро разгона облаков",
   "desc": "Финальный компонент: открывает самые дальние участки бури.",
   "color": "#ffe07a",
@@ -2208,6 +2404,7 @@
   "scan": 5
  },
  "terraform_module": {
+  "icon": "res://ui/inventory/terraform_module.svg",
   "name": "Модуль терраформинга",
   "desc": "Ядро разгона в титановой раме — вершина технологий.",
   "color": "#9aff7a",
@@ -2218,6 +2415,7 @@
   "scan": 5
  },
  "copper_pickaxe": {
+  "icon": "res://ui/inventory/copper_pickaxe.svg",
   "name": "Медная кирка",
   "desc": "Втрое быстрее рук. Берёт руду пещерного слоя.",
   "color": "#d9823a",
@@ -2231,6 +2429,7 @@
   "durability": 220
  },
  "bronze_pickaxe": {
+  "icon": "res://ui/inventory/bronze_pickaxe.svg",
   "name": "Бронзовая кирка",
   "desc": "Вчетверо быстрее рук, не тупится так быстро.",
   "color": "#c08a3e",
@@ -2244,6 +2443,7 @@
   "durability": 500
  },
  "steel_pickaxe": {
+  "icon": "res://ui/inventory/steel_pickaxe.svg",
   "name": "Стальная кирка",
   "desc": "Вшестеро быстрее рук. Берёт руду магматического пояса.",
   "color": "#8c96a4",
@@ -2257,6 +2457,7 @@
   "durability": 900
  },
  "titanium_pickaxe": {
+  "icon": "res://ui/inventory/titanium_pickaxe.svg",
   "name": "Титановая кирка",
   "desc": "Восьмикратная скорость, почти вечная.",
   "color": "#c7d0e3",
@@ -2270,6 +2471,7 @@
   "durability": 2000
  },
  "tungsten_pickaxe": {
+  "icon": "res://ui/inventory/tungsten_pickaxe.svg",
   "name": "Вольфрамовая кирка",
   "desc": "Десятикратная скорость. Берёт резонит и редкоземы бездны.",
   "color": "#6a5a9a",
@@ -2283,6 +2485,7 @@
   "durability": 3000
  },
  "bronze_sword": {
+  "icon": "res://ui/inventory/bronze_sword.svg",
   "name": "Бронзовый меч",
   "desc": "Крепче железного.",
   "color": "#c08a3e",
@@ -2298,6 +2501,7 @@
   "durability": 400
  },
  "steel_cleaver": {
+  "icon": "res://ui/inventory/steel_cleaver.svg",
   "name": "Стальной тесак",
   "desc": "Тяжёлый широкий клинок.",
   "color": "#9aa4b2",
@@ -2313,6 +2517,7 @@
   "durability": 700
  },
  "obsidian_blade": {
+  "icon": "res://ui/inventory/obsidian_blade.svg",
   "name": "Обсидиановый клинок",
   "desc": "Острый как стекло, режет броню роботов.",
   "color": "#3a2f4a",
@@ -2328,6 +2533,7 @@
   "durability": 900
  },
  "resonant_blade": {
+  "icon": "res://ui/inventory/resonant_blade.svg",
   "name": "Резонансный клинок",
   "desc": "Клинок из резонита: разряд при каждом ударе.",
   "color": "#c25cff",
@@ -2343,6 +2549,7 @@
   "durability": 2000
  },
  "bandage": {
+  "icon": "res://ui/inventory/bandage.svg",
   "name": "Бинт",
   "desc": "Быстро останавливает кровь: +20 здоровья.",
   "color": "#f2f2ee",
@@ -2354,6 +2561,7 @@
   "heal": 20
  },
  "gas_mask": {
+  "icon": "res://ui/inventory/gas_mask.svg",
   "name": "Противогаз",
   "desc": "Защищает от газа и кислотного дождя (как зонтик от кислоты).",
   "color": "#4a5a4a",
@@ -2371,6 +2579,7 @@
   "guard_wear": 0.25
  },
  "ration": {
+  "icon": "res://ui/inventory/ration.svg",
   "name": "Сухпаёк",
   "desc": "Не портится: +60 сытости.",
   "color": "#a88a5a",
@@ -2383,6 +2592,7 @@
   "heal": 5
  },
  "sink_coupon": {
+  "icon": "res://ui/inventory/sink_coupon.svg",
   "name": "Купон утилизации",
   "desc": "Утилизатор выдаёт купон за каждые 100 очков. Тратится в магазине утилизации и на расширение зоны.",
   "color": "#ff9a2a",
@@ -2393,6 +2603,7 @@
   "scan": 0
  },
  "magma": {
+  "icon": "res://ui/inventory/magma.svg",
   "name": "Магма",
   "desc": "Расплав из выходов магмы. Качает магматический отвод; греет доменную печь (вольфрам вдвое выгоднее).",
   "color": "#ff5a1f",
@@ -2404,6 +2615,7 @@
   "scan": 0
  },
  "heat_suit": {
+  "icon": "res://ui/inventory/heat_suit.svg",
   "name": "Жаростойкий костюм",
   "desc": "Носится как одежда: −70° жары. Без него у выходов магмы герой перегревается.",
   "color": "#e0703a",
@@ -2417,6 +2629,7 @@
   "warmth": 0
  },
  "boiled_water": {
+  "icon": "res://ui/inventory/boiled_water.svg",
   "name": "Кипячёная вода",
   "desc": "Безопасная вода: +50 воды.",
   "color": "#7ac8ff",
@@ -2428,6 +2641,7 @@
   "water": 50
  },
  "filtered_water": {
+  "icon": "res://ui/inventory/filtered_water.svg",
   "name": "Фильтрованная вода",
   "desc": "Чистая вода: +80 воды и немного здоровья.",
   "color": "#5ae0ff",
@@ -2440,6 +2654,7 @@
   "heal": 5
  },
  "stimulant": {
+  "icon": "res://ui/inventory/stimulant.svg",
   "name": "Стимулятор",
   "desc": "На 60 секунд бег на 25% быстрее.",
   "color": "#ffd23f",
@@ -2455,6 +2670,7 @@
   }
  },
  "painkiller": {
+  "icon": "res://ui/inventory/painkiller.svg",
   "name": "Обезболивающее",
   "desc": "На 60 секунд урон по герою −20%.",
   "color": "#f2f2ee",
@@ -2471,6 +2687,7 @@
   "heal": 10
  },
  "antirad": {
+  "icon": "res://ui/inventory/antirad.svg",
   "name": "Антирад",
   "desc": "Снимает 50% накопленной дозы облучения.",
   "color": "#7dff5a",
@@ -2482,6 +2699,7 @@
   "rad_cure": 50
  },
  "splint": {
+  "icon": "res://ui/inventory/splint.svg",
   "name": "Шина",
   "desc": "Быстрая починка героя после падения или удара: +40 здоровья, 30 секунд регенерация вдвое быстрее.",
   "color": "#d9c28c",
@@ -2498,6 +2716,7 @@
   }
  },
  "repair_patch": {
+  "icon": "res://ui/inventory/repair_patch.svg",
   "name": "Заплатка",
   "desc": "Чинит ближайшее здание на 300 прочности (ПКМ рядом со зданием).",
   "color": "#c0c6cf",
@@ -2509,6 +2728,7 @@
   "repair_near": 300
  },
  "fuel_briquette": {
+  "icon": "res://ui/inventory/fuel_briquette.svg",
   "name": "Топливный брикет",
   "desc": "Прессованная щепа и уголь: горит долго (как 3 угля).",
   "color": "#5a4632",
@@ -2520,6 +2740,7 @@
   "fuel": 90
  },
  "grilled_mushrooms": {
+  "icon": "res://ui/inventory/grilled_mushrooms.svg",
   "name": "Жареные грибы",
   "desc": "+30 сытости, +10 здоровья.",
   "color": "#a8622a",
@@ -2533,6 +2754,7 @@
   "spoil": 1800
  },
  "salted_meat": {
+  "icon": "res://ui/inventory/salted_meat.svg",
   "name": "Солонина",
   "desc": "Не портится: +40 сытости.",
   "color": "#b04a3a",
@@ -2545,6 +2767,7 @@
   "heal": 5
  },
  "q_superposition": {
+  "icon": "res://ui/inventory/q_superposition.svg",
   "name": "Суперпозиция",
   "desc": "Квантовая жила, на которую ещё никто не смотрел: она одновременно всё и ничто. Подойдите и посмотрите — она выберет, чем стать.",
   "color": "#b98cff",
@@ -2556,6 +2779,7 @@
   "exotic": true
  },
  "quantum_shard": {
+  "icon": "res://ui/inventory/quantum_shard.svg",
   "name": "Квантовый осколок",
   "desc": "Остаётся от квантовой тени. Нужен для запутанных построек и чтобы вернуть жилу в суперпозицию.",
   "color": "#d6b8ff",
@@ -2567,6 +2791,7 @@
   "exotic": true
  },
  "sapling_pine": {
+  "icon": "res://ui/inventory/sapling_pine.svg",
   "name": "Саженец сосны",
   "desc": "Посадите в любую свободную клетку земли (кнопка «Использовать»). Ухаживать не нужно — через несколько минут вырастет дерево.",
   "color": "#2f6b3a",
@@ -2581,6 +2806,7 @@
   "scan": 0
  },
  "sapling_fir": {
+  "icon": "res://ui/inventory/sapling_fir.svg",
   "name": "Саженец ели",
   "desc": "Посадите в любую свободную клетку земли (кнопка «Использовать»). Ухаживать не нужно — через несколько минут вырастет дерево.",
   "color": "#2a5a34",
@@ -2595,6 +2821,7 @@
   "scan": 0
  },
  "sapling_oak": {
+  "icon": "res://ui/inventory/sapling_oak.svg",
   "name": "Саженец дуба-яблони",
   "desc": "Посадите в любую свободную клетку земли (кнопка «Использовать»). Ухаживать не нужно — через несколько минут вырастет дерево.",
   "color": "#4f8a2f",
@@ -2609,6 +2836,7 @@
   "scan": 0
  },
  "sapling_birch": {
+  "icon": "res://ui/inventory/sapling_birch.svg",
   "name": "Саженец берёзы",
   "desc": "Посадите в любую свободную клетку земли (кнопка «Использовать»). Ухаживать не нужно — через несколько минут вырастет дерево.",
   "color": "#7fb84a",
@@ -2623,6 +2851,7 @@
   "scan": 0
  },
  "freighter_1": {
+  "icon": "res://ui/inventory/freighter_1.svg",
   "name": "Грузовой дрон L1",
   "model": "drone_carrier",
   "color": "#ffab47",
@@ -2631,6 +2860,7 @@
   "desc": "Транспорт на 10 единиц груза за рейс."
  },
  "freighter_2": {
+  "icon": "res://ui/inventory/freighter_2.svg",
   "name": "Грузовой дрон L2",
   "model": "drone_carrier",
   "color": "#ffab47",
@@ -2639,6 +2869,7 @@
   "desc": "Транспорт на 20 единиц груза за рейс."
  },
  "freighter_3": {
+  "icon": "res://ui/inventory/freighter_3.svg",
   "name": "Грузовой дрон L3",
   "model": "drone_carrier",
   "color": "#ffab47",
@@ -2647,6 +2878,7 @@
   "desc": "Транспорт на 35 единиц груза за рейс."
  },
  "freighter_4": {
+  "icon": "res://ui/inventory/freighter_4.svg",
   "name": "Грузовой дрон L4",
   "model": "drone_carrier",
   "color": "#ffab47",
@@ -2655,6 +2887,7 @@
   "desc": "Транспорт на 60 единиц груза за рейс."
  },
  "freighter_5": {
+  "icon": "res://ui/inventory/freighter_5.svg",
   "name": "Грузовой дрон L5",
   "model": "drone_carrier",
   "color": "#ffab47",
@@ -2663,6 +2896,7 @@
   "desc": "Транспорт на 100 единиц груза за рейс."
  },
  "salvage_rod": {
+  "icon": "res://ui/inventory/salvage_rod.svg",
   "name": "Морская удочка",
   "desc": "Забросьте поплавок щелчком по морю. Щёлкните ещё раз, чтобы подтянуть груз или подсечь рыбу при поклёвке.",
   "tool": "fishing",
@@ -2673,6 +2907,7 @@
   "stack": 1
  },
  "reef_fish": {
+  "icon": "res://ui/inventory/reef_fish.svg",
   "name": "Рифовый окунь",
   "desc": "Свежий улов. Можно съесть из рюкзака.",
   "category": "Еда",
@@ -2684,6 +2919,7 @@
   "spoil": 900
  },
  "tree_seed": {
+  "icon": "res://ui/inventory/tree_seed.svg",
   "name": "Семена деревьев",
   "desc": "Семена островных деревьев. Используйте в рюкзаке у свободной клетки, чтобы посадить дерево.",
   "category": "Сырьё",
