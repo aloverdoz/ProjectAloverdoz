@@ -7625,7 +7625,7 @@
   "Главная шина": "Main bus",
   "Чёрный рынок платит больше станции.": "The black market pays more than the station.",
   "Между узлами логистики нужна хотя бы одна клетка ленты": "Leave at least one belt tile between logistics nodes",
-  "20 000 ед./мин за 1 000 000 кредитов на клетку. Подключайте линии через соединители. Фиксированная скорость, без усилений.": "20,000/min for 1,000,000 credits per tile. Connect lines with mergers. Fixed speed, no upgrades.",
+  "20 000 ед./мин за 2 500 000 кредитов на клетку. Подключайте линии через соединители. Фиксированная скорость, без усилений.": "20,000/min for 2,500,000 credits per tile. Connect lines with mergers. Fixed speed, no upgrades.",
   "По ближайшей ленте": "Nearest connected belt",
   "Акула · до разрушения %d с": "Shark · %d s until collapse",
   "Атакуют %d · вцепились %d": "Attacking %d · biting %d"
@@ -15256,7 +15256,7 @@
   "Главная шина": "Cinta troncal",
   "Чёрный рынок платит больше станции.": "El mercado negro paga más que la estación.",
   "Между узлами логистики нужна хотя бы одна клетка ленты": "Deja al menos una casilla de cinta entre nodos logísticos",
-  "20 000 ед./мин за 1 000 000 кредитов на клетку. Подключайте линии через соединители. Фиксированная скорость, без усилений.": "20 000/min por 1 000 000 créditos por casilla. Usa combinadores. Velocidad fija, sin mejoras.",
+  "20 000 ед./мин за 2 500 000 кредитов на клетку. Подключайте линии через соединители. Фиксированная скорость, без усилений.": "20 000/min por 2 500 000 créditos por casilla. Usa combinadores. Velocidad fija, sin mejoras.",
   "По ближайшей ленте": "Cinta conectada más cercana",
   "Акула · до разрушения %d с": "Tiburón · destrucción en %d s",
   "Атакуют %d · вцепились %d": "Atacando %d · mordiendo %d"
@@ -22887,7 +22887,7 @@
   "Главная шина": "Convoyeur principal",
   "Чёрный рынок платит больше станции.": "Le marché noir paie plus que la station.",
   "Между узлами логистики нужна хотя бы одна клетка ленты": "Laissez au moins une case de convoyeur entre les nœuds logistiques",
-  "20 000 ед./мин за 1 000 000 кредитов на клетку. Подключайте линии через соединители. Фиксированная скорость, без усилений.": "20 000/min pour 1 000 000 crédits par case. Utilisez des combineurs. Débit fixe, sans amélioration.",
+  "20 000 ед./мин за 2 500 000 кредитов на клетку. Подключайте линии через соединители. Фиксированная скорость, без усилений.": "20 000/min pour 2 500 000 crédits par case. Utilisez des combineurs. Débit fixe, sans amélioration.",
   "По ближайшей ленте": "Convoyeur relié le plus proche",
   "Акула · до разрушения %d с": "Requin · destruction dans %d s",
   "Атакуют %d · вцепились %d": "En attaque %d · accrochés %d"
@@ -30518,7 +30518,7 @@
   "Главная шина": "Hauptband",
   "Чёрный рынок платит больше станции.": "Der Schwarzmarkt zahlt mehr als die Station.",
   "Между узлами логистики нужна хотя бы одна клетка ленты": "Zwischen Logistikknoten muss mindestens ein Förderbandfeld liegen.",
-  "20 000 ед./мин за 1 000 000 кредитов на клетку. Подключайте линии через соединители. Фиксированная скорость, без усилений.": "20.000/min für 1.000.000 Credits pro Feld. Nutze Zusammenführer. Feste Geschwindigkeit, nicht ausbaubar.",
+  "20 000 ед./мин за 2 500 000 кредитов на клетку. Подключайте линии через соединители. Фиксированная скорость, без усилений.": "20.000/min für 2.500.000 Credits pro Feld. Nutze Zusammenführer. Feste Geschwindigkeit, nicht ausbaubar.",
   "По ближайшей ленте": "Nächstes angeschlossenes Band",
   "Акула · до разрушения %d с": "Hai · Zerstörung in %d s",
   "Атакуют %d · вцепились %d": "Im Angriff %d · festgebissen %d"

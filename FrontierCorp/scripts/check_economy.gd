@@ -27,7 +27,7 @@ static func run(g):
 	print("BALANCE rates=",rates," drills=",drills," purity=",ore," seals=",seals," coupon=",market," land=",price)
 	var ok:bool=rates==[60,120,240,480,960,20000] and drills==[1,2,4,6,8] and ore==[30,60,120,240]
 	ok=ok and seals==[250,1000,1000,10000] and market==[100,25,10] and price=={"stone":25}
-	for pair in [["workbench","log",4],["workshop","plank",10],["furnace","stone",20],["miner","gear",4],["miner_mk2","steel",60],["main_bus","credits",1000000]]:
+	for pair in [["workbench","log",4],["workshop","plank",10],["furnace","stone",20],["miner","gear",4],["miner_mk2","steel",24],["belt","iron_ingot",1],["belt_mk2","gear",1],["belt_mk3","motor",1],["belt_mk4","plastic",1],["belt_mk5","titanium_ingot",1],["main_bus","credits",2500000]]:
 		var actual=int(g.factory.cost_of(pair[0]).get(pair[1],0))
 		print("COST ",pair[0]," ",pair[1]," ",actual)
 		if actual!=pair[2]:ok=false
