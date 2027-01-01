@@ -32,6 +32,7 @@ class ChartPage:
 var chart_pages := {}
 var chart_revision := 0
 var island_mesh: BoxMesh
+var beach_mesh: BoxMesh
 var chart_origin := Vector2i.ZERO
 var W := 384
 static var wrap_w := 0   # >0: мир зациклен (края склеены), размер в клетках
@@ -129,14 +130,29 @@ func generate_island(seed_value: int, size: int) -> void:
 	height.fill(Color(.76, 0, 0))
 	deposits = DB.data.world.get("deposits", []).duplicate(true)
 	var span := DB.shore_start_size()
-	var first := -floori(span * .5)
-	for x in range(first,first+span):
-		for z in range(first,first+span):
-			set_land(center + Vector2i(x, z), true)
+	for plot in starting_plots(center,span):
+		set_land(plot,true)
 	var oak := center + Vector2i(-2,-1)
 	add_node("tree_oak",oak,Transform3D(Basis(Vector3.UP,.45).scaled(Vector3.ONE*.74),cell_to_world(oak)))
 	add_node("tree_pine", center + Vector2i(1, -1))
 	_build_visuals()
+
+static func starting_plots(origin:Vector2i,span:int)->Array[Vector2i]:
+	var plots:Array[Vector2i]=[]
+	var first := -floori(span * .5)
+	# Keep the 100 usable plots, but move corner plots to two headlands.
+	# Custom sizes and serialized land masks have their own layout.
+	if span == 10:
+		var widths := [4,7,9,10,11,11,11,10,9,8,6,4]
+		var starts := [-3,-4,-5,-5,-6,-6,-6,-5,-5,-4,-3,-1]
+		for row in widths.size():
+			for x in range(starts[row],starts[row]+widths[row]):
+				plots.append(origin+Vector2i(x,row-6))
+	else:
+		for x in range(first,first+span):
+			for z in range(first,first+span):
+				plots.append(origin+Vector2i(x,z))
+	return plots
 
 func island_chunk(c: Vector2i) -> Vector2i:
 	return Vector2i(c.x >> 5, c.y >> 5)
@@ -165,6 +181,9 @@ func set_land(c: Vector2i, on: bool) -> void:
 			page.occupied.set_pixelv(local, Color.BLACK)
 			if not islands_by_chunk.has(key): chart_pages.erase(key)
 	changed_chunks[key] = true
+	# A purchase can expose or hide the coast in the adjacent chunk.
+	for offset in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+		if island_cells.has(c+offset):changed_chunks[island_chunk(c+offset)]=true
 	var first := island_chunk(c - Vector2i.ONE * WATER_MARGIN)
 	var last := island_chunk(c + Vector2i.ONE * WATER_MARGIN)
 	for x in range(first.x,last.x+1):
@@ -195,7 +214,23 @@ func rebuild_shore() -> void:
 			node.position = Vector3(origin.x*C,0,origin.y*C)
 			add_child(node)
 			ground_chunks[key] = node
-		node.multimesh.instance_count = cells.size()
+		var coast: MultiMeshInstance3D = node.get_node_or_null("Coast")
+		if coast == null:
+			coast = MultiMeshInstance3D.new()
+			coast.name = "Coast"
+			coast.multimesh = MultiMesh.new()
+			coast.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			coast.multimesh.use_custom_data = true
+			coast.multimesh.mesh = beach_mesh
+			coast.extra_cull_margin = 1.0
+			node.add_child(coast)
+		var edges := {}
+		for tile in cells:
+			var bits := coast_mask(tile)
+			if bits:edges[tile]=bits
+		node.multimesh.instance_count = cells.size()-edges.size()
+		coast.multimesh.instance_count = edges.size()
+		var j := 0
 		var sparse := {}
 		for cell in cells:
 			if hash(cell)%4==0:sparse[cell]=sparse.size()
@@ -205,13 +240,21 @@ func rebuild_shore() -> void:
 		var i := 0
 		for c in cells:
 			var local: Vector2i = c-origin
-			node.multimesh.set_instance_transform(i,Transform3D(Basis(),cell_to_world(local)+Vector3.UP*.26))
-			cells[c] = i
+			var tr := Transform3D(Basis(),cell_to_world(local)+Vector3.UP*.26)
 			var paving:=paving_bits(c)
-			node.multimesh.set_instance_custom_data(i,paving)
+			if edges.has(c):
+				paving.b=float(edges[c])/15.0
+				coast.multimesh.set_instance_transform(j,tr)
+				coast.multimesh.set_instance_custom_data(j,paving)
+				cells[c]= -2-j # -1 is reserved for absent tiles
+				j+=1
+			else:
+				node.multimesh.set_instance_transform(i,tr)
+				node.multimesh.set_instance_custom_data(i,paving)
+				cells[c]=i
+				i+=1
 			if sparse.has(c):shore_detail.place(tufts,sparse[c],c,local,paving)
-			stamp.set_pixelv(local,Color("#ac805c"))
-			i += 1
+			stamp.set_pixelv(local,Color("#d0aa77") if edges.has(c) else Color("#ac805c"))
 		chart_tiles[key] = ImageTexture.create_from_image(stamp)
 	changed_chunks.clear()
 	for key in ocean_dirty: _rebuild_water_chunk(key)
@@ -322,6 +365,14 @@ func ocean_surface(p: Vector3,t: float) -> Vector3:
 		sample += Vector3(sin(phase)*wave.w,gradient*wave.x,gradient*wave.y)
 	return sample
 
+func coast_mask(c:Vector2i)->int:
+	var bits:=0
+	if not island_cells.has(c+Vector2i.LEFT):bits|=1
+	if not island_cells.has(c+Vector2i.RIGHT):bits|=2
+	if not island_cells.has(c+Vector2i.UP):bits|=4
+	if not island_cells.has(c+Vector2i.DOWN):bits|=8
+	return bits
+
 func paving_bits(c: Vector2i) -> Color:
 	var bits := 0
 	if game != null and game.factory != null:
@@ -340,9 +391,13 @@ func refresh_paving(c: Vector2i) -> void:
 			var tile := c+Vector2i(x,y)
 			var key := island_chunk(tile)
 			var index: int = islands_by_chunk.get(key,{}).get(tile,-1)
-			if index>=0 and ground_chunks.has(key) and not changed_chunks.has(key):
+			if index!=-1 and ground_chunks.has(key) and not changed_chunks.has(key):
 				var mask:=paving_bits(tile)
-				ground_chunks[key].multimesh.set_instance_custom_data(index,mask)
+				if index<0:
+					mask.b=float(coast_mask(tile))/15.0
+					ground_chunks[key].get_node("Coast").multimesh.set_instance_custom_data(-2-index,mask)
+				else:
+					ground_chunks[key].multimesh.set_instance_custom_data(index,mask)
 				if tile==c and tuft_ids[key].has(tile):
 					shore_detail.place(ground_chunks[key].get_node("Tufts").multimesh,tuft_ids[key][tile],tile,tile-key*ISLAND_CHUNK,mask)
 
@@ -376,6 +431,12 @@ func _island_visuals() -> void:
 	island_mesh = BoxMesh.new()
 	island_mesh.size = Vector3(C,1.,C)
 	island_mesh.material = rock
+	beach_mesh = BoxMesh.new()
+	beach_mesh.size = island_mesh.size
+	beach_mesh.subdivide_width = 3
+	beach_mesh.subdivide_depth = 3
+	beach_mesh.subdivide_height = 2
+	beach_mesh.material = rock
 	rebuild_shore()
 
 func generate(seed_value: int, override := {}, regen := false) -> void:

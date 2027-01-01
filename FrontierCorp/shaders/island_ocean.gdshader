@@ -40,8 +40,8 @@ void fragment(){
 	float mask=sea(p);
 	float shoal=1.-.25*(sea(p+vec2(2.9,0))+sea(p-vec2(2.9,0))+sea(p+vec2(0,2.9))+sea(p-vec2(0,2.9)));
 	float tide=clamp(.48+1.9*(wp.y-.12)+.10*warp,0.,1.);
-	vec3 deep=mix(vec3(.013,.165,.25),vec3(.027,.32,.38),tide);
-	vec3 col=mix(deep,vec3(.061,.50,.45),min(1.,shoal*1.70));
+	vec3 deep=mix(vec3(.009,.093,.162),vec3(.018,.19,.261),tide);
+	vec3 col=mix(deep,vec3(.055,.41,.38),min(1.,shoal*1.70));
 	float waterline=mask-.5-.08*sin(p.x*2.+p.y*1.3-t*1.45)-.05*warp;
 	float lace=1.-smoothstep(.025,.12,abs(waterline));
 	float breakers=smoothstep(.77,.96,tide)*smoothstep(.80,1.,detail.x)*smoothstep(.25,.8,detail.y);
@@ -58,6 +58,6 @@ void fragment(){
 	NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
 	ALBEDO=col;
 	EMISSION=col*mix(.065,.19,daylight)+vec3(.012,.19,.21)*(1.-daylight)*(fringe+breakers*.45);
-	ROUGHNESS=mix(.27,.16,fresnel);
-	SPECULAR=.70;
+	ROUGHNESS=mix(.36,.25,fresnel);
+	SPECULAR=.36;
 }

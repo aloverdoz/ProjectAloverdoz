@@ -1,5 +1,5 @@
 {
- "sacrifice": {"name": "Жертвенник", "desc": "Выберите цель в меню игроков. Два предмета уничтожают один такой же у соперника. Четыре — по одному у всех соперников.", "category": "logistics", "behavior": "storage", "model": "monster_portal", "hp": 1200, "size": 2, "params": {"slots": 8, "inputs": 4, "outputs": 0}, "cost": {"steel": 80, "circuit": 20, "stone": 100}},
+ "sacrifice": {"name": "Жертвенник", "desc": "Выберите цель в меню игроков. Два предмета уничтожают один такой же у соперника. Четыре — по одному у всех соперников.", "category": "logistics", "behavior": "storage", "model": "monster_portal", "hp": 1200, "size": 2, "params": {"slots": 8, "inputs": 4, "outputs": 0}, "cost": {"steel": 800, "circuit": 200, "stone": 1000}},
  "hq": {
   "name": "Штаб корпорации",
   "desc": "Сердце базы. Склад для всего, что приезжает по лентам. Отстреливается от монстров.",
@@ -96,9 +96,9 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "iron_ingot": 10,
-   "concrete": 10,
-   "gear": 2
+   "iron_ingot": 100,
+   "concrete": 100,
+   "gear": 20
   },
   "model": "smelter",
   "hp": 350,
@@ -123,9 +123,9 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "iron_ingot": 10,
-   "gear": 4,
-   "wire": 6
+   "iron_ingot": 100,
+   "gear": 40,
+   "wire": 60
   },
   "model": "assembler",
   "hp": 350,
@@ -148,9 +148,9 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "steel": 10,
-   "circuit": 4,
-   "motor": 2
+   "steel": 100,
+   "circuit": 40,
+   "motor": 20
   },
   "model": "smelter_mk2",
   "hp": 450,
@@ -174,9 +174,9 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "steel": 10,
-   "circuit": 6,
-   "motor": 2
+   "steel": 100,
+   "circuit": 60,
+   "motor": 20
   },
   "model": "assembler_mk2",
   "hp": 450,
@@ -227,9 +227,9 @@
   "category": "extraction",
   "behavior": "miner",
   "cost": {
-   "steel": 6,
-   "motor": 2,
-   "circuit": 2
+   "steel": 60,
+   "motor": 20,
+   "circuit": 20
   },
   "model": "miner_mk2",
   "hp": 450,
@@ -253,7 +253,7 @@
   "category": "logistics",
   "behavior": "belt",
   "cost": {
-   "iron_ingot": 1
+   "iron_ingot": 10
   },
   "model": "belt",
   "hp": 80,
@@ -271,8 +271,8 @@
   "category": "logistics",
   "behavior": "belt",
   "cost": {
-   "iron_plate": 1,
-   "gear": 1
+   "iron_plate": 10,
+   "gear": 10
   },
   "model": "belt_mk2",
   "hp": 100,
@@ -290,9 +290,9 @@
   "category": "logistics",
   "behavior": "belt",
   "cost": {
-   "steel": 1,
-   "motor": 1,
-   "rubber": 1
+   "steel": 10,
+   "motor": 10,
+   "rubber": 10
   },
   "model": "belt_mk3",
   "hp": 120,
@@ -310,8 +310,8 @@
   "category": "logistics",
   "behavior": "splitter",
   "cost": {
-   "iron_ingot": 3,
-   "gear": 1
+   "iron_ingot": 30,
+   "gear": 10
   },
   "model": "splitter",
   "hp": 150,
@@ -326,8 +326,8 @@
   "category": "logistics",
   "behavior": "merger",
   "cost": {
-   "iron_ingot": 3,
-   "gear": 1
+   "iron_ingot": 30,
+   "gear": 10
   },
   "model": "merger",
   "hp": 150,
@@ -342,9 +342,9 @@
   "category": "logistics",
   "behavior": "splitter",
   "cost": {
-   "iron_ingot": 4,
-   "gear": 2,
-   "circuit": 1
+   "iron_ingot": 40,
+   "gear": 20,
+   "circuit": 10
   },
   "model": "smart_splitter",
   "hp": 200,
@@ -361,10 +361,10 @@
   "category": "logistics",
   "behavior": "merger",
   "cost": {
-   "steel": 24,
-   "circuit": 10,
-   "gear": 12,
-   "crystal": 1
+   "steel": 240,
+   "circuit": 100,
+   "gear": 120,
+   "crystal": 10
   },
   "model": "bus_send",
   "hp": 220,
@@ -379,10 +379,10 @@
   "category": "logistics",
   "behavior": "merger",
   "cost": {
-   "steel": 24,
-   "circuit": 10,
-   "gear": 12,
-   "crystal": 1
+   "steel": 240,
+   "circuit": 100,
+   "gear": 120,
+   "crystal": 10
   },
   "model": "bus_receive",
   "hp": 220,
@@ -397,9 +397,9 @@
   "category": "logistics",
   "behavior": "merger",
   "cost": {
-   "iron_ingot": 4,
-   "gear": 2,
-   "circuit": 1
+   "iron_ingot": 40,
+   "gear": 20,
+   "circuit": 10
   },
   "model": "smart_merger",
   "hp": 200,
@@ -416,7 +416,7 @@
   "category": "storage",
   "behavior": "storage",
   "cost": {
-   "plank": 6
+   "plank": 60
   },
   "model": "chest",
   "hp": 150,
@@ -432,8 +432,8 @@
   "category": "storage",
   "behavior": "storage",
   "cost": {
-   "iron_plate": 10,
-   "steel": 2
+   "iron_plate": 100,
+   "steel": 20
   },
   "model": "container",
   "hp": 500,
@@ -451,9 +451,9 @@
   "category": "energy",
   "behavior": "generator",
   "cost": {
-   "iron_ingot": 10,
-   "stone": 10,
-   "gear": 2
+   "iron_ingot": 100,
+   "stone": 100,
+   "gear": 20
   },
   "model": "generator",
   "hp": 300,
@@ -474,9 +474,9 @@
   "category": "energy",
   "behavior": "generator",
   "cost": {
-   "glass": 4,
-   "iron_plate": 4,
-   "wire": 4
+   "glass": 40,
+   "iron_plate": 40,
+   "wire": 40
   },
   "model": "solar",
   "hp": 150,
@@ -497,8 +497,8 @@
   "category": "energy",
   "behavior": "pole",
   "cost": {
-   "plank": 2,
-   "wire": 2
+   "plank": 20,
+   "wire": 20
   },
   "model": "pole",
   "hp": 100,
@@ -520,9 +520,9 @@
   "category": "energy",
   "behavior": "generator",
   "cost": {
-   "iron_plate": 6,
-   "gear": 4,
-   "wire": 6
+   "iron_plate": 60,
+   "gear": 40,
+   "wire": 60
   },
   "model": "wind_turbine",
   "hp": 250,
@@ -545,9 +545,9 @@
   "category": "energy",
   "behavior": "generator",
   "cost": {
-   "steel": 8,
-   "gear": 6,
-   "wire": 8
+   "steel": 80,
+   "gear": 60,
+   "wire": 80
   },
   "model": "coal_generator",
   "hp": 450,
@@ -578,8 +578,8 @@
   "category": "energy",
   "behavior": "battery",
   "cost": {
-   "battery": 4,
-   "iron_plate": 4
+   "battery": 40,
+   "iron_plate": 40
   },
   "model": "battery",
   "hp": 250,
@@ -599,8 +599,8 @@
   "category": "defense",
   "behavior": "turret",
   "cost": {
-   "iron_ingot": 8,
-   "gear": 3
+   "iron_ingot": 80,
+   "gear": 30
   },
   "model": "turret",
   "hp": 600,
@@ -622,9 +622,9 @@
   "category": "defense",
   "behavior": "turret",
   "cost": {
-   "steel": 6,
-   "circuit": 4,
-   "glass": 4
+   "steel": 60,
+   "circuit": 40,
+   "glass": 40
   },
   "model": "laser_turret",
   "hp": 800,
@@ -644,7 +644,7 @@
   "category": "defense",
   "behavior": "wall",
   "cost": {
-   "log": 2
+   "log": 20
   },
   "model": "wall_wood",
   "hp": 500,
@@ -658,7 +658,7 @@
   "category": "defense",
   "behavior": "wall",
   "cost": {
-   "concrete": 3
+   "concrete": 30
   },
   "model": "wall",
   "hp": 1600,
@@ -672,8 +672,8 @@
   "category": "decor",
   "behavior": "light",
   "cost": {
-   "iron_ingot": 1,
-   "glass": 1
+   "iron_ingot": 10,
+   "glass": 10
   },
   "model": "lamp",
   "hp": 80,
@@ -690,7 +690,7 @@
   "category": "structure",
   "behavior": "foundation",
   "cost": {
-   "stone": 3
+   "stone": 30
   },
   "model": "found_1x1",
   "hp": 1200,
@@ -706,7 +706,7 @@
   "category": "structure",
   "behavior": "foundation",
   "cost": {
-   "stone": 10
+   "stone": 100
   },
   "model": "found_2x2",
   "hp": 3000,
@@ -722,7 +722,7 @@
   "category": "structure",
   "behavior": "foundation",
   "cost": {
-   "stone": 5
+   "stone": 50
   },
   "model": "found_tall",
   "hp": 1600,
@@ -738,7 +738,7 @@
   "category": "structure",
   "behavior": "foundation",
   "cost": {
-   "stone": 3
+   "stone": 30
   },
   "model": "found_ramp",
   "hp": 1000,
@@ -756,7 +756,7 @@
   "category": "structure",
   "behavior": "foundation",
   "cost": {
-   "stone": 10
+   "stone": 100
   },
   "model": "found_ramp2",
   "hp": 2400,
@@ -773,7 +773,7 @@
   "category": "structure",
   "behavior": "wall",
   "cost": {
-   "stone": 4
+   "stone": 40
   },
   "model": "found_wall",
   "hp": 1400,
@@ -787,7 +787,7 @@
   "category": "decor",
   "behavior": "floor",
   "cost": {
-   "stone": 2
+   "stone": 20
   },
   "model": "floor",
   "hp": 100,
@@ -801,7 +801,7 @@
   "category": "decor",
   "behavior": "wall",
   "cost": {
-   "plank": 2
+   "plank": 20
   },
   "model": "fence",
   "hp": 150,
@@ -817,8 +817,8 @@
   "category": "defense",
   "behavior": "wall",
   "cost": {
-   "iron_ingot": 6,
-   "plank": 4
+   "iron_ingot": 60,
+   "plank": 40
   },
   "model": "gate",
   "hp": 900,
@@ -834,8 +834,8 @@
   "category": "decor",
   "behavior": "light",
   "cost": {
-   "log": 3,
-   "stone": 4
+   "log": 30,
+   "stone": 40
   },
   "model": "lp_campfire",
   "hp": 80,
@@ -855,7 +855,7 @@
   "category": "decor",
   "behavior": "decor",
   "cost": {
-   "plank": 3
+   "plank": 30
   },
   "model": "lp_crate",
   "hp": 80,
@@ -869,7 +869,7 @@
   "category": "decor",
   "behavior": "decor",
   "cost": {
-   "iron_plate": 1
+   "iron_plate": 10
   },
   "model": "lp_barrel",
   "hp": 80,
@@ -885,7 +885,7 @@
   "category": "decor",
   "behavior": "decor",
   "cost": {
-   "plank": 1
+   "plank": 10
   },
   "model": "lp_sign",
   "hp": 60,
@@ -901,8 +901,8 @@
   "category": "decor",
   "behavior": "decor",
   "cost": {
-   "plank": 1,
-   "fiber": 4
+   "plank": 10,
+   "fiber": 40
   },
   "model": "flag",
   "hp": 80,
@@ -916,10 +916,10 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "iron_plate": 4,
-   "glass": 2,
-   "medkit": 1,
-   "modular_frame": 2
+   "iron_plate": 40,
+   "glass": 20,
+   "medkit": 10,
+   "modular_frame": 20
   },
   "model": "medbay",
   "hp": 300,
@@ -947,10 +947,10 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "steel": 2,
-   "crystal": 1,
-   "wire": 4,
-   "modular_frame": 1
+   "steel": 20,
+   "crystal": 10,
+   "wire": 40,
+   "modular_frame": 10
   },
   "model": "boost_beacon",
   "hp": 200,
@@ -984,8 +984,8 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "iron_plate": 6,
-   "circuit": 2
+   "iron_plate": 60,
+   "circuit": 20
   },
   "model": "market",
   "hp": 300,
@@ -1022,9 +1022,9 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "crystal": 2,
-   "monster_core": 1,
-   "modular_frame": 1
+   "crystal": 20,
+   "monster_core": 10,
+   "modular_frame": 10
   },
   "model": "monster_portal",
   "hp": 400,
@@ -1072,9 +1072,9 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "iron_ingot": 2,
-   "wire": 2,
-   "modular_frame": 1
+   "iron_ingot": 20,
+   "wire": 20,
+   "modular_frame": 10
   },
   "model": "siren",
   "hp": 150,
@@ -1120,9 +1120,9 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "stone": 10,
-   "iron_ingot": 4,
-   "modular_frame": 2
+   "stone": 100,
+   "iron_ingot": 40,
+   "modular_frame": 20
   },
   "model": "wood_boiler",
   "hp": 250,
@@ -1147,9 +1147,9 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "plank": 4,
-   "berry": 3,
-   "modular_frame": 1
+   "plank": 40,
+   "berry": 30,
+   "modular_frame": 10
   },
   "model": "garden_bed",
   "hp": 100,
@@ -1172,10 +1172,10 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "copper_ingot": 8,
-   "circuit": 2,
-   "steel": 2,
-   "modular_frame": 1
+   "copper_ingot": 80,
+   "circuit": 20,
+   "steel": 20,
+   "modular_frame": 10
   },
   "model": "tesla",
   "hp": 500,
@@ -1203,9 +1203,9 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "iron_plate": 1,
-   "sulfur": 2,
-   "modular_frame": 1
+   "iron_plate": 10,
+   "sulfur": 20,
+   "modular_frame": 10
   },
   "model": "trap_mine",
   "hp": 60,
@@ -1238,9 +1238,9 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "iron_ingot": 6,
-   "gear": 2,
-   "modular_frame": 2
+   "iron_ingot": 60,
+   "gear": 20,
+   "modular_frame": 20
   },
   "model": "recycler",
   "hp": 300,
@@ -1273,9 +1273,9 @@
   "category": "energy",
   "behavior": "generator",
   "cost": {
-   "stone": 12,
-   "log": 6,
-   "branch": 6
+   "stone": 120,
+   "log": 60,
+   "branch": 60
   },
   "model": "biomass_burner",
   "hp": 220,
@@ -1309,9 +1309,9 @@
   "category": "fluids",
   "behavior": "miner",
   "cost": {
-   "iron_plate": 6,
-   "gear": 4,
-   "wire": 2
+   "iron_plate": 60,
+   "gear": 40,
+   "wire": 20
   },
   "model": "water_pump",
   "hp": 300,
@@ -1337,9 +1337,9 @@
   "category": "fluids",
   "behavior": "miner",
   "cost": {
-   "steel": 6,
-   "motor": 2,
-   "iron_plate": 6
+   "steel": 60,
+   "motor": 20,
+   "iron_plate": 60
   },
   "model": "oil_pump",
   "hp": 450,
@@ -1363,7 +1363,7 @@
   "category": "fluids",
   "behavior": "pipe",
   "cost": {
-   "iron_plate": 1
+   "iron_plate": 10
   },
   "model": "pipe",
   "hp": 80,
@@ -1383,8 +1383,8 @@
   "category": "fluids",
   "behavior": "pipe",
   "cost": {
-   "steel": 1,
-   "rubber": 1
+   "steel": 10,
+   "rubber": 10
   },
   "model": "pipe_mk2",
   "hp": 100,
@@ -1404,8 +1404,8 @@
   "category": "fluids",
   "behavior": "tank",
   "cost": {
-   "iron_plate": 10,
-   "steel": 4
+   "iron_plate": 100,
+   "steel": 40
   },
   "model": "tank",
   "hp": 500,
@@ -1421,9 +1421,9 @@
   "category": "fluids",
   "behavior": "crafter",
   "cost": {
-   "steel": 10,
-   "motor": 2,
-   "circuit": 4
+   "steel": 100,
+   "motor": 20,
+   "circuit": 40
   },
   "model": "refinery",
   "hp": 500,
@@ -1449,9 +1449,9 @@
   "category": "fluids",
   "behavior": "crafter",
   "cost": {
-   "iron_plate": 8,
-   "gear": 4,
-   "circuit": 2
+   "iron_plate": 80,
+   "gear": 40,
+   "circuit": 20
   },
   "model": "packager",
   "hp": 350,
@@ -1475,9 +1475,9 @@
   "category": "energy",
   "behavior": "generator",
   "cost": {
-   "steel": 10,
-   "motor": 2,
-   "rubber": 4
+   "steel": 100,
+   "motor": 20,
+   "rubber": 40
   },
   "model": "fuel_generator",
   "hp": 500,
@@ -1507,8 +1507,8 @@
   "category": "stations",
   "behavior": "terminal",
   "cost": {
-   "plank": 6,
-   "stone": 6
+   "plank": 60,
+   "stone": 60
   },
   "model": "blueprint_academy",
   "hp": 300,
@@ -1527,11 +1527,11 @@
   "category": "extraction",
   "behavior": "miner",
   "cost": {
-   "steel": 12,
-   "motor": 4,
-   "circuit": 4,
-   "concrete": 6,
-   "modular_frame": 2
+   "steel": 120,
+   "motor": 40,
+   "circuit": 40,
+   "concrete": 60,
+   "modular_frame": 20
   },
   "model": "miner_mk3",
   "hp": 600,
@@ -1555,12 +1555,12 @@
   "category": "extraction",
   "behavior": "miner",
   "cost": {
-   "steel": 20,
-   "motor": 6,
-   "circuit": 8,
-   "battery": 4,
-   "plastic": 10,
-   "pcb": 2
+   "steel": 200,
+   "motor": 60,
+   "circuit": 80,
+   "battery": 40,
+   "plastic": 100,
+   "pcb": 20
   },
   "model": "miner_mk4",
   "hp": 750,
@@ -1584,12 +1584,12 @@
   "category": "extraction",
   "behavior": "miner",
   "cost": {
-   "steel": 30,
-   "circuit": 12,
-   "battery": 8,
-   "crystal": 10,
-   "monster_core": 2,
-   "ai_module": 2
+   "steel": 300,
+   "circuit": 120,
+   "battery": 80,
+   "crystal": 100,
+   "monster_core": 20,
+   "ai_module": 20
   },
   "model": "miner_mk5",
   "hp": 900,
@@ -1613,9 +1613,9 @@
   "category": "logistics",
   "behavior": "belt",
   "cost": {
-   "steel": 1,
-   "plastic": 1,
-   "stainless_steel": 1
+   "steel": 10,
+   "plastic": 10,
+   "stainless_steel": 10
   },
   "model": "belt_mk4",
   "hp": 140,
@@ -1633,10 +1633,10 @@
   "category": "logistics",
   "behavior": "belt",
   "cost": {
-   "steel": 1,
-   "plastic": 1,
-   "circuit": 1,
-   "titanium_ingot": 1
+   "steel": 10,
+   "plastic": 10,
+   "circuit": 10,
+   "titanium_ingot": 10
   },
   "model": "belt_mk5",
   "hp": 160,
@@ -1654,8 +1654,8 @@
   "category": "fluids",
   "behavior": "pipe",
   "cost": {
-   "steel": 2,
-   "rubber": 1
+   "steel": 20,
+   "rubber": 10
   },
   "model": "pipe_mk3",
   "hp": 120,
@@ -1675,10 +1675,10 @@
   "category": "fluids",
   "behavior": "pipe",
   "cost": {
-   "steel": 2,
-   "plastic": 1,
-   "rubber": 1,
-   "stainless_steel": 1
+   "steel": 20,
+   "plastic": 10,
+   "rubber": 10,
+   "stainless_steel": 10
   },
   "model": "pipe_mk4",
   "hp": 140,
@@ -1699,10 +1699,10 @@
   "category": "fluids",
   "behavior": "pipe",
   "cost": {
-   "steel": 3,
-   "plastic": 2,
-   "crystal": 1,
-   "titanium_ingot": 1
+   "steel": 30,
+   "plastic": 20,
+   "crystal": 10,
+   "titanium_ingot": 10
   },
   "model": "pipe_mk5",
   "hp": 160,
@@ -1722,9 +1722,9 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "iron_plate": 6,
-   "wire": 8,
-   "stone": 14
+   "iron_plate": 60,
+   "wire": 80,
+   "stone": 140
   },
   "model": "research_lab",
   "hp": 300,
@@ -1776,10 +1776,10 @@
   "category": "special",
   "behavior": "vehicle",
   "cost": {
-   "iron_plate": 20,
-   "motor": 4,
-   "rubber": 4,
-   "modular_frame": 1
+   "iron_plate": 200,
+   "motor": 40,
+   "rubber": 40,
+   "modular_frame": 10
   },
   "model": "rover",
   "hp": 400,
@@ -1798,10 +1798,10 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "iron_plate": 10,
-   "circuit": 4,
-   "motor": 2,
-   "modular_frame": 2
+   "iron_plate": 100,
+   "circuit": 40,
+   "motor": 20,
+   "modular_frame": 20
   },
   "model": "drone_port",
   "hp": 250,
@@ -1837,9 +1837,9 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "iron_plate": 10,
-   "circuit": 2,
-   "modular_frame": 2
+   "iron_plate": 100,
+   "circuit": 20,
+   "modular_frame": 20
   },
   "model": "drone_dock",
   "hp": 250,
@@ -1874,10 +1874,10 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "iron_plate": 16,
-   "motor": 2,
-   "gear": 6,
-   "modular_frame": 2
+   "iron_plate": 160,
+   "motor": 20,
+   "gear": 60,
+   "modular_frame": 20
   },
   "model": "truck_station",
   "hp": 300,
@@ -1912,9 +1912,9 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "iron_plate": 12,
-   "gear": 4,
-   "modular_frame": 2
+   "iron_plate": 120,
+   "gear": 40,
+   "modular_frame": 20
   },
   "model": "truck_depot",
   "hp": 300,
@@ -1949,10 +1949,10 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "iron_plate": 14,
-   "circuit": 6,
-   "motor": 3,
-   "modular_frame": 2
+   "iron_plate": 140,
+   "circuit": 60,
+   "motor": 30,
+   "modular_frame": 20
   },
   "model": "drone_hub",
   "hp": 260,
@@ -1993,8 +1993,8 @@
   "category": "defense",
   "behavior": "decor",
   "cost": {
-   "concrete": 25,
-   "iron_plate": 10
+   "concrete": 250,
+   "iron_plate": 100
   },
   "model": "bunker",
   "hp": 3000,
@@ -2010,10 +2010,10 @@
   "category": "defense",
   "behavior": "decor",
   "cost": {
-   "steel": 15,
-   "circuit": 8,
-   "crystal": 4,
-   "wire": 10
+   "steel": 150,
+   "circuit": 80,
+   "crystal": 40,
+   "wire": 100
   },
   "model": "shield_dome",
   "hp": 1200,
@@ -2032,9 +2032,9 @@
   "category": "defense",
   "behavior": "decor",
   "cost": {
-   "steel": 10,
-   "circuit": 6,
-   "wire": 8
+   "steel": 100,
+   "circuit": 60,
+   "wire": 80
   },
   "model": "radar_tower",
   "hp": 900,
@@ -2054,8 +2054,8 @@
   "category": "defense",
   "behavior": "floor",
   "cost": {
-   "iron_plate": 4,
-   "stone": 4
+   "iron_plate": 40,
+   "stone": 40
   },
   "model": "spike_trap",
   "hp": 300,
@@ -2072,9 +2072,9 @@
   "category": "defense",
   "behavior": "turret",
   "cost": {
-   "steel": 8,
-   "wire": 16,
-   "circuit": 4
+   "steel": 80,
+   "wire": 160,
+   "circuit": 40
   },
   "model": "tesla_coil",
   "hp": 1100,
@@ -2096,8 +2096,8 @@
   "category": "defense",
   "behavior": "wall",
   "cost": {
-   "steel": 3,
-   "concrete": 2
+   "steel": 30,
+   "concrete": 20
   },
   "model": "steel_wall",
   "hp": 4500,
@@ -2171,10 +2171,10 @@
   "category": "defense",
   "behavior": "turret",
   "cost": {
-   "steel": 20,
-   "circuit": 12,
-   "crystal": 6,
-   "modular_frame": 1
+   "steel": 200,
+   "circuit": 120,
+   "crystal": 60,
+   "modular_frame": 10
   },
   "model": "laser_turret",
   "hp": 2500,
@@ -2197,10 +2197,10 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "steel": 12,
-   "circuit": 8,
-   "crystal": 4,
-   "pcb": 2
+   "steel": 120,
+   "circuit": 80,
+   "crystal": 40,
+   "pcb": 20
   },
   "model": "teleporter",
   "hp": 1200,
@@ -2222,10 +2222,10 @@
   "category": "energy",
   "behavior": "decor",
   "cost": {
-   "steel": 40,
-   "circuit": 20,
-   "crystal": 12,
-   "ai_module": 2
+   "steel": 400,
+   "circuit": 200,
+   "crystal": 120,
+   "ai_module": 20
   },
   "model": "antimatter_gen",
   "hp": 3000,
@@ -2248,9 +2248,9 @@
   "category": "stations",
   "behavior": "station",
   "cost": {
-   "log": 4,
-   "stone": 8,
-   "iron_plate": 2
+   "log": 40,
+   "stone": 80,
+   "iron_plate": 20
   },
   "model": "kitchen",
   "hp": 200,
@@ -2271,9 +2271,9 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "iron_plate": 6,
-   "wire": 6,
-   "circuit": 1
+   "iron_plate": 60,
+   "wire": 60,
+   "circuit": 10
   },
   "model": "heater",
   "hp": 200,
@@ -2291,9 +2291,9 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "iron_plate": 6,
-   "wire": 6,
-   "motor": 1
+   "iron_plate": 60,
+   "wire": 60,
+   "motor": 10
   },
   "model": "cooler",
   "hp": 200,
@@ -2326,9 +2326,9 @@
   "category": "defense",
   "behavior": "turret",
   "cost": {
-   "iron_plate": 10,
-   "gear": 6,
-   "motor": 1
+   "iron_plate": 100,
+   "gear": 60,
+   "motor": 10
   },
   "model": "gatling_turret",
   "hp": 700,
@@ -2351,9 +2351,9 @@
   "category": "defense",
   "behavior": "turret",
   "cost": {
-   "steel": 12,
-   "gear": 8,
-   "iron_plate": 10
+   "steel": 120,
+   "gear": 80,
+   "iron_plate": 100
   },
   "model": "cannon_turret",
   "hp": 1100,
@@ -2378,10 +2378,10 @@
   "category": "defense",
   "behavior": "turret",
   "cost": {
-   "steel": 20,
-   "circuit": 8,
-   "motor": 4,
-   "modular_frame": 1
+   "steel": 200,
+   "circuit": 80,
+   "motor": 40,
+   "modular_frame": 10
   },
   "model": "missile_turret",
   "hp": 1300,
@@ -2406,10 +2406,10 @@
   "category": "defense",
   "behavior": "turret",
   "cost": {
-   "steel": 10,
-   "circuit": 6,
-   "crystal": 2,
-   "modular_frame": 1
+   "steel": 100,
+   "circuit": 60,
+   "crystal": 20,
+   "modular_frame": 10
   },
   "model": "flame_turret",
   "hp": 900,
@@ -2432,9 +2432,9 @@
   "category": "defense",
   "behavior": "turret",
   "cost": {
-   "steel": 15,
-   "glass": 6,
-   "circuit": 4
+   "steel": 150,
+   "glass": 60,
+   "circuit": 40
   },
   "model": "sniper_tower",
   "hp": 900,
@@ -2457,9 +2457,9 @@
   "category": "defense",
   "behavior": "decor",
   "cost": {
-   "steel": 10,
-   "circuit": 6,
-   "wire": 12
+   "steel": 100,
+   "circuit": 60,
+   "wire": 120
   },
   "model": "barrier_small",
   "hp": 900,
@@ -2481,11 +2481,11 @@
   "category": "defense",
   "behavior": "decor",
   "cost": {
-   "steel": 30,
-   "circuit": 20,
-   "crystal": 6,
-   "battery": 4,
-   "modular_frame": 2
+   "steel": 300,
+   "circuit": 200,
+   "crystal": 60,
+   "battery": 40,
+   "modular_frame": 20
   },
   "model": "barrier_large",
   "hp": 2500,
@@ -2507,9 +2507,9 @@
   "category": "defense",
   "behavior": "decor",
   "cost": {
-   "circuit": 6,
-   "wire": 10,
-   "crystal": 2
+   "circuit": 60,
+   "wire": 100,
+   "crystal": 20
   },
   "model": "stasis_field",
   "hp": 600,
@@ -2528,9 +2528,9 @@
   "category": "defense",
   "behavior": "decor",
   "cost": {
-   "steel": 8,
-   "circuit": 4,
-   "motor": 2
+   "steel": 80,
+   "circuit": 40,
+   "motor": 20
   },
   "model": "repair_tower",
   "hp": 700,
@@ -2550,8 +2550,8 @@
   "category": "defense",
   "behavior": "floor",
   "cost": {
-   "copper_ingot": 6,
-   "wire": 8
+   "copper_ingot": 60,
+   "wire": 80
   },
   "model": "shock_floor",
   "hp": 400,
@@ -2571,10 +2571,10 @@
   "size": 2,
   "desc": "Дом для дронов-грузчиков. Откройте станцию (E) → «Добавить маршрут» → укажите на карте, откуда брать и куда везти. Дроны летают сами, заряжаются на станции и чинятся. Объедините две станции: «Объединение 2» — 2 дрона, 3 — 4, 4 — 8, 5 — 15. Нужна энергия.",
   "cost": {
-   "iron_plate": 12,
-   "circuit": 4,
-   "motor": 2,
-   "modular_frame": 2
+   "iron_plate": 120,
+   "circuit": 40,
+   "motor": 20,
+   "modular_frame": 20
   },
   "params": {
    "power": 6,
@@ -2593,10 +2593,10 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "steel": 12,
-   "glass": 6,
-   "motor": 2,
-   "iron_plate": 10
+   "steel": 120,
+   "glass": 60,
+   "motor": 20,
+   "iron_plate": 100
   },
   "model": "chem_plant",
   "hp": 500,
@@ -2620,11 +2620,11 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "aluminum_casing": 4,
-   "motor": 4,
-   "circuit": 6,
-   "steel": 8,
-   "pcb": 2
+   "aluminum_casing": 40,
+   "motor": 40,
+   "circuit": 60,
+   "steel": 80,
+   "pcb": 20
   },
   "model": "centrifuge",
   "hp": 400,
@@ -2647,12 +2647,12 @@
   "category": "energy",
   "behavior": "generator",
   "cost": {
-   "steel": 80,
-   "concrete": 60,
-   "aluminum_casing": 20,
-   "circuit": 30,
-   "motor": 10,
-   "ai_module": 2
+   "steel": 800,
+   "concrete": 600,
+   "aluminum_casing": 200,
+   "circuit": 300,
+   "motor": 100,
+   "ai_module": 20
   },
   "model": "nuclear_reactor",
   "hp": 3000,
@@ -2678,10 +2678,10 @@
   "category": "storage",
   "behavior": "storage",
   "cost": {
-   "concrete": 20,
-   "steel": 10,
-   "aluminum_sheet": 6,
-   "pcb": 1
+   "concrete": 200,
+   "steel": 100,
+   "aluminum_sheet": 60,
+   "pcb": 10
   },
   "model": "waste_storage",
   "hp": 800,
@@ -2698,11 +2698,11 @@
   "category": "special",
   "behavior": "storage",
   "cost": {
-   "steel": 10,
-   "aluminum_sheet": 6,
-   "motor": 2,
-   "circuit": 4,
-   "pcb": 2
+   "steel": 100,
+   "aluminum_sheet": 60,
+   "motor": 20,
+   "circuit": 40,
+   "pcb": 20
   },
   "model": "decon_station",
   "hp": 400,
@@ -2724,8 +2724,8 @@
   "category": "fluids",
   "behavior": "pipe",
   "cost": {
-   "plastic": 1,
-   "steel": 1
+   "plastic": 10,
+   "steel": 10
   },
   "model": "pipe_acid",
   "hp": 120,
@@ -2746,8 +2746,8 @@
   "category": "fluids",
   "behavior": "tank",
   "cost": {
-   "plastic": 8,
-   "steel": 6
+   "plastic": 80,
+   "steel": 60
   },
   "model": "acid_tank",
   "hp": 600,
@@ -2764,11 +2764,11 @@
   "category": "special",
   "behavior": "storage",
   "cost": {
-   "steel": 60,
-   "aluminum_sheet": 30,
-   "circuit": 40,
-   "concrete": 40,
-   "pcb": 2
+   "steel": 600,
+   "aluminum_sheet": 300,
+   "circuit": 400,
+   "concrete": 400,
+   "pcb": 20
   },
   "model": "ufo_pad",
   "hp": 1500,
@@ -2787,9 +2787,9 @@
   "category": "production",
   "behavior": "decor",
   "cost": {
-   "iron_plate": 20,
-   "circuit": 10,
-   "glass": 10
+   "iron_plate": 200,
+   "circuit": 100,
+   "glass": 100
   },
   "model": "eng_table",
   "hp": 300,
@@ -2807,11 +2807,11 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "steel": 60,
-   "superconductor": 10,
-   "circuit": 30,
-   "aluminum_casing": 20,
-   "ai_module": 2
+   "steel": 600,
+   "superconductor": 100,
+   "circuit": 300,
+   "aluminum_casing": 200,
+   "ai_module": 20
   },
   "model": "exotic_forge",
   "hp": 900,
@@ -2833,11 +2833,11 @@
   "category": "energy",
   "behavior": "generator",
   "cost": {
-   "stellar_alloy": 40,
-   "superconductor": 60,
-   "magnetic_trap": 6,
-   "concrete": 200,
-   "circuit": 80
+   "stellar_alloy": 400,
+   "superconductor": 600,
+   "magnetic_trap": 60,
+   "concrete": 2000,
+   "circuit": 800
   },
   "model": "fusion_reactor",
   "hp": 5000,
@@ -2861,11 +2861,11 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "quantum_core": 2,
-   "stellar_alloy": 10,
-   "circuit": 40,
-   "motor": 10,
-   "superconductor": 2
+   "quantum_core": 20,
+   "stellar_alloy": 100,
+   "circuit": 400,
+   "motor": 100,
+   "superconductor": 20
   },
   "model": "quantum_assembler",
   "hp": 800,
@@ -2888,11 +2888,11 @@
   "category": "special",
   "behavior": "storage",
   "cost": {
-   "concrete": 500,
-   "steel": 400,
-   "stellar_alloy": 50,
-   "superconductor": 100,
-   "quantum_processor": 2
+   "concrete": 5000,
+   "steel": 4000,
+   "stellar_alloy": 500,
+   "superconductor": 1000,
+   "quantum_processor": 20
   },
   "model": "star_gate",
   "hp": 20000,
@@ -2910,8 +2910,8 @@
   "category": "logistics",
   "behavior": "storage",
   "cost": {
-   "plank": 20,
-   "iron_ingot": 10
+   "plank": 200,
+   "iron_ingot": 100
   },
   "model": "player_market",
   "hp": 400,
@@ -2931,8 +2931,8 @@
   "category": "storage",
   "behavior": "storage",
   "cost": {
-   "plank": 20,
-   "stone": 20
+   "plank": 200,
+   "stone": 200
   },
   "model": "outpost",
   "hp": 1200,
@@ -2953,8 +2953,8 @@
   "category": "energy",
   "behavior": "pole",
   "cost": {
-   "iron_ingot": 6,
-   "wire": 6
+   "iron_ingot": 60,
+   "wire": 60
   },
   "model": "power_sell",
   "hp": 200,
@@ -2974,8 +2974,8 @@
   "category": "energy",
   "behavior": "pole",
   "cost": {
-   "iron_ingot": 6,
-   "wire": 6
+   "iron_ingot": 60,
+   "wire": 60
   },
   "model": "power_buy",
   "hp": 200,
@@ -2995,8 +2995,8 @@
   "category": "decor",
   "behavior": "decor",
   "cost": {
-   "stone": 2,
-   "plank": 1
+   "stone": 20,
+   "plank": 10
   },
   "model": "gnome",
   "hp": 40,
@@ -3014,9 +3014,9 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "iron_plate": 10,
-   "brick": 20,
-   "gear": 4
+   "iron_plate": 100,
+   "brick": 200,
+   "gear": 40
   },
   "model": "cb_foundry",
   "hp": 420,
@@ -3043,9 +3043,9 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "iron_plate": 6,
-   "iron_rod": 6,
-   "wire": 6
+   "iron_plate": 60,
+   "iron_rod": 60,
+   "wire": 60
   },
   "model": "cb_press_mk2",
   "hp": 350,
@@ -3068,10 +3068,10 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "modular_frame": 4,
-   "motor": 4,
-   "steel_beam": 10,
-   "cable": 20
+   "modular_frame": 40,
+   "motor": 40,
+   "steel_beam": 100,
+   "cable": 200
   },
   "model": "cb_printer3d_mk3",
   "hp": 600,
@@ -3096,8 +3096,8 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "brick": 30,
-   "iron_plate": 4
+   "brick": 300,
+   "iron_plate": 40
   },
   "model": "cb_kiln_mk2",
   "hp": 400,
@@ -3122,9 +3122,9 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "steel": 8,
-   "gear": 6,
-   "motor": 1
+   "steel": 80,
+   "gear": 60,
+   "motor": 10
   },
   "model": "cb_crusher",
   "hp": 420,
@@ -3147,9 +3147,9 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "iron_plate": 8,
-   "gear": 4,
-   "motor": 1
+   "iron_plate": 80,
+   "gear": 40,
+   "motor": 10
   },
   "model": "cb_mixer",
   "hp": 400,
@@ -3173,9 +3173,9 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "steel_sheet": 10,
-   "cable": 10,
-   "brick": 20
+   "steel_sheet": 100,
+   "cable": 100,
+   "brick": 200
   },
   "model": "cb_kiln_mk4",
   "hp": 500,
@@ -3201,9 +3201,9 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "steel_sheet": 10,
-   "glass": 20,
-   "motor": 2
+   "steel_sheet": 100,
+   "glass": 200,
+   "motor": 20
   },
   "model": "cb_chip_fab",
   "hp": 500,
@@ -3227,9 +3227,9 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "brick": 60,
-   "steel_beam": 10,
-   "stainless_steel": 10
+   "brick": 600,
+   "steel_beam": 100,
+   "stainless_steel": 100
   },
   "model": "cb_foundry_mk4",
   "hp": 900,
@@ -3257,9 +3257,9 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "titanium_ingot": 10,
-   "tungsten_carbide": 6,
-   "computer": 2
+   "titanium_ingot": 100,
+   "tungsten_carbide": 60,
+   "computer": 20
   },
   "model": "cb_crystal_grower",
   "hp": 600,
@@ -3282,9 +3282,9 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "titanium_frame": 4,
-   "ai_module": 2,
-   "superconductor": 10
+   "titanium_frame": 40,
+   "ai_module": 20,
+   "superconductor": 100
   },
   "model": "cb_crystal_grower_mk5",
   "hp": 1200,
@@ -3308,9 +3308,9 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "plank": 10,
-   "iron_ingot": 6,
-   "gear": 2
+   "plank": 100,
+   "iron_ingot": 60,
+   "gear": 20
   },
   "model": "cb_sawmill",
   "hp": 300,
@@ -3332,9 +3332,9 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "stone_block": 10,
-   "iron_plate": 4,
-   "gear": 2
+   "stone_block": 100,
+   "iron_plate": 40,
+   "gear": 20
   },
   "model": "cb_lathe",
   "hp": 300,
@@ -3356,9 +3356,9 @@
   "category": "fluids",
   "behavior": "miner",
   "cost": {
-   "steel": 8,
-   "valve": 4,
-   "motor": 2
+   "steel": 80,
+   "valve": 40,
+   "motor": 20
   },
   "model": "cb_electrolyzer",
   "hp": 450,
@@ -3382,9 +3382,9 @@
   "category": "energy",
   "behavior": "generator",
   "cost": {
-   "heat_exchanger": 4,
-   "steel_beam": 10,
-   "heatproof_block": 10
+   "heat_exchanger": 40,
+   "steel_beam": 100,
+   "heatproof_block": 100
   },
   "model": "cb_geothermal",
   "hp": 900,
@@ -3407,9 +3407,9 @@
   "category": "energy",
   "behavior": "generator",
   "cost": {
-   "titanium_frame": 4,
-   "resonant_capacitor": 6,
-   "cooling_module": 6
+   "titanium_frame": 40,
+   "resonant_capacitor": 60,
+   "cooling_module": 60
   },
   "model": "cb_crystal_grower_mk5",
   "hp": 2000,
@@ -3435,9 +3435,9 @@
   "category": "storage",
   "behavior": "storage",
   "cost": {
-   "tinplate": 6,
-   "coolant": 2,
-   "motor": 1
+   "tinplate": 60,
+   "coolant": 20,
+   "motor": 10
   },
   "model": "cb_fridge",
   "hp": 270,
@@ -3453,8 +3453,8 @@
   "category": "storage",
   "behavior": "storage",
   "cost": {
-   "glass": 2,
-   "iron_plate": 3
+   "glass": 20,
+   "iron_plate": 30
   },
   "model": "cb_medicine_cabinet",
   "hp": 220,
@@ -3470,9 +3470,9 @@
   "category": "defense",
   "behavior": "decor",
   "cost": {
-   "steel": 4,
-   "lamp_bulb": 2,
-   "cable": 2
+   "steel": 40,
+   "lamp_bulb": 20,
+   "cable": 20
   },
   "model": "cb_searchlight",
   "hp": 300,
@@ -3489,9 +3489,9 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "iron_plate": 20,
-   "motor": 2,
-   "wire": 20
+   "iron_plate": 200,
+   "motor": 20,
+   "wire": 200
   },
   "model": "sink",
   "hp": 500,
@@ -3519,8 +3519,8 @@
   "category": "stations",
   "behavior": "station",
   "cost": {
-   "plank": 10,
-   "iron_plate": 6
+   "plank": 100,
+   "iron_plate": 60
   },
   "model": "cb_trade_post",
   "hp": 300,
@@ -3537,9 +3537,9 @@
   "category": "special",
   "behavior": "decor",
   "cost": {
-   "steel": 10,
-   "motor": 2,
-   "circuit": 4
+   "steel": 100,
+   "motor": 20,
+   "circuit": 40
   },
   "model": "cloud_breaker",
   "hp": 600,
@@ -3564,9 +3564,9 @@
   "category": "fluids",
   "behavior": "miner",
   "cost": {
-   "heatproof_block": 8,
-   "steel_pipe": 10,
-   "motor": 2
+   "heatproof_block": 80,
+   "steel_pipe": 100,
+   "motor": 20
   },
   "model": "magma_tap",
   "hp": 700,
@@ -3595,10 +3595,10 @@
   "hp": 300,
   "desc": "Живёт один робот-строитель. Когда монстры ломают здания, стены и ленты рядом, робот берёт ресурсы из штаба и отстраивает всё заново (как было: поворот, рецепт, настройки), а заодно подлатывает повреждённое. Работает только в своём небольшом радиусе — для большой базы ставьте больше мастерских. Тратит энергию. Робот не воюет и хрупкий: монстры его ломают, мастерская собирает нового за ресурсы.",
   "cost": {
-   "iron_plate": 20,
-   "circuit": 6,
-   "motor": 3,
-   "modular_frame": 2
+   "iron_plate": 200,
+   "circuit": 60,
+   "motor": 30,
+   "modular_frame": 20
   },
   "params": {
    "power": 30,
@@ -3623,10 +3623,10 @@
   "hp": 500,
   "desc": "Улучшенная мастерская: робот быстрее, крепче, строит быстрее и дальше (радиус 15 клеток). Тратит больше энергии. Один робот на мастерскую — большой базе нужно несколько.",
   "cost": {
-   "steel": 20,
-   "circuit": 12,
-   "motor": 6,
-   "pcb": 2
+   "steel": 200,
+   "circuit": 120,
+   "motor": 60,
+   "pcb": 20
   },
   "params": {
    "power": 70,
@@ -3646,8 +3646,8 @@
   "category": "storage",
   "behavior": "storage",
   "cost": {
-   "plank": 8,
-   "iron_plate": 6
+   "plank": 80,
+   "iron_plate": 60
   },
   "model": "chest_iron",
   "hp": 300,
@@ -3663,9 +3663,9 @@
   "category": "storage",
   "behavior": "storage",
   "cost": {
-   "steel": 20,
-   "concrete": 15,
-   "iron_plate": 10
+   "steel": 200,
+   "concrete": 150,
+   "iron_plate": 100
   },
   "model": "warehouse",
   "hp": 900,
@@ -3684,9 +3684,9 @@
   "category": "energy",
   "behavior": "pole",
   "cost": {
-   "steel": 4,
-   "wire": 6,
-   "circuit": 2
+   "steel": 40,
+   "wire": 60,
+   "circuit": 20
   },
   "model": "pole_mk2",
   "hp": 160,
@@ -3707,11 +3707,11 @@
   "category": "energy",
   "behavior": "pole",
   "cost": {
-   "steel": 8,
-   "wire": 10,
-   "circuit": 4,
-   "plastic": 4,
-   "rubber": 1
+   "steel": 80,
+   "wire": 100,
+   "circuit": 40,
+   "plastic": 40,
+   "rubber": 10
   },
   "model": "pole_mk3",
   "hp": 220,
@@ -3732,11 +3732,11 @@
   "category": "energy",
   "behavior": "pole",
   "cost": {
-   "steel": 12,
-   "circuit": 8,
-   "battery": 2,
-   "plastic": 6,
-   "stainless_steel": 1
+   "steel": 120,
+   "circuit": 80,
+   "battery": 20,
+   "plastic": 60,
+   "stainless_steel": 10
   },
   "model": "pole_mk4",
   "hp": 280,
@@ -3757,11 +3757,11 @@
   "category": "energy",
   "behavior": "pole",
   "cost": {
-   "steel": 20,
-   "circuit": 12,
-   "crystal": 6,
-   "monster_core": 1,
-   "titanium_ingot": 1
+   "steel": 200,
+   "circuit": 120,
+   "crystal": 60,
+   "monster_core": 10,
+   "titanium_ingot": 10
   },
   "model": "pole_mk5",
   "hp": 340,
@@ -3785,8 +3785,8 @@
   "size": 1,
   "desc": "Лента через ленту: предметы ныряют в нору и выходят с противоположной стороны. Две ленты крест-накрест не мешают друг другу. Поставьте на место пересечения.",
   "cost": {
-   "iron_ingot": 4,
-   "gear": 2
+   "iron_ingot": 40,
+   "gear": 20
   },
   "params": {
    "any_ground": true
@@ -3803,7 +3803,7 @@
   "size": 1,
   "desc": "Ставятся на готовую ленту: на повороте предметы с неё больше не слетают. Нужны лентам Mk1 и Mk2.",
   "cost": {
-   "iron_plate": 1
+   "iron_plate": 10
   },
   "params": {
    "any_ground": true,
@@ -3820,11 +3820,11 @@
   "size": 3,
   "desc": "Открывает квантовое измерение (нужна энергия): вокруг появляются квантовые жилы — пока на жилу не смотрят, она в суперпозиции; посмотрите вблизи — схлопнется в редкое сырьё. Приходят квантовые тени: двигаются, только пока на них не смотрят. Из теней — квантовые осколки для запутанных построек.",
   "cost": {
-   "steel": 120,
-   "circuit": 80,
-   "superconductor": 20,
-   "enriched_uranium": 10,
-   "crystal": 20
+   "steel": 1200,
+   "circuit": 800,
+   "superconductor": 200,
+   "enriched_uranium": 100,
+   "crystal": 200
   },
   "params": {
    "quantum_portal": true,
@@ -3844,10 +3844,10 @@
   "size": 1,
   "desc": "Ставятся парой: два запутанных ящика делят одно содержимое, как бы далеко ни стояли. Положили в один — сразу можно взять из другого (и с ленты, и на ленту).",
   "cost": {
-   "steel": 6,
-   "quantum_shard": 2,
-   "circuit": 10,
-   "superconductor": 1
+   "steel": 60,
+   "quantum_shard": 20,
+   "circuit": 100,
+   "superconductor": 10
   },
   "params": {
    "slots": 30,
@@ -3862,10 +3862,10 @@
   "category": "energy",
   "behavior": "pole",
   "cost": {
-   "steel": 10,
-   "circuit": 8,
-   "quantum_shard": 2,
-   "superconductor": 1
+   "steel": 100,
+   "circuit": 80,
+   "quantum_shard": 20,
+   "superconductor": 10
   },
   "model": "entangled_pole",
   "hp": 400,
@@ -3892,9 +3892,9 @@
   "size": 1,
   "desc": "Продаёт всё, что привезут лентой или положат руками, — кредиты сразу на ваш счёт. Сырьё стоит гроши, готовые детали — намного больше.",
   "cost": {
-   "plank": 10,
-   "stone": 10,
-   "iron_ingot": 5
+   "plank": 100,
+   "stone": 100,
+   "iron_ingot": 50
   },
   "params": {},
   "blocks": [
@@ -3916,8 +3916,8 @@
   "size": 1,
   "desc": "Поднимает или опускает предметы между землёй и фундаментом: 60 предметов в минуту, как конвейер Mk1.",
   "cost": {
-   "iron_ingot": 4,
-   "gear": 2
+   "iron_ingot": 40,
+   "gear": 20
   },
   "params": {
    "per_min": 60,
@@ -3937,8 +3937,8 @@
   "size": 1,
   "desc": "Поднимает или опускает предметы между землёй и фундаментом: 120 предметов в минуту, как конвейер Mk2.",
   "cost": {
-   "iron_plate": 4,
-   "gear": 4
+   "iron_plate": 40,
+   "gear": 40
   },
   "params": {
    "per_min": 120,
@@ -3958,9 +3958,9 @@
   "size": 1,
   "desc": "Поднимает или опускает предметы между землёй и фундаментом: 240 предметов в минуту, как конвейер Mk3.",
   "cost": {
-   "steel": 4,
-   "motor": 1,
-   "rubber": 1
+   "steel": 40,
+   "motor": 10,
+   "rubber": 10
   },
   "params": {
    "per_min": 240,
@@ -3980,10 +3980,10 @@
   "size": 1,
   "desc": "Поднимает или опускает предметы между землёй и фундаментом: 480 предметов в минуту, как конвейер Mk4.",
   "cost": {
-   "steel": 4,
-   "plastic": 4,
-   "motor": 1,
-   "stainless_steel": 1
+   "steel": 40,
+   "plastic": 40,
+   "motor": 10,
+   "stainless_steel": 10
   },
   "params": {
    "per_min": 480,
@@ -4003,11 +4003,11 @@
   "size": 1,
   "desc": "Поднимает или опускает предметы между землёй и фундаментом: 960 предметов в минуту, как конвейер Mk5.",
   "cost": {
-   "steel": 4,
-   "plastic": 4,
-   "circuit": 4,
-   "motor": 1,
-   "titanium_ingot": 1
+   "steel": 40,
+   "plastic": 40,
+   "circuit": 40,
+   "motor": 10,
+   "titanium_ingot": 10
   },
   "params": {
    "per_min": 960,
@@ -4024,10 +4024,10 @@
   "category": "logistics",
   "behavior": "hq_link",
   "cost": {
-   "crystal": 1,
-   "gear": 4,
-   "iron_ingot": 6,
-   "stone": 10
+   "crystal": 10,
+   "gear": 40,
+   "iron_ingot": 60,
+   "stone": 100
   },
   "model": "drop_beacon",
   "hp": 250,
@@ -4043,9 +4043,9 @@
   "category": "production",
   "behavior": "crafter",
   "cost": {
-   "iron_plate": 8,
-   "gear": 4,
-   "stone": 10
+   "iron_plate": 80,
+   "gear": 40,
+   "stone": 100
   },
   "model": "cb_mixer",
   "hp": 350,
@@ -4068,9 +4068,9 @@
   "category": "special",
   "behavior": "heart",
   "cost": {
-   "stone": 20,
-   "log": 10,
-   "fiber": 5
+   "stone": 200,
+   "log": 100,
+   "fiber": 50
   },
   "model": "heart",
   "hp": 260,
@@ -4089,9 +4089,9 @@
   "behavior": "crafter",
   "hp": 840,
   "cost": {
-   "iron_plate": 16,
-   "motor": 3,
-   "circuit": 8
+   "iron_plate": 160,
+   "motor": 30,
+   "circuit": 80
   },
   "params": {
    "station": "drone_workshop",
@@ -4149,9 +4149,9 @@
   "size": 1,
   "hp": 100,
   "cost": {
-   "branch": 4,
-   "leaves": 6,
-   "fiber": 2
+   "branch": 40,
+   "leaves": 60,
+   "fiber": 20
   },
   "params": {}
  },
@@ -4171,11 +4171,11 @@
  },
  "main_bus": {
   "name": "Главная шина",
-  "desc": "20 000 ед./мин за 100 000 кредитов на клетку. Подключайте линии через соединители. Фиксированная скорость, без усилений.",
+  "desc": "20 000 ед./мин за 1 000 000 кредитов на клетку. Подключайте линии через соединители. Фиксированная скорость, без усилений.",
   "category": "logistics",
   "behavior": "belt",
   "cost": {
-   "credits": 100000
+   "credits": 1000000
   },
   "model": "belt_mk5",
   "hp": 400,
@@ -4192,10 +4192,10 @@
   "category": "storage",
   "behavior": "storage",
   "cost": {
-   "steel": 55,
-   "concrete": 45,
-   "gear": 20,
-   "iron_plate": 40
+   "steel": 550,
+   "concrete": 450,
+   "gear": 200,
+   "iron_plate": 400
   },
   "model": "warehouse_2",
   "hp": 1300,
@@ -4213,11 +4213,11 @@
   "category": "storage",
   "behavior": "storage",
   "cost": {
-   "steel_beam": 60,
-   "concrete": 90,
-   "circuit": 40,
-   "motor": 15,
-   "modular_frame": 2
+   "steel_beam": 600,
+   "concrete": 900,
+   "circuit": 400,
+   "motor": 150,
+   "modular_frame": 20
   },
   "model": "warehouse_3",
   "hp": 1900,
@@ -4235,11 +4235,11 @@
   "category": "storage",
   "behavior": "storage",
   "cost": {
-   "aluminum_sheet": 150,
-   "concrete": 200,
-   "computer": 25,
-   "superconductor": 20,
-   "ai_module": 2
+   "aluminum_sheet": 1500,
+   "concrete": 2000,
+   "computer": 250,
+   "superconductor": 200,
+   "ai_module": 20
   },
   "model": "warehouse_4",
   "hp": 2500,
@@ -4257,10 +4257,10 @@
   "category": "fluids",
   "behavior": "miner",
   "cost": {
-   "titanium_frame": 2,
-   "pump_unit": 4,
-   "ai_module": 2,
-   "drill_head": 2
+   "titanium_frame": 20,
+   "pump_unit": 40,
+   "ai_module": 20,
+   "drill_head": 20
   },
   "model": "oil_pump",
   "hp": 900,
@@ -4286,10 +4286,10 @@
   "category": "fluids",
   "behavior": "miner",
   "cost": {
-   "steel_pipe": 12,
-   "valve": 4,
-   "motor": 3,
-   "rubber": 6
+   "steel_pipe": 120,
+   "valve": 40,
+   "motor": 30,
+   "rubber": 60
   },
   "model": "oil_pump",
   "hp": 600,
@@ -4315,10 +4315,10 @@
   "category": "fluids",
   "behavior": "miner",
   "cost": {
-   "stainless_steel": 12,
-   "pump_unit": 3,
-   "hydraulics": 2,
-   "computer": 1
+   "stainless_steel": 120,
+   "pump_unit": 30,
+   "hydraulics": 20,
+   "computer": 10
   },
   "model": "oil_pump",
   "hp": 750,

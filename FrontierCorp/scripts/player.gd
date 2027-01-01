@@ -539,6 +539,7 @@ func _build_glb(md: Dictionary) -> void:
 		if nm != "" and glb_ap.has_animation(nm):
 			glb_ap.get_animation(nm).loop_mode = Animation.LOOP_LINEAR
 	add_child(glb_node)
+	_bind_motion()
 	_glb_update(0.0)
 
 
@@ -577,6 +578,41 @@ func _find_skeleton(n: Node) -> Skeleton3D:
 	return null
 
 
+# Colony characters share named joints, but differ in scale and facing.
+# Drive them from the same foot contacts and action timeline as modular heroes.
+var motion_rig: Skeleton3D
+var motion_ids := PackedInt32Array()
+var motion_nodes: Array[Node3D] = []
+var motion_frame := Basis.IDENTITY
+var motion_height := 0.0
+const MOTION_JOINTS := ["Hips","Chest","Head","LThigh","LCalf","LFoot","RThigh","RCalf","RFoot","LUpperArm","LForearm","RUpperArm","RForearm"]
+
+func _bind_motion() -> void:
+	if not str(glb_md.get("glb","")).begins_with("res://art/colony/"):return
+	var sk := _find_skeleton(glb_node)
+	if sk == null:return
+	for joint in MOTION_JOINTS:
+		var idx:=sk.find_bone(joint)
+		if idx<0:return
+		motion_ids.append(idx)
+	motion_rig=sk
+	motion_frame=Basis(Vector3.UP,-deg_to_rad(90.0+float(glb_md.get("glb_yaw",0.0))))
+	motion_height=sk.get_bone_rest(motion_ids[0]).origin.y
+	motion_nodes=[hips,chest,head,leg_l,shin_l,foot_l,leg_r,shin_r,foot_r,arm_l,fore_l,arm_r,fore_r]
+
+func _drive_motion() -> void:
+	for i in motion_nodes.size():
+		var idx:=motion_ids[i]
+		var pose:=motion_nodes[i].basis.orthonormalized()
+		if i==0:pose=Basis.from_euler(Vector3(hips.rotation.x,_pel,0.0))
+		elif i==1:pose=torso.basis.orthonormalized()*pose
+		var rot:=motion_frame*pose*motion_frame.transposed()
+		motion_rig.set_bone_pose_rotation(idx,(rot*motion_rig.get_bone_rest(idx).basis.orthonormalized()).get_rotation_quaternion())
+	var rest:=motion_rig.get_bone_rest(motion_ids[0]).origin
+	var lift:=clampf(hips.position.y-hips_y0,-.28,.12)
+	motion_rig.set_bone_pose_position(motion_ids[0],rest+motion_frame*Vector3(0,lift,hips.position.z)*motion_height/maxf(.1,hips_y0))
+
+
 func _glb_update(delta: float) -> void:
 	if glb_node == null:
 		return
@@ -605,6 +641,11 @@ func _glb_update(delta: float) -> void:
 	elif mv > 0.4:
 		st = "run" if _run_k > 0.5 else "walk"
 	glb_state = st
+	if motion_rig!=null and alive:
+		if glb_ap.is_playing():glb_ap.stop()
+		glb_cur=""
+		_drive_motion()
+		return
 	var nm := ModelLib.glb_anim_for(glb_md, st, glb_names)
 	var fb := {"shoot": "attack", "run": "walk", "hurt": "idle", "jump": "idle", "die": "idle"}
 	while nm == "" and fb.has(st):
@@ -912,6 +953,7 @@ func update(delta: float, aim_point: Vector3, cam_yaw: float) -> void:
 		want = (right * input.x - fwd * input.y) * speed
 	move_dir = move_dir.lerp(want, min(1.0, delta * (3.5 if airborne else 12.0)))   # в воздухе — по инерции
 	_unstuck()
+	var stride_start:=position
 	var np := position + Vector3(move_dir.x * delta, 0, 0)
 	if not _blocked(np):
 		position = np
@@ -930,7 +972,8 @@ func update(delta: float, aim_point: Vector3, cam_yaw: float) -> void:
 		sup = game.world.ocean_surface(position,game.island.fishing.clock).x - .48
 	_update_jump(delta, sup)
 	aim = aim_point
-	_animate(delta, running)
+	var travel:=World.delta(stride_start,position)/maxf(delta,.0001)
+	_animate(delta, running,travel)
 	_glb_update(delta)
 	_sync_skin()
 	fire_cd -= delta
@@ -989,11 +1032,12 @@ func _leg_ext(th: float, k: float) -> float:
 	return -leg_l.position.y + T * cos(th) + S * cos(th - k)
 
 
-func _animate(delta: float, running: bool) -> void:
-	var mv := Vector2(move_dir.x, move_dir.z).length()
+func _animate(delta: float, running: bool, travel:=Vector3.INF) -> void:
+	var stride:=move_dir if travel==Vector3.INF else travel
+	var mv:=Vector2(stride.x,stride.z).length()
 	var L := maxf(0.5, hips_y0 * scale.x)        # длина ноги, м
 	var prev_spd := _spd
-	_spd = lerpf(_spd, mv, minf(1.0, delta * 8.0))
+	_spd = lerpf(_spd, mv, 1.-exp(-delta*11.))
 	_acc = lerpf(_acc, (_spd - prev_spd) / maxf(delta, 0.001), minf(1.0, delta * 6.0))
 	var vn := _spd / L                            # длин ноги в секунду: человек переходит на бег около 2
 	var rk := smoothstep(1.6, 3.0, vn)
@@ -1023,8 +1067,9 @@ func _animate(delta: float, running: bool) -> void:
 	var ra := _leg_pose(fposmod(phase + 0.5, 1.0), duty, A, R, sp) * walk
 	# куда смотрит герой (без покачивания таза)
 	var face := hips.rotation.y - _pel
-	if mv > 0.4:
-		face = lerp_angle(face, atan2(-move_dir.z, move_dir.x), minf(1.0, delta * lerpf(11.0, 8.0, R)))
+	if mv > 0.4 and action_t<=0.0:
+		var heading:=atan2(-stride.z,stride.x)
+		face=rotate_toward(face,lerp_angle(face,heading,1.-exp(-delta*13.)),delta*10.0)
 	var dyaw := wrapf(face - _last_yaw, -PI, PI)
 	_last_yaw = face
 	_turn = lerpf(_turn, dyaw / maxf(delta, 0.001), minf(1.0, delta * 6.0))
@@ -1122,7 +1167,8 @@ func _animate(delta: float, running: bool) -> void:
 	elif absf(rel) < 0.08 or mv > 0.4:
 		_turning = false
 	if _turning or absf(rel) > turn_at:
-		face = lerp_angle(face, aim_yaw, min(1.0, delta * 6.0 * clampf(absf(rel) * 3.0, 0.35, 1.0)))
+		var turn_rate:=19.0 if swing_t>=0.0 else 8.0
+		face=rotate_toward(face,lerp_angle(face,aim_yaw,1.-exp(-delta*turn_rate)),delta*turn_rate)
 		hips.rotation.y = face + _pel
 	# руки: в противофазе ногам и чуть позже них; на бегу локти согнуты, вперёд рука сгибается сильнее
 	var arm_a := deg_to_rad(lerpf(_gait("arms", 18.0), _gait("run_arms", 38.0), R) + 14.0 * sp) * walk
@@ -1278,7 +1324,7 @@ func _leg_pose(p: float, duty: float, A: float, R: float, sp: float) -> Vector2:
 	if p < duty:
 		var s := p / duty
 		var k := kst * sin(PI * minf(1.0, s / 0.8)) * (1.0 - smoothstep(0.75, 1.0, s)) + pre * smoothstep(0.7, 1.0, s)
-		return Vector2(lerpf(front, -A, s), k)
+		return Vector2(asin(lerpf(sin(front),-sin(A),s))+.38*k, k)
 	var s2 := (p - duty) / (1.0 - duty)
 	var drive := A * (1.0 + 0.35 * R + 0.35 * sp)
 	var th: float
@@ -1307,35 +1353,29 @@ func _foot_pitch(p: float, duty: float, R: float) -> float:
 ## Удар сверху вниз, как топором: замах вперёд-вверх над головой (локоть согнут, корпус чуть назад),
 ## быстрый удар вниз перед собой (рука выпрямляется, корпус наклоняется) и возврат.
 func _swing_pose(p: float) -> void:
-	var up := float(DB.setting("swing_raise", 2.7))      # насколько высоко замах (радианы от опущенной руки)
-	var down := float(DB.setting("swing_hit", 0.8))      # где рука в момент удара
-	var a: float
-	var fa: float
-	var lean: float
-	if p < 0.45:
-		var e := smoothstep(0.0, 1.0, p / 0.45)
-		a = lerpf(0.25, up, e)
-		fa = lerpf(0.3, 1.3, e)
-		lean = 0.12 * e
-	elif p < 0.62:
-		var e := (p - 0.45) / 0.17
-		e *= e
-		a = lerpf(up, down, e)
-		fa = lerpf(1.3, 0.12, e)
-		lean = lerpf(0.12, -0.3, e)
-	else:
-		var e := smoothstep(0.0, 1.0, (p - 0.62) / 0.38)
-		a = lerpf(down, 0.25, e)
-		fa = lerpf(0.12, 0.3, e)
-		lean = lerpf(-0.3, 0.0, e)
-	arm_r.rotation.z = a
-	arm_r.rotation.x = 0.0
-	fore_r.rotation.z = fa
-	# кисть: в замахе отведена назад, в ударе «доворачивает» инструмент вниз
-	hand_r.rotation = Vector3(0, 0, lerpf(-0.35, 0.35, clampf((up - a) / maxf(0.1, up - down), 0.0, 1.0)) if p < 0.62 else lerpf(0.35, 0.0, smoothstep(0.62, 1.0, p)))
-	# левая рука помогает: чуть поднимается в замахе
-	arm_l.rotation.z += 0.6 * clampf(a / up, 0.0, 1.0)
-	torso.rotation.z += lean
+	# Plant, load the back shoulder, strike at the gameplay hit time, recover.
+	var impact:=.24/.42
+	var wind:=smoothstep(0.,.36,p)
+	var cut:=smoothstep(.36,impact,p)
+	var release:=smoothstep(.64,1.,p)
+	var load_back:=wind-cut
+	var follow:=cut-release
+	var weight:=smoothstep(0.,.14,p)*(1.-release)
+	var chop:bool=DB.item(selected_item()).get("tool","")=="axe"
+	var high:=minf(2.42,float(DB.setting("swing_raise",2.7)))
+	var low:=float(DB.setting("swing_hit",.8)) + (.35 if chop else 0.)
+	var reach:=.22+(high-.22)*load_back+(low-.22)*follow
+	arm_r.rotation=arm_r.rotation.lerp(Vector3(.17,-.26*load_back+.18*follow,reach),weight)
+	fore_r.rotation.z=lerpf(fore_r.rotation.z,.26+.82*load_back-.14*follow,weight)
+	hand_r.rotation=Vector3(0,0,.24*load_back-.28*follow)
+	arm_l.rotation.z+=.52*load_back+.22*follow
+	fore_l.rotation.z+=.38*weight
+	chest.rotation.y+=.36*load_back-.32*follow
+	torso.rotation.z+=.12*load_back-(.25 if chop else .41)*follow
+	head.rotation.z+=.17*follow-.12*load_back
+	hips.position.y-=.068*follow
+	for thigh in [leg_l,leg_r]:thigh.rotation.z+=.21*follow
+	for shin in [shin_l,shin_r]:shin.rotation.z-=.40*follow
 
 
 ## Прыжок (1.3): обычный, с силой тяжести. Высота — «Высота прыжка», ловкость прыгает выше.
@@ -1551,9 +1591,7 @@ func start_swing(cell: Vector2i) -> void:
 	swing_hit = false
 	action_t = 0.6
 	act_pt = World.cell_to_world(cell)
-	var to := World.delta(position, World.cell_to_world(cell))
-	hips.rotation.y = atan2(-to.z, to.x)
-	torso.rotation.y = 0
+	_turning=true
 
 
 func _logging_targets(origin:Vector2i)->Array[Vector2i]:
@@ -1626,9 +1664,7 @@ func start_attack(at := Vector3.INF, target = null) -> void:
 	swing_t = 0.0
 	swing_hit = false
 	melee = true
-	var to := World.delta(position, aim if at == Vector3.INF else at)
-	hips.rotation.y = atan2(-to.z, to.x)
-	torso.rotation.y = 0
+	_turning=true
 
 
 func _melee_hit() -> void:

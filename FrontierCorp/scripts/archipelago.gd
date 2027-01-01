@@ -115,9 +115,7 @@ func create(who:String):
 		for tile in g.world.island_cells:
 			if c.distance_squared_to(tile)<6400:ok=false;break
 		if ok:break
-	var land:=[]
-	for x in range(-5,5):
-		for z in range(-5,5):land.append(c+Vector2i(x,z))
+	var land:=World.starting_plots(c,DB.shore_start_size())
 	g.island.change_land(land,[])
 	g.island.sync(land,[])
 	g.cmd("coop_base",{"owner":who,"cell":c,"rc":Vector2i.ZERO})

@@ -67,11 +67,11 @@ static func run(g) -> void:
 						if g.cmd("shore_expand",{"cell":c+Vector2i(x,y)})==true: total+=1
 		check("5x5 to 20x20: 375 purchases at one common material each",total==375 and w.island_cells.size()==400)
 		island.prices.clear()
-		check("default costs increase after the early rows",island.cost(16).has("iron_ingot") and island.cost(15)=={"stone":25})
+		check("default costs increase after the early rows",island.cost(13).has("iron_ingot") and island.cost(12)=={"stone":25})
 		print("OCEAN RESULT failures=",failures)
 		g.get_tree().quit(0 if failures.is_empty() else 1)
 		return
-	check("new 10x10 island",w.island_cells.size()==100 and island.start_span==10 and island.ring(c+Vector2i(-6,0))==1 and island.ring(c+Vector2i(5,0))==1)
+	check("new island with 100 plots and a curved shore",not w.island_cells.has(c+Vector2i(4,4)) and w.island_cells.has(c+Vector2i(-6,0)) and w.island_cells.size()==100 and island.start_span==10 and island.ring(c+Vector2i(-6,0))==1 and island.ring(c+Vector2i(5,0))==1)
 	check("three initial furnace processes",DB.recipes_for("furnace").size()==3 and DB.recipes_for("furnace").has("charcoal"))
 	check("island tutorial launches with shore-specific steps",g.tutorial.active and g.tutorial.cur().title=="Первая смена")
 	var paths: Array = DB.data.music.day

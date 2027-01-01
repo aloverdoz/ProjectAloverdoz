@@ -639,7 +639,7 @@ func _page_new() -> void:
 	row.add_child(UI.label(DB.tx("map", "Карта") + ":", 15))
 	var ob := OptionButton.new()
 	ob.focus_mode = Control.FOCUS_NONE
-	ob.add_item("Океан · остров %d×%d" % [DB.shore_start_size(),DB.shore_start_size()])
+	ob.add_item("Океан · остров · %d клеток" % (DB.shore_start_size()*DB.shore_start_size()))
 	ob.add_item(DB.tx("map_fixed", "Готовая карта игры"))
 	ob.add_item("Материк · пре-альфа")
 	ob.set_item_disabled(1, str(wd.get("map_file", "")) == "")
@@ -1138,7 +1138,7 @@ func _page_room(adm := false) -> void:
 	var terrain:=opt.call(maps,str(rm.get("map_mode","ocean")))
 	terrain.set_item_disabled(2,str(DB.data.world.get("map_file",""))=="")
 	row.call("Карта",terrain)
-	var hint_arch:=UI.small("Свой остров 10×10 · личные кредиты и склады · общие технологии")
+	var hint_arch:=UI.small("Свой остров · %d клеток · личные кредиты и склады · общие технологии" % (DB.shore_start_size()*DB.shore_start_size()))
 	v.add_child(hint_arch)
 	var acc_l := [["all", "Можно брать и класть (как общий завод)"], ["put", "Можно только класть (подарки, торговля)"], ["none", "Чужое трогать нельзя"]]
 	var acc := opt.call(acc_l, str(rm.get("access", "put")))

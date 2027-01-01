@@ -1016,6 +1016,9 @@ var _script_steps: Array = []
 var _island_test:=false
 
 func _check_test_args() -> void:
+	if "--check-motion" in OS.get_cmdline_user_args():
+		preload("res://scripts/check_motion.gd").run.call_deferred(self)
+		return
 	if "--check-release" in OS.get_cmdline_user_args():
 		preload("res://scripts/check_release.gd").run.call_deferred(self)
 		return
