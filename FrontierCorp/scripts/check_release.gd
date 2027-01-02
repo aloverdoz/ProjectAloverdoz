@@ -91,6 +91,22 @@ static func run(g):
 			var cell=c+Vector2i(x,y)
 			if not g.world.island_cells.has(cell):land.append(cell)
 	g.island.change_land(land,[])
+	var bp = g.blueprints
+	bp.begin_select()
+	bp.click(Vector2i(-999, 0))
+	bp.update(Vector2i(-998, 0))
+	check(bp.frame != null and bp.frame.visible, "blueprint selection at x=-999")
+	bp.cancel()
+	var belt_blueprint = {"items":[{"t":"belt","x":0,"z":0,"d":0,"cfg":{"held_inlet":3,"belt_in_side":3}}],"w":1,"h":1}
+	for rotation in 4:
+		var at = c+Vector2i(40,-42+rotation*3)
+		check(bp.paste(belt_blueprint,at,rotation)==1,"paste corner "+str(rotation))
+		var segment = f.building_at(at)
+		var inlet = (3+rotation)%4
+		check(segment!=null and segment.dir==rotation and segment.kind==1 and segment.cfg.get("held_inlet")==inlet and segment.cfg.get("belt_in_side")==inlet,"rotated belt inlet "+str(rotation))
+		if segment!=null:f.remove(segment)
+	check(belt_blueprint.items[0].cfg.held_inlet==3 and belt_blueprint.items[0].cfg.belt_in_side==3,"blueprint unchanged")
+	print("QA blueprint rotations 4 failures=",failures)
 	var n=0
 	var placed=0
 	var blocked=[]

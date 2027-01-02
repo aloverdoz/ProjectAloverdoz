@@ -4,7 +4,7 @@ const FIRST := [0,10,30,100]
 const BURST := [0,2,8,20]
 const SWARM_CAP := 480
 const TYPES := ["crawler","crawler","runner","crawler","spitter","crawler","drone"]
-const DAYS := {"stone":5.0,"concrete":10.0}
+const SECONDS_PER_UNIT := {"stone":1.0,"concrete":2.0}
 const DIR := [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]
 const SIDE := ["восток","юг","запад","север"]
 const FIELDS := ["max","quota","supply","hp","alive","span","strength","material","age","closed","cool","angered","batch","warned","rewarded","reserve"]
@@ -15,6 +15,8 @@ var ships := []
 var initialized := false
 var clock := -1.0
 var tick := 0.0
+var wear_clock := -1
+var wear_elapsed := 0.0
 var repl := 0.0
 var chosen := -1
 var next_hit := {}
@@ -402,7 +404,7 @@ func finish(n:Dictionary):
 
 func feed(cell:Vector2i,item:String)->bool:
 	var n:Dictionary=g.world.nests[g.world.nest_cells[cell]]
-	if n.alive or n.closed or not item in DAYS or (n.material!="" and item!=n.material):return false
+	if n.alive or n.closed or not item in SECONDS_PER_UNIT or (n.material!="" and item!=n.material):return false
 	var cap:=cost(n)
 	if n.strength<=0:
 		contribute(n,item,1)
@@ -411,15 +413,17 @@ func feed(cell:Vector2i,item:String)->bool:
 	n.reserve+=1
 	return true
 
-func advance(n:Dictionary,days:float,seconds:float):
+func advance(n:Dictionary,days:float,seconds:float,real_seconds:float):
 	if n.closed:return
 	if n.get("fresh",false):
 		n.erase("fresh")
 		return
 	if n.strength>0:
-		var duration:float=DAYS[n.material]
+		var duration:float=SECONDS_PER_UNIT[n.material]
 		var cap:=cost(n)
-		var worn:float=minf(days,maxf(0,20.0-n.age))/duration
+		# Only charge the fraction before permanent closure, even on a long frame.
+		var fraction:=clampf((20.0-n.age)/days,0.0,1.0) if days>0 else 1.0
+		var worn:float=real_seconds*fraction/(duration*cap)
 		var spent:=mini(n.reserve,floori(worn*cap+.00001))
 		n.reserve-=spent
 		n.strength-=worn-float(spent)/cap
@@ -470,9 +474,13 @@ func update(dt:float):
 				repl=0
 				sync()
 		clock=now()
+		wear_clock=-1
 		return
+	var stamp:=Time.get_ticks_usec()
+	if wear_clock>=0:wear_elapsed+=float(stamp-wear_clock)*.000001
+	wear_clock=stamp
 	tick+=dt
-	if tick<.2:return
+	if tick<.2 and wear_elapsed<.2:return
 	var elapsed:=tick
 	tick=0
 	var days:=maxf(0,now()-clock) if clock>=0 else 0.0
@@ -483,8 +491,9 @@ func update(dt:float):
 	if w.ocean:move_ships()
 	for i in w.nests.size():
 		var n:Dictionary=w.nests[i]
-		advance(n,days,elapsed)
+		advance(n,days,elapsed,wear_elapsed)
 		if not n.closed:draw_nest(n,i)
+	wear_elapsed=0.0
 	repl+=elapsed
 	if repl>=1:
 		repl=0
@@ -542,7 +551,7 @@ func command(action:String,a:Dictionary):
 		if n.age<19.999999 or n.strength<=0:return false
 		finish(n)
 		return true
-	elif m in DAYS:
+	elif m in SECONDS_PER_UNIT:
 		if n.material!="" and n.material!=m:return false
 		var cap:=cost(n)
 		var repair_need:=ceili((1.0-n.strength)*cap-.000001)
@@ -581,9 +590,9 @@ func panel():
 		window.set_meta("details",details)
 		v.add_child(UI.small("При 50% прочности и ниже вырываются жуки. При разрушении возвращается личинка. Запас расходуется на автоматический ремонт."))
 		var site:Vector2i=n.cell
-		for mat in DAYS:
+		for mat in SECONDS_PER_UNIT:
 			if n.material!="" and n.material!=mat:continue
-			var text:=DB.item_name(mat)+" · "+(Lang.t("%d · %d д.")%[cost(n),DAYS[mat]] if n.strength<=0 else Lang.t("Ремонт и запас · до %d")%cost(n))
+			var text:=DB.item_name(mat)+" · "+(str(cost(n)) if n.strength<=0 else Lang.t("Ремонт и запас · до %d")%cost(n))+" · "+Lang.t("1 шт. / %d с")%int(SECONDS_PER_UNIT[mat])
 			v.add_child(UI.button(text,func():g.cmd("hive_cover",{"cell":site,"material":mat})))
 		v.add_child(UI.small("Лента → логово · установка и ремонт. Через 20 суток закроется само."))
 	window.get_meta("meter").value=100*n.strength

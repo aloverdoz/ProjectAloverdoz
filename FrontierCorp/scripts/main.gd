@@ -2238,6 +2238,7 @@ func _process(delta: float) -> void:
 	var frz: bool = is_frozen() or game_over
 	# в сетевой игре и в сплитскрине мир не останавливается, пока открыто окно: другие игроки продолжают играть
 	if frz and not Net.active() and not (sp_on and not paused and not game_over):
+		brood.wear_clock=-1
 		return
 	if not Net.is_client():
 		var _t_36 := Time.get_ticks_usec() if prof_on else 0
@@ -2617,7 +2618,7 @@ func _unhandled_impl(ev: InputEvent) -> void:
 			else:
 				rmb = true
 	elif ev is InputEventMouseMotion:
-		if lmb and (demolish or (build_type in ["wall", "wall_wood", "fence", "floor"] or _is_belt(build_type))):
+		if lmb and (demolish or (build_type in Factory.JOIN_WALLS or build_type == "floor" or _is_belt(build_type))):
 			_drag_world()
 	elif ev is InputEventKey and ev.pressed and not ev.echo:
 		var k: int = (ev as InputEventKey).physical_keycode
@@ -3076,7 +3077,7 @@ func mode_text() -> String:
 				why = "Максимальное усиление ×10"
 			elif upb == null and why == "":
 				why = "Та же лента поверх до ×10 · первое усиление стоит 30 базовых цен, затем вдвое дороже"
-		var drag := " · тяните мышью для линии" if (build_type in ["wall", "wall_wood", "fence", "floor"] or _is_belt(build_type)) else ""
+		var drag := " · тяните мышью для линии" if (build_type in Factory.JOIN_WALLS or build_type == "floor" or _is_belt(build_type)) else ""
 		return "%s: ЛКМ — поставить%s · R — повернуть · ПКМ — отмена %s" % [DB.building(build_type).get("name", build_type), drag, ("· " + why) if why != "" else ""]
 	var it := DB.item(player.selected_item())
 	if island != null and factory.grid.has(hover_cell) and factory.grid[hover_cell].type=="shore_cache":
@@ -3711,6 +3712,8 @@ func _cmd_impl(name: String, a: Dictionary):
 				b.cfg.erase("qpair")
 				if keep != null:
 					b.cfg["qpair"] = keep
+				if b.beh == "belt" and (b.cfg.has("held_inlet") or b.cfg.has("belt_in_side")):
+					factory._relink_around(b)
 			# 1.1.20 B14-2: «Объединить?» — только тому, кто построил (не всем игрокам)
 			if not (Net.active() and Net._self().applying) or (Net.is_client() and str(b.bstate.get("owner", "")) == str(Net._self().nick)):
 				factory.fz.check_offers(b)

@@ -7,7 +7,8 @@ const C := World.C
 
 var game
 var mode := ""             # "" | "select" | "paste"
-var start := Vector2i(-999, -999)
+var start := Vector2i.ZERO
+var selecting := false
 var cur := {}              # {name, items: [{t, x, z, d, r, it, cfg}], w, h}
 var rot := 0
 var ghosts: Array = []
@@ -41,11 +42,12 @@ func begin_select() -> void:
 	game.cancel_build()
 	cancel()
 	mode = "select"
-	start = Vector2i(-999, -999)
+	selecting = false
 	game.notify("Чертёж: зажмите ЛКМ и выделите здания. ПКМ — отмена", Color(0.6, 0.85, 1.0))
 
 
 func cancel() -> void:
+	selecting = false
 	mode = ""
 	_clear_ghosts()
 	if frame:
@@ -168,7 +170,13 @@ func paste(bp: Dictionary, at: Vector2i, r: int) -> int:
 		if e.has("r"):
 			pa["bp_r"] = str(e.r)
 		if e.has("cfg") and e.cfg is Dictionary:
-			pa["bp_cfg"] = e.cfg
+			var cfg: Dictionary = e.cfg.duplicate(true)
+			# Belt inlets are absolute cell directions, unlike relative splitter ports.
+			if bd.get("behavior") == "belt":
+				for key in ["belt_in_side", "held_inlet"]:
+					if cfg.has(key) and int(cfg[key]) in [0, 1, 2, 3]:
+						cfg[key] = posmod(int(cfg[key]) + r, 4)
+			pa["bp_cfg"] = cfg
 		var b = game.cmd("place", pa)
 		if b == null:
 			if Net.is_client():
@@ -183,6 +191,7 @@ func paste(bp: Dictionary, at: Vector2i, r: int) -> int:
 func click(cell: Vector2i) -> void:
 	if mode == "select":
 		start = cell
+		selecting = true
 	elif mode == "paste":
 		var n := paste(cur, cell, rot)
 		if n > 0:
@@ -203,14 +212,14 @@ func too_big(a: Vector2i, b: Vector2i) -> bool:
 
 
 func release(cell: Vector2i) -> void:
-	if mode != "select" or start.x == -999:
+	if mode != "select" or not selecting:
 		return
 	if too_big(start, cell):
 		game.notify("Чертёж больше %d×%d клеток — выделите меньше" % [max_size(), max_size()], Color(1, 0.6, 0.4))
-		start = Vector2i(-999, -999)
+		selecting = false
 		return
 	var bp := copy_rect(start, cell)
-	start = Vector2i(-999, -999)
+	selecting = false
 	if bp.items.is_empty():
 		game.notify("В выделении нет зданий", Color(1, 0.8, 0.5))
 		return
@@ -222,7 +231,7 @@ func rotate() -> void:
 
 
 func update(hover: Vector2i) -> void:
-	if mode == "select" and start.x != -999:
+	if mode == "select" and selecting:
 		_draw_frame(start, hover)
 	elif frame:
 		frame.visible = false
